@@ -16550,6 +16550,18 @@ const HW_BAT_UP = ['..bbbbb..', 'wwbbbbbww', '..bebeb..'];
       sShown += (target - sShown) * (1 - Math.exp(-realDt * 7));
       if (Math.abs(target - sShown) < 0.0005) sShown = target;
       var sProg = sShown;
+      // genie: the scroll speed pinches the cards; with no scroll, the spring releases them back to flat
+      var scrollVel = realDt > 0 ? Math.abs(target - genieLastTarget) / realDt : 0;
+      genieLastTarget = target;
+      var gTarget = reduce.matches ? 0 : Math.min(1, scrollVel * GENIE_K);
+      // the spring steps in small sub-steps, so a slow frame cannot make it overshoot and explode
+      var subs = Math.max(1, Math.ceil(realDt / (1 / 120))), h = realDt / subs;
+      for (var si = 0; si < subs; si++) {
+        genieV += ((gTarget - genieG) * GENIE_STIFF - genieV * GENIE_DAMP) * h;
+        genieG += genieV * h;
+      }
+      genieG = Math.min(1.1, Math.max(-0.1, genieG));
+      genieU.value = genieG;
       world.rotation.y = 0;
       if (deal.length && Math.abs(sProg - lastDealS) > 0.00001) { applyDeal(sProg); lastDealS = sProg; }
       if (!reduce.matches) updateStars(dt);
@@ -16660,14 +16672,33 @@ const HW_BAT_UP = ['..bbbbb..', 'wwbbbbbww', '..bebeb..'];
         deckX: halfW * DECK_X, deckY: -halfH + DECK_BOTTOM + dh / 2
       };
     }
+    // Genie: while the scroll moves, each card pinches toward its leading (top) edge like a window sucked into
+    // a funnel; when the scroll stops a spring releases it back to flat. One shared uniform drives every card.
+    var genieU = { value: 0 }, genieG = 0, genieV = 0, genieLastTarget = 0;
+    var GENIE_K = 2.5, GENIE_STIFF = 160, GENIE_DAMP = 18;
+    window.vrGenieState = function () { return genieG; };
+    function genieMaterial(mat) {
+      mat.onBeforeCompile = function (shader) {
+        shader.uniforms.uGenie = genieU;
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nuniform float uGenie;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\n' +
+            'float gN = clamp(position.y + 0.5, 0.0, 1.0);\n' +
+            'transformed.x *= 1.0 - uGenie * 0.72 * pow(gN, 1.5);\n' +
+            'transformed.y += uGenie * 0.06 * pow(gN, 2.0);\n' +
+            'transformed.z += uGenie * 0.15 * pow(gN, 2.0);\n');
+      };
+      mat.customProgramCacheKey = function () { return 'genie'; };
+      return mat;
+    }
     // the deck: the first card is on top, and each card in the deal is drawn from the top of the pile
     function buildDeal(cards) {
       deal = [];
       var n = cards.length;
       cards.forEach(function (card, k) {
         // cards never hide behind one another by depth; the order is set with renderOrder
-        var mat = new THREE.MeshBasicMaterial({ color: 0x1b222c, side: THREE.FrontSide, depthTest: false, depthWrite: false });
-        var mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+        var mat = genieMaterial(new THREE.MeshBasicMaterial({ color: 0x1b222c, side: THREE.FrontSide, depthTest: false, depthWrite: false }));
+        var mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 12, 12), mat);
         mesh.renderOrder = 200 + (n - k);
         mesh.userData.card = card;
         world.add(mesh);
