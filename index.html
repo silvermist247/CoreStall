@@ -5360,6 +5360,19 @@
       border: 1px solid rgba(216, 201, 163, 0.5); border-radius: 10px; pointer-events: none;
     }
   
+    /* 3D FLIP: the hero card turns as the page scrolls (set by script). Front and back are children of the same card,
+       so they turn together; the label swaps when the card is edge-on. The backdrop blur is dropped, because a
+       backdrop filter flattens 3D. */
+    .hero .hero-hud-frame { backdrop-filter: none; -webkit-backdrop-filter: none; transform-style: preserve-3d; }
+    .hero .hero-hud-frame > * { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .hero .hero-hud-frame > .hero-hud-back {
+      position: absolute; inset: 0; margin: 0; padding: inherit;
+      transform: rotateY(180deg);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    }
+    .hero .hero-hud-back h1 { margin: 0 0 0.6rem; }
+    .hero .hero-hud-back p { margin: 0.9rem auto 0; max-width: 34rem; }
+
     /* GAP FIX: the hero's bottom padding was 8rem, and a divider sat in the space above the library.
        The divider above the library is removed and the hero gap is tightened. */
     .hero { padding-bottom: 4.5rem; }
@@ -6017,7 +6030,7 @@
 
     <!-- Hero Section with Floating Space, Stars & Celestial Objects -->
     <section class="hero" id="hero">
-      <div class="hero-sigil" aria-hidden="true"><svg class='sigil-base' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 800'><defs><linearGradient id='sigilFire' x1='0' y1='1' x2='0' y2='0'><stop offset='0' stop-color='rgb(170,20,0)'/><stop offset='0.4' stop-color='rgb(255,80,10)'/><stop offset='0.75' stop-color='rgb(255,150,40)'/><stop offset='1' stop-color='rgb(255,226,140)'/></linearGradient><filter id='sigilFireFx' x='-10%' y='-10%' width='120%' height='120%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='0.045 0.09' numOctaves='2' seed='7' result='noise'/><feDisplacementMap in='SourceGraphic' in2='noise' scale='16' xChannelSelector='R' yChannelSelector='G' result='wobble'/><feGaussianBlur in='wobble' stdDeviation='11' result='haze'/><feGaussianBlur in='wobble' stdDeviation='3.5' result='glow'/><feMerge><feMergeNode in='haze'/><feMergeNode in='glow'/><feMergeNode in='wobble'/></feMerge></filter></defs><g fill='none' stroke='rgb(216,201,163)' stroke-opacity='0.22' stroke-width='1.2'><circle cx='400' cy='400' r='360'/><circle cx='400' cy='400' r='332'/><circle cx='400' cy='400' r='250' stroke-dasharray='2 10'/><polygon points='400,90 668,556 132,556'/><polygon points='400,710 132,244 668,244'/></g></svg><svg class='sigil-fire' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 800'><g class='fire-g' fill='none' stroke='rgb(216,201,163)' stroke-opacity='0.22' stroke-width='1.2'><circle cx='400' cy='400' r='360'/><circle cx='400' cy='400' r='332'/><circle cx='400' cy='400' r='250' stroke-dasharray='2 10'/><polygon points='400,90 668,556 132,556'/><polygon points='400,710 132,244 668,244'/></g></svg></div>
+      <div class="hero-sigil" aria-hidden="true"><svg class='sigil-base' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 800'><defs><linearGradient id='sigilFire' x1='0' y1='1' x2='0' y2='0'><stop offset='0' stop-color='rgb(170,20,0)'/><stop offset='0.4' stop-color='rgb(255,80,10)'/><stop offset='0.75' stop-color='rgb(255,150,40)'/><stop offset='1' stop-color='rgb(255,226,140)'/></linearGradient><filter id='sigilFireFx' x='-10%' y='-10%' width='120%' height='120%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='0.045 0.09' numOctaves='2' seed='7' result='noise'/><feDisplacementMap in='SourceGraphic' in2='noise' scale='16' xChannelSelector='R' yChannelSelector='G' result='wobble'/><feGaussianBlur in='wobble' stdDeviation='11' result='haze'/><feGaussianBlur in='wobble' stdDeviation='3.5' result='glow'/><feMerge><feMergeNode in='haze'/><feMergeNode in='glow'/><feMergeNode in='wobble'/></feMerge></filter></defs><g fill='none' stroke='rgb(216,201,163)' stroke-opacity='0.22' stroke-width='1.2'><circle cx='400' cy='400' r='200' stroke-dasharray='2 10'/></g></svg><svg class='sigil-fire' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 800'><g class='fire-g' fill='none' stroke='rgb(216,201,163)' stroke-opacity='0.22' stroke-width='1.2'><circle cx='400' cy='400' r='200' stroke-dasharray='2 10'/></g></svg></div>
       <canvas id="spaceCanvas" aria-hidden="true"></canvas>
       <div class="hero-drift" id="heroDrift" aria-hidden="true"></div>
       <div class="space-nebula-glow"></div>
@@ -6031,6 +6044,12 @@
         <div class="hero-links">
           <a href="#availability" class="hero-link">Check my dates</a>
           <a href="#contact" class="hero-link">Licence enquiry</a>
+        </div>
+        <div class="hero-hud-back" aria-hidden="true">
+          <div class="hero-tag">[ INSTANT DOWNLOAD // FILE LICENSING ]</div>
+          <h1>Licence &amp; download</h1>
+          <div class="hero-sub">// Pick a size, pay once, get the file</div>
+          <p>Full-resolution files delivered straight after payment. Commercial and rider licences available.</p>
         </div>
       </div>
       <a href="#media" class="hero-scroll-cue" aria-label="Scroll to the library"><span>Scroll</span><i aria-hidden="true"></i></a>
@@ -9570,6 +9589,21 @@
 
       // Interactive Subtler 3D Pull-Up & Gentle Tilt on Hover (Seth Barton block moves less)
       const hudFrame = document.querySelector('.hero-hud-frame');
+      // the hero card turns one full turn across the hero's scroll; the back label shows between 90 and 270 degrees
+      const hudTilt = { x: 0, y: 0, lift: 0 };
+      let flipSpan = 1;
+      function measureFlip() { flipSpan = Math.max(1, heroEl ? heroEl.offsetHeight : window.innerHeight); }
+      function paintHud() {
+        if (!hudFrame) return;
+        const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const flip = still ? 0 : Math.min(1, Math.max(0, window.scrollY / flipSpan)) * 360;
+        const z = 30 * Math.sin(flip * Math.PI / 180);
+        hudFrame.style.transform = `perspective(1000px) translateY(${hudTilt.lift.toFixed(2)}px) translateZ(${z.toFixed(2)}px) rotateX(${hudTilt.x.toFixed(2)}deg) rotateY(${(hudTilt.y + flip).toFixed(2)}deg)`;
+      }
+      measureFlip();
+      window.addEventListener('resize', measureFlip);
+      window.addEventListener('scroll', paintHud, { passive: true });
+      paintHud();
       if (heroEl && hudFrame) {
         heroEl.addEventListener('mousemove', (e) => {
           if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -9584,13 +9618,15 @@
           const f = Math.max(0, 1 - Math.hypot(mouseX, mouseY) / 900);
           const nx = Math.max(-1, Math.min(1, mouseX / (rect.width / 2)));
           const ny = Math.max(-1, Math.min(1, mouseY / (rect.height / 2)));
-          const tiltX = ny * -3.2 * f;
-          const tiltY = nx * 3.2 * f;
-          hudFrame.style.transform = `perspective(1000px) translateY(${(-5 * f).toFixed(2)}px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg)`;
+          hudTilt.x = ny * -3.2 * f;
+          hudTilt.y = nx * 3.2 * f;
+          hudTilt.lift = -5 * f;
+          paintHud();
         });
 
         heroEl.addEventListener('mouseleave', () => {
-          hudFrame.style.transform = 'perspective(1000px) translateY(0px) translateZ(0px) rotateX(0deg) rotateY(0deg)';
+          hudTilt.x = 0; hudTilt.y = 0; hudTilt.lift = 0;
+          paintHud();
         });
       }
 
