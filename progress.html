@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Progress | CoreStall</title>
+  <meta name="description" content="Live progress on the CoreStall site checklist.">
+  <style>
+    :root { --bg: #151920; --card: #1f252f; --line: #2e3442; --text: #e2e8f0; --muted: #959fae; --teal: #2ec4b6; --sage: #8fc9a3; --ember: #ff7a2a; --white: #ffffff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Trebuchet MS", sans-serif; font-size: 16px; line-height: 1.5; }
+    main { max-width: 900px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+    .mono { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; letter-spacing: 0.12em; text-transform: uppercase; }
+    .kicker { font-size: 0.75rem; color: var(--teal); }
+    h1 { font-size: 1.8rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--white); margin: 0.5rem 0 0.4rem; }
+    .meta { color: var(--muted); font-size: 0.9rem; }
+    .live { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; color: var(--sage); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sage); box-shadow: 0 0 10px var(--sage); animation: pulse 1.6s ease-in-out infinite; }
+    .dot.stale { background: var(--ember); box-shadow: 0 0 10px var(--ember); animation: none; }
+    @keyframes pulse { 50% { opacity: 0.35; } }
+    .summary { margin: 1.5rem 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 1.1rem 1.25rem; }
+    .bar { height: 10px; background: #111620; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); }
+    .bar > span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--teal), var(--sage)); transition: width 0.6s ease; }
+    .counts { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 0.8rem; font-size: 0.9rem; color: var(--muted); }
+    .counts b { color: var(--white); }
+    ol { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+    li { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 0.8rem 0.95rem; display: grid; grid-template-columns: 2.2rem 1fr auto; gap: 0.2rem 0.7rem; align-items: start; }
+    .num { font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--muted); font-size: 0.85rem; padding-top: 0.1rem; }
+    .title { color: var(--white); font-weight: 600; }
+    .note { grid-column: 2 / 4; color: var(--muted); font-size: 0.84rem; }
+    .tag { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; padding: 0.22rem 0.5rem; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+    .s-done { color: var(--sage); }
+    .s-doing { color: var(--teal); }
+    .s-needs { color: var(--ember); }
+    .s-todo { color: var(--muted); }
+    li.s-done { border-color: rgba(143, 201, 163, 0.35); }
+    li.s-needs { border-color: rgba(255, 122, 42, 0.35); }
+    .foot { margin-top: 1.5rem; color: var(--muted); font-size: 0.85rem; }
+    a { color: var(--teal); }
+    :focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+    @media (max-width: 720px) { ol { grid-template-columns: 1fr; } h1 { font-size: 1.4rem; } }
+    @media (prefers-reduced-motion: reduce) { .dot { animation: none; } .bar > span { transition: none; } }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="kicker mono">[ INTERNAL ]</span>
+    <h1>Site checklist</h1>
+    <p class="meta">Live view of the 20-point launch checklist. Updates every 2 seconds from <a href="progress.json">progress.json</a>. Not linked from the site.</p>
+    <span class="live mono"><span class="dot" id="dot"></span><span id="liveText">Connecting</span></span>
+
+    <section class="summary" aria-live="polite">
+      <div class="bar" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="20" id="barWrap"><span id="bar"></span></div>
+      <div class="counts">
+        <span><b id="cDone">0</b> done</span>
+        <span><b id="cDoing">0</b> in progress</span>
+        <span><b id="cNeeds">0</b> need you</span>
+        <span><b id="cTodo">0</b> to do</span>
+        <span>updated <b id="cUpdated">-</b></span>
+      </div>
+    </section>
+
+    <ol id="list"></ol>
+    <p class="foot" id="foot"></p>
+  </main>
+
+  <script>
+    (function () {
+      var LABELS = { done: 'Done', doing: 'In progress', needs: 'Needs you', todo: 'To do' };
+      var list = document.getElementById('list');
+      var lastJSON = '';
+      var lastOk = 0;
+
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+
+      function render(data) {
+        var items = data.items || [];
+        var counts = { done: 0, doing: 0, needs: 0, todo: 0 };
+        items.forEach(function (it) { if (counts[it.status] !== undefined) counts[it.status]++; });
+        var total = items.length || 1;
+        document.getElementById('bar').style.width = (100 * counts.done / total) + '%';
+        document.getElementById('barWrap').setAttribute('aria-valuenow', counts.done);
+        document.getElementById('cDone').textContent = counts.done;
+        document.getElementById('cDoing').textContent = counts.doing;
+        document.getElementById('cNeeds').textContent = counts.needs;
+        document.getElementById('cTodo').textContent = counts.todo;
+        document.getElementById('cUpdated').textContent = data.updated || '-';
+        list.innerHTML = items.map(function (it) {
+          var s = counts[it.status] !== undefined ? it.status : 'todo';
+          return '<li class="s-' + s + '">' +
+            '<span class="num">' + String(it.n).padStart(2, '0') + '</span>' +
+            '<span class="title">' + esc(it.title) + '</span>' +
+            '<span class="tag s-' + s + '">' + LABELS[s] + '</span>' +
+            (it.note ? '<span class="note">' + esc(it.note) + '</span>' : '') +
+            '</li>';
+        }).join('');
+      }
+
+      function poll() {
+        fetch('progress.json', { cache: 'no-store' })
+          .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+          .then(function (text) {
+            lastOk = Date.now();
+            document.getElementById('dot').classList.remove('stale');
+            document.getElementById('liveText').textContent = 'Live';
+            if (text !== lastJSON) {
+              lastJSON = text;
+              render(JSON.parse(text));
+              document.getElementById('foot').textContent = 'Last refreshed ' + new Date().toLocaleTimeString() + '.';
+            }
+          })
+          .catch(function (err) {
+            document.getElementById('dot').classList.add('stale');
+            document.getElementById('liveText').textContent = 'Cannot read progress.json (' + esc(err.message) + ')';
+          });
+      }
+
+      poll();
+      setInterval(poll, 2000);
+    })();
+  </script>
+</body>
+</html>

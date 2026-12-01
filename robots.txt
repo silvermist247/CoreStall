@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /progress.html
+Disallow: /progress.json
+
+Sitemap: https://seth-barton-photography.onrender.com/sitemap.xml

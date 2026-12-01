@@ -5942,6 +5942,8 @@
     }
   </style>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"CoreStall","alternateName":"Seth Barton / CoreStall","description":"Digital action, wildlife, landscape and drone media. Full-resolution downloads and licensing.","author":{"@type":"Person","name":"Seth Barton"}}</script>
+  <link rel="canonical" href="https://seth-barton-photography.onrender.com/">
+  <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
 </head>
 <body>
   <a class="skip-link" href="#media">Skip to the gallery</a>
@@ -6890,6 +6892,7 @@
           <li><a href="tel:+27607073275">Phone</a></li>
           <li><a href="https://instagram.com/corestall" target="_blank" rel="noopener noreferrer">Instagram</a></li>
           <li class="footer-legal"><a href="license.html">License</a></li>
+          <li class="footer-legal"><a href="terms.html">Terms</a></li>
           <li class="footer-legal"><a href="privacy.html">Privacy</a></li>
         </ul>
         <p class="copyright">&copy; 2026 Seth Barton &bull; All Rights Reserved</p>
@@ -16981,6 +16984,30 @@ const HW_BAT_UP = ['..bbbbb..', 'wwbbbbbww', '..bebeb..'];
     }
     if (reduce.matches) { world.scale.setScalar(1); }
   })();
+  </script>
+  <style>
+    .cookie-notice { position: fixed; left: 1rem; right: 1rem; bottom: 1rem; z-index: 9000; max-width: 560px; margin: 0 auto; display: flex; gap: 0.9rem; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 0.9rem 1rem; background: #1f252f; border: 1px solid #2e3442; border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,0.5); color: #e2e8f0; font-size: 0.88rem; line-height: 1.4; }
+    .cookie-notice[hidden] { display: none; }
+    .cookie-notice p { margin: 0; flex: 1 1 260px; }
+    .cookie-notice a { color: #2ec4b6; }
+    .cookie-notice button { min-height: 44px; min-width: 44px; padding: 0 1.1rem; border-radius: 10px; border: 0; background: #0f7f75; color: #ffffff; font: inherit; font-weight: 600; cursor: pointer; }
+    .cookie-notice button:focus-visible { outline: 2px solid #2ec4b6; outline-offset: 3px; }
+  </style>
+  <div class="cookie-notice" id="cookieNotice" role="region" aria-label="Cookie notice" hidden>
+    <p>This site sets no cookies or trackers. Read the <a href="privacy.html">privacy page</a> for details.</p>
+    <button type="button" id="cookieOk">Got it</button>
+  </div>
+  <script>
+    (function () {
+      var box = document.getElementById('cookieNotice');
+      var seen = false;
+      try { seen = localStorage.getItem('cs_notice_ack') === '1'; } catch (e) {}
+      if (!seen) box.hidden = false;
+      document.getElementById('cookieOk').addEventListener('click', function () {
+        try { localStorage.setItem('cs_notice_ack', '1'); } catch (e) {}
+        box.hidden = true;
+      });
+    })();
   </script>
 </body>
 </html>

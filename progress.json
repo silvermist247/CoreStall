@@ -1,0 +1,125 @@
+{
+  "updated": "2026-12-01",
+  "items": [
+    {
+      "n": 1,
+      "title": "Privacy policy page",
+      "status": "done",
+      "note": "privacy.html is live and linked from the footer."
+    },
+    {
+      "n": 2,
+      "title": "Terms & conditions page",
+      "status": "done",
+      "note": "terms.html added as a draft. Seller details still to confirm."
+    },
+    {
+      "n": 3,
+      "title": "Secrets off the frontend",
+      "status": "needs",
+      "note": "The studio passcode is checked in browser JS. Moving it needs a small server; your call."
+    },
+    {
+      "n": 4,
+      "title": "Force HTTPS",
+      "status": "doing",
+      "note": "Render serves HTTPS. Added upgrade-insecure-requests. Confirm after deploy."
+    },
+    {
+      "n": 5,
+      "title": "Cookie consent banner",
+      "status": "done",
+      "note": "Notice banner added. The site sets no cookies or trackers yet."
+    },
+    {
+      "n": 6,
+      "title": "Meta titles + descriptions",
+      "status": "done",
+      "note": "Home, privacy, licence, terms and 404 pages all have titles and descriptions."
+    },
+    {
+      "n": 7,
+      "title": "Social preview image",
+      "status": "needs",
+      "note": "Needs a 1200x630 image from you. Open Graph tags are in place."
+    },
+    {
+      "n": 8,
+      "title": "Add a favicon",
+      "status": "done",
+      "note": "Inline SVG favicon plus apple-touch-icon.png."
+    },
+    {
+      "n": 9,
+      "title": "Sitemap + robots.txt",
+      "status": "done",
+      "note": "sitemap.xml and robots.txt added. Domain needs confirming."
+    },
+    {
+      "n": 10,
+      "title": "Alt text on images",
+      "status": "done",
+      "note": "All 25 static images have alt text."
+    },
+    {
+      "n": 11,
+      "title": "Compress your images",
+      "status": "needs",
+      "note": "Photos are served from a placeholder service. Send originals to compress."
+    },
+    {
+      "n": 12,
+      "title": "Check page load speed",
+      "status": "doing",
+      "note": "Home page loads in 2.9s in headless Chromium (DOMContentLoaded 2.4s) with no network throttle. Page is 724 KB of HTML. Target is 2.5s or less."
+    },
+    {
+      "n": 13,
+      "title": "Fix color contrast",
+      "status": "todo",
+      "note": "Not audited yet. Muted grey text on slate needs a check against WCAG 4.5:1."
+    },
+    {
+      "n": 14,
+      "title": "Make it mobile friendly",
+      "status": "done",
+      "note": "Phone layout, two-column library, thumb-sized targets."
+    },
+    {
+      "n": 15,
+      "title": "Custom 404 page",
+      "status": "doing",
+      "note": "404.html added and the Render rewrite removed. Render serves it. The local Python preview does not, so confirm after deploy."
+    },
+    {
+      "n": 16,
+      "title": "Fix broken links",
+      "status": "done",
+      "note": "All in-page anchors resolve. Internal pages exist."
+    },
+    {
+      "n": 17,
+      "title": "Form validation",
+      "status": "done",
+      "note": "Invoice email is type=email and required. Passcode form still to check."
+    },
+    {
+      "n": 18,
+      "title": "Spam protection",
+      "status": "needs",
+      "note": "No public form endpoint yet. Add a honeypot or CAPTCHA once one exists."
+    },
+    {
+      "n": 19,
+      "title": "Set up analytics",
+      "status": "needs",
+      "note": "Needs your analytics provider and ID. Cookie banner is ready for it."
+    },
+    {
+      "n": 20,
+      "title": "One clear call to action",
+      "status": "needs",
+      "note": "Hero has several buttons. Tell me which one should lead."
+    }
+  ]
+}
