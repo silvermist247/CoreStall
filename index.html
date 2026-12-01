@@ -5360,6 +5360,19 @@
       border: 1px solid rgba(216, 201, 163, 0.5); border-radius: 10px; pointer-events: none;
     }
   
+    /* 3D FLIP: the hero card turns as the page scrolls (set by script). Front and back are children of the same card,
+       so they turn together; the label swaps when the card is edge-on. The backdrop blur is dropped, because a
+       backdrop filter flattens 3D. */
+    .hero .hero-hud-frame { backdrop-filter: none; -webkit-backdrop-filter: none; transform-style: preserve-3d; }
+    .hero .hero-hud-frame > * { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .hero .hero-hud-frame > .hero-hud-back {
+      position: absolute; inset: 0; margin: 0; padding: inherit;
+      transform: rotateY(180deg);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    }
+    .hero .hero-hud-back h1 { margin: 0 0 0.6rem; }
+    .hero .hero-hud-back p { margin: 0.9rem auto 0; max-width: 34rem; }
+
     /* GAP FIX: the hero's bottom padding was 8rem, and a divider sat in the space above the library.
        The divider above the library is removed and the hero gap is tightened. */
     .hero { padding-bottom: 4.5rem; }
@@ -5736,9 +5749,7 @@
       88%  { filter: none; }
       100% { filter: none; }
     }
-    #availability .section-tag { animation: pdWave 23s ease-out 3.0s infinite; }
-    #availability .section-title { animation: pdWave 23s ease-out 3.4s infinite; }
-    #availability .avail-intro { animation: pdWave 23s ease-out 3.8s infinite; }
+    /* the availability text stays static: no glow animation, so the letters stay sharp */
 
     /* calendar and select-a-date panel: a glow ring that the wave passes through.
        It is a pseudo-element, so the content inside stays sharp and the JS can rewrite it. */
@@ -5793,11 +5804,21 @@
        ========================================================================= */
     @media (min-width: 900px) {
       .shop-grid.vr-on { display: none !important; }
+      .deck-count {
+        position: fixed; left: 24px; bottom: 24px; z-index: 60; pointer-events: none;
+        padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(143, 201, 163, 0.55);
+        background: rgba(5, 9, 12, 0.85); color: #8fc9a3; font-family: var(--font-mono);
+        letter-spacing: 0.1em; opacity: 0; transition: opacity 0.3s ease;
+      }
+      .deck-count.on { opacity: 1; }
+      .vr-track { position: relative; margin-top: 2.5rem; }
+      .vr-track[hidden] { display: none; }
       .vr-stage {
-        position: relative;
+        position: sticky;
+        top: 96px;
         height: min(84vh, 860px);
         min-height: 540px;
-        margin: 2.5rem auto 0;
+        margin: 0 auto;
         max-width: 1400px;
         border-radius: 18px;
         overflow: hidden;
@@ -5806,9 +5827,13 @@
       }
       .vr-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
       .vr-hint {
-        position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; pointer-events: none;
-        font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase;
-        color: rgba(143, 201, 163, 0.75);
+        position: absolute; pointer-events: none; z-index: 2;
+        font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase;
+        color: rgba(143, 201, 163, 0.85); text-shadow: 0 0 8px rgba(143, 201, 163, 0.35);
+      }
+      .vr-frame {
+        position: absolute; inset: 10px; border-radius: 12px; pointer-events: none; z-index: 2;
+        box-shadow: inset 0 0 0 1px rgba(143, 201, 163, 0.14), inset 0 0 40px rgba(143, 201, 163, 0.06);
       }
       .vr-detail {
         position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center;
@@ -6005,7 +6030,7 @@
 
     <!-- Hero Section with Floating Space, Stars & Celestial Objects -->
     <section class="hero" id="hero">
-      <div class="hero-sigil" aria-hidden="true"><svg class='sigil-base' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 800'><defs><linearGradient id='sigilFire' x1='0' y1='1' x2='0' y2='0'><stop offset='0' stop-color='rgb(170,20,0)'/><stop offset='0.4' stop-color='rgb(255,80,10)'/><stop offset='0.75' stop-color='rgb(255,150,40)'/><stop offset='1' stop-color='rgb(255,226,140)'/></linearGradient><filter id='sigilFireFx' x='-10%' y='-10%' width='120%' height='120%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='0.045 0.09' numOctaves='2' seed='7' result='noise'/><feDisplacementMap in='SourceGraphic' in2='noise' scale='16' xChannelSelector='R' yChannelSelector='G' result='wobble'/><feGaussianBlur in='wobble' stdDeviation='11' result='haze'/><feGaussianBlur in='wobble' stdDeviation='3.5' result='glow'/><feMerge><feMergeNode in='haze'/><feMergeNode in='glow'/><feMergeNode in='wobble'/></feMerge></filter></defs><g fill='none' stroke='rgb(216,201,163)' stroke-opacity='0.22' stroke-width='1.2'><circle cx='400' cy='400' r='360'/><circle cx='400' cy='400' r='332'/><circle cx='400' cy='400' r='250' stroke-dasharray='2 10'/><polygon points='400,90 668,556 132,556'/><polygon points='400,710 132,244 668,244'/></g></svg><svg class='sigil-fire' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 800'><g class='fire-g' fill='none' stroke='rgb(216,201,163)' stroke-opacity='0.22' stroke-width='1.2'><circle cx='400' cy='400' r='360'/><circle cx='400' cy='400' r='332'/><circle cx='400' cy='400' r='250' stroke-dasharray='2 10'/><polygon points='400,90 668,556 132,556'/><polygon points='400,710 132,244 668,244'/></g></svg></div>
+      <div class="hero-sigil" aria-hidden="true"><svg class='sigil-base' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 800'><defs><linearGradient id='sigilFire' x1='0' y1='1' x2='0' y2='0'><stop offset='0' stop-color='rgb(170,20,0)'/><stop offset='0.4' stop-color='rgb(255,80,10)'/><stop offset='0.75' stop-color='rgb(255,150,40)'/><stop offset='1' stop-color='rgb(255,226,140)'/></linearGradient><filter id='sigilFireFx' x='-10%' y='-10%' width='120%' height='120%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='0.045 0.09' numOctaves='2' seed='7' result='noise'/><feDisplacementMap in='SourceGraphic' in2='noise' scale='16' xChannelSelector='R' yChannelSelector='G' result='wobble'/><feGaussianBlur in='wobble' stdDeviation='11' result='haze'/><feGaussianBlur in='wobble' stdDeviation='3.5' result='glow'/><feMerge><feMergeNode in='haze'/><feMergeNode in='glow'/><feMergeNode in='wobble'/></feMerge></filter></defs><g fill='none' stroke='rgb(216,201,163)' stroke-opacity='0.22' stroke-width='1.2'><circle cx='400' cy='400' r='200' stroke-dasharray='2 10'/></g></svg><svg class='sigil-fire' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 800'><g class='fire-g' fill='none' stroke='rgb(216,201,163)' stroke-opacity='0.22' stroke-width='1.2'><circle cx='400' cy='400' r='200' stroke-dasharray='2 10'/></g></svg></div>
       <canvas id="spaceCanvas" aria-hidden="true"></canvas>
       <div class="hero-drift" id="heroDrift" aria-hidden="true"></div>
       <div class="space-nebula-glow"></div>
@@ -6020,10 +6045,11 @@
           <a href="#availability" class="hero-link">Check my dates</a>
           <a href="#contact" class="hero-link">Licence enquiry</a>
         </div>
-        <div class="hero-cats" role="group" aria-label="Jump to a category">
-          <button type="button" class="hero-cat" onclick="heroDrop(this, 'action')">Action</button>
-          <button type="button" class="hero-cat" onclick="heroDrop(this, 'wildlife')">Wildlife</button>
-          <button type="button" class="hero-cat" onclick="heroDrop(this, 'drone')">Drone</button>
+        <div class="hero-hud-back" aria-hidden="true">
+          <div class="hero-tag">[ INSTANT DOWNLOAD // FILE LICENSING ]</div>
+          <h1>Licence &amp; download</h1>
+          <div class="hero-sub">// Pick a size, pay once, get the file</div>
+          <p>Full-resolution files delivered straight after payment. Commercial and rider licences available.</p>
         </div>
       </div>
       <a href="#media" class="hero-scroll-cue" aria-label="Scroll to the library"><span>Scroll</span><i aria-hidden="true"></i></a>
@@ -6302,6 +6328,195 @@
             </div>
             <p class="typewriter-desc" data-text="ProRes 422 4K 60fps Drone Clip • Full Commercial Sync"></p>
             <button class="add-to-cart-btn" onclick="addToCart('Summit Ridge 4K (Drone Footage)', 800)">+ Add to Cart</button>
+          </div>
+        </article>
+
+        <!-- Placeholder 01: swap for a real photo later -->
+        <article class="product-card" data-category="placeholder">
+          <div class="product-image-wrap">
+            <img src="https://picsum.photos/seed/ph01/800/1000" alt="Placeholder 01" loading="lazy">
+          </div>
+          <div class="card-3d-glare"></div>
+          <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
+            <svg class="undertale-soul-icon" viewBox="0 0 16 16">
+              <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
+            </svg>
+          </button>
+          <div class="product-info-slideup">
+            <div class="product-title-row">
+              <h3 class="typewriter-title" data-text="Placeholder 01"></h3>
+              <span class="product-price">R 250</span>
+            </div>
+            <p class="typewriter-desc" data-text="Full Res Digital RAW + JPEG • Commercial / Rider License"></p>
+            <button class="add-to-cart-btn" onclick="addToCart('Placeholder 01', 250)">+ Add to Cart</button>
+          </div>
+        </article>
+
+        <!-- Placeholder 02: swap for a real photo later -->
+        <article class="product-card" data-category="placeholder">
+          <div class="product-image-wrap">
+            <img src="https://picsum.photos/seed/ph02/800/1000" alt="Placeholder 02" loading="lazy">
+          </div>
+          <div class="card-3d-glare"></div>
+          <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
+            <svg class="undertale-soul-icon" viewBox="0 0 16 16">
+              <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
+            </svg>
+          </button>
+          <div class="product-info-slideup">
+            <div class="product-title-row">
+              <h3 class="typewriter-title" data-text="Placeholder 02"></h3>
+              <span class="product-price">R 250</span>
+            </div>
+            <p class="typewriter-desc" data-text="Full Res Digital RAW + JPEG • Commercial / Rider License"></p>
+            <button class="add-to-cart-btn" onclick="addToCart('Placeholder 02', 250)">+ Add to Cart</button>
+          </div>
+        </article>
+
+        <!-- Placeholder 03: swap for a real photo later -->
+        <article class="product-card" data-category="placeholder">
+          <div class="product-image-wrap">
+            <img src="https://picsum.photos/seed/ph03/800/1000" alt="Placeholder 03" loading="lazy">
+          </div>
+          <div class="card-3d-glare"></div>
+          <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
+            <svg class="undertale-soul-icon" viewBox="0 0 16 16">
+              <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
+            </svg>
+          </button>
+          <div class="product-info-slideup">
+            <div class="product-title-row">
+              <h3 class="typewriter-title" data-text="Placeholder 03"></h3>
+              <span class="product-price">R 250</span>
+            </div>
+            <p class="typewriter-desc" data-text="Full Res Digital RAW + JPEG • Commercial / Rider License"></p>
+            <button class="add-to-cart-btn" onclick="addToCart('Placeholder 03', 250)">+ Add to Cart</button>
+          </div>
+        </article>
+
+        <!-- Placeholder 04: swap for a real photo later -->
+        <article class="product-card" data-category="placeholder">
+          <div class="product-image-wrap">
+            <img src="https://picsum.photos/seed/ph04/800/1000" alt="Placeholder 04" loading="lazy">
+          </div>
+          <div class="card-3d-glare"></div>
+          <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
+            <svg class="undertale-soul-icon" viewBox="0 0 16 16">
+              <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
+            </svg>
+          </button>
+          <div class="product-info-slideup">
+            <div class="product-title-row">
+              <h3 class="typewriter-title" data-text="Placeholder 04"></h3>
+              <span class="product-price">R 250</span>
+            </div>
+            <p class="typewriter-desc" data-text="Full Res Digital RAW + JPEG • Commercial / Rider License"></p>
+            <button class="add-to-cart-btn" onclick="addToCart('Placeholder 04', 250)">+ Add to Cart</button>
+          </div>
+        </article>
+
+        <!-- Placeholder 05: swap for a real photo later -->
+        <article class="product-card" data-category="placeholder">
+          <div class="product-image-wrap">
+            <img src="https://picsum.photos/seed/ph05/800/1000" alt="Placeholder 05" loading="lazy">
+          </div>
+          <div class="card-3d-glare"></div>
+          <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
+            <svg class="undertale-soul-icon" viewBox="0 0 16 16">
+              <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
+            </svg>
+          </button>
+          <div class="product-info-slideup">
+            <div class="product-title-row">
+              <h3 class="typewriter-title" data-text="Placeholder 05"></h3>
+              <span class="product-price">R 250</span>
+            </div>
+            <p class="typewriter-desc" data-text="Full Res Digital RAW + JPEG • Commercial / Rider License"></p>
+            <button class="add-to-cart-btn" onclick="addToCart('Placeholder 05', 250)">+ Add to Cart</button>
+          </div>
+        </article>
+
+        <!-- Placeholder 06: swap for a real photo later -->
+        <article class="product-card" data-category="placeholder">
+          <div class="product-image-wrap">
+            <img src="https://picsum.photos/seed/ph06/800/1000" alt="Placeholder 06" loading="lazy">
+          </div>
+          <div class="card-3d-glare"></div>
+          <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
+            <svg class="undertale-soul-icon" viewBox="0 0 16 16">
+              <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
+            </svg>
+          </button>
+          <div class="product-info-slideup">
+            <div class="product-title-row">
+              <h3 class="typewriter-title" data-text="Placeholder 06"></h3>
+              <span class="product-price">R 250</span>
+            </div>
+            <p class="typewriter-desc" data-text="Full Res Digital RAW + JPEG • Commercial / Rider License"></p>
+            <button class="add-to-cart-btn" onclick="addToCart('Placeholder 06', 250)">+ Add to Cart</button>
+          </div>
+        </article>
+
+        <!-- Placeholder 07: swap for a real photo later -->
+        <article class="product-card" data-category="placeholder">
+          <div class="product-image-wrap">
+            <img src="https://picsum.photos/seed/ph07/800/1000" alt="Placeholder 07" loading="lazy">
+          </div>
+          <div class="card-3d-glare"></div>
+          <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
+            <svg class="undertale-soul-icon" viewBox="0 0 16 16">
+              <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
+            </svg>
+          </button>
+          <div class="product-info-slideup">
+            <div class="product-title-row">
+              <h3 class="typewriter-title" data-text="Placeholder 07"></h3>
+              <span class="product-price">R 250</span>
+            </div>
+            <p class="typewriter-desc" data-text="Full Res Digital RAW + JPEG • Commercial / Rider License"></p>
+            <button class="add-to-cart-btn" onclick="addToCart('Placeholder 07', 250)">+ Add to Cart</button>
+          </div>
+        </article>
+
+        <!-- Placeholder 08: swap for a real photo later -->
+        <article class="product-card" data-category="placeholder">
+          <div class="product-image-wrap">
+            <img src="https://picsum.photos/seed/ph08/800/1000" alt="Placeholder 08" loading="lazy">
+          </div>
+          <div class="card-3d-glare"></div>
+          <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
+            <svg class="undertale-soul-icon" viewBox="0 0 16 16">
+              <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
+            </svg>
+          </button>
+          <div class="product-info-slideup">
+            <div class="product-title-row">
+              <h3 class="typewriter-title" data-text="Placeholder 08"></h3>
+              <span class="product-price">R 250</span>
+            </div>
+            <p class="typewriter-desc" data-text="Full Res Digital RAW + JPEG • Commercial / Rider License"></p>
+            <button class="add-to-cart-btn" onclick="addToCart('Placeholder 08', 250)">+ Add to Cart</button>
+          </div>
+        </article>
+
+        <!-- Placeholder 09: swap for a real photo later -->
+        <article class="product-card" data-category="placeholder">
+          <div class="product-image-wrap">
+            <img src="https://picsum.photos/seed/ph09/800/1000" alt="Placeholder 09" loading="lazy">
+          </div>
+          <div class="card-3d-glare"></div>
+          <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
+            <svg class="undertale-soul-icon" viewBox="0 0 16 16">
+              <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
+            </svg>
+          </button>
+          <div class="product-info-slideup">
+            <div class="product-title-row">
+              <h3 class="typewriter-title" data-text="Placeholder 09"></h3>
+              <span class="product-price">R 250</span>
+            </div>
+            <p class="typewriter-desc" data-text="Full Res Digital RAW + JPEG • Commercial / Rider License"></p>
+            <button class="add-to-cart-btn" onclick="addToCart('Placeholder 09', 250)">+ Add to Cart</button>
           </div>
         </article>
 
@@ -8196,6 +8411,8 @@
           }
         }
       });
+      if (window.vrFocus) window.vrFocus(category);
+      if (window.vrRebuild) window.vrRebuild();
     }
 
     // Undertale Soul Like Interaction (3 Quick Little Hops)
@@ -9372,6 +9589,21 @@
 
       // Interactive Subtler 3D Pull-Up & Gentle Tilt on Hover (Seth Barton block moves less)
       const hudFrame = document.querySelector('.hero-hud-frame');
+      // the hero card turns one full turn across the hero's scroll; the back label shows between 90 and 270 degrees
+      const hudTilt = { x: 0, y: 0, lift: 0 };
+      let flipSpan = 1;
+      function measureFlip() { flipSpan = Math.max(1, heroEl ? heroEl.offsetHeight : window.innerHeight); }
+      function paintHud() {
+        if (!hudFrame) return;
+        const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const flip = still ? 0 : Math.min(1, Math.max(0, window.scrollY / flipSpan)) * 360;
+        const z = 30 * Math.sin(flip * Math.PI / 180);
+        hudFrame.style.transform = `perspective(1000px) translateY(${hudTilt.lift.toFixed(2)}px) translateZ(${z.toFixed(2)}px) rotateX(${hudTilt.x.toFixed(2)}deg) rotateY(${(hudTilt.y + flip).toFixed(2)}deg)`;
+      }
+      measureFlip();
+      window.addEventListener('resize', measureFlip);
+      window.addEventListener('scroll', paintHud, { passive: true });
+      paintHud();
       if (heroEl && hudFrame) {
         heroEl.addEventListener('mousemove', (e) => {
           if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -9382,18 +9614,19 @@
           const mouseX = e.clientX - frameCenterX;
           const mouseY = e.clientY - frameCenterY;
 
-          const distToCenter = Math.hypot(mouseX, mouseY);
-          if (distToCenter < 600) {
-            const tiltX = (mouseY / (rect.height / 2)) * -3.2; 
-            const tiltY = (mouseX / (rect.width / 2)) * 3.2;
-            hudFrame.style.transform = `perspective(1000px) translateY(-5px) translateZ(14px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg)`;
-          } else {
-            hudFrame.style.transform = 'perspective(1000px) translateY(0px) translateZ(0px) rotateX(0deg) rotateY(0deg)';
-          }
+          // a smooth falloff with distance, so the card never snaps as the cursor moves
+          const f = Math.max(0, 1 - Math.hypot(mouseX, mouseY) / 900);
+          const nx = Math.max(-1, Math.min(1, mouseX / (rect.width / 2)));
+          const ny = Math.max(-1, Math.min(1, mouseY / (rect.height / 2)));
+          hudTilt.x = ny * -3.2 * f;
+          hudTilt.y = nx * 3.2 * f;
+          hudTilt.lift = -5 * f;
+          paintHud();
         });
 
         heroEl.addEventListener('mouseleave', () => {
-          hudFrame.style.transform = 'perspective(1000px) translateY(0px) translateZ(0px) rotateX(0deg) rotateY(0deg)';
+          hudTilt.x = 0; hudTilt.y = 0; hudTilt.lift = 0;
+          paintHud();
         });
       }
 
@@ -15781,10 +16014,15 @@ const HW_BAT_UP = ['..bbbbb..', 'wwbbbbbww', '..bebeb..'];
       var w = r.width, h = r.height, N = 4;
       var side = (r.left + w / 2 < vw / 2) ? -1 : 1;
       var spawnX = side < 0 ? -w - 20 : vw + 20;
-      var targetX = r.left, targetY = r.top;
 
+      // the button's live spot: read every frame, so the ants stay with it when the page scrolls
+      function spot() {
+        var q = el.getBoundingClientRect();
+        return { x: q.left, y: q.top };
+      }
+      var s0 = spot();
       var ghost = copyOf(el, w, h);
-      ghost.style.top = targetY + 'px';
+      ghost.style.top = s0.y + 'px';
       ghost.style.left = spawnX + 'px';
       document.body.appendChild(ghost);
       var ants = [];
@@ -15794,14 +16032,16 @@ const HW_BAT_UP = ['..bbbbb..', 'wwbbbbbww', '..bebeb..'];
       var ENTER = 1800, EXIT = 1500, t0 = performance.now(), revealed = false;
       function frame(now) {
         var t = now - t0;
+        var p = spot();
         if (t < ENTER) {
           var u = t / ENTER;
           var e = 1 - Math.pow(1 - u, 3);
-          var gx = spawnX + (targetX - spawnX) * e;
+          var gx = spawnX + (p.x - spawnX) * e;
           ghost.style.left = gx + 'px';
+          ghost.style.top = p.y + 'px';
           ants.forEach(function (a, i) {
             a.style.left = (gx + antOffset(i)) + 'px';
-            a.style.top = (targetY + h - 8) + 'px';
+            a.style.top = (p.y + h - 8) + 'px';
           });
           requestAnimationFrame(frame);
           return;
@@ -15819,8 +16059,8 @@ const HW_BAT_UP = ['..bbbbb..', 'wwbbbbbww', '..bebeb..'];
         var u2 = Math.min(1, (t - ENTER) / EXIT);
         var e2 = u2 * u2;
         ants.forEach(function (a, i) {
-          a.style.left = (targetX + antOffset(i) + (spawnX - targetX) * e2) + 'px';
-          a.style.top = (targetY + h - 8) + 'px';
+          a.style.left = (p.x + antOffset(i) + (spawnX - p.x) * e2) + 'px';
+          a.style.top = (p.y + h - 8) + 'px';
         });
         if (u2 < 1) { requestAnimationFrame(frame); return; }
         ghost.remove();
@@ -16082,7 +16322,7 @@ const HW_BAT_UP = ['..bbbbb..', 'wwbbbbbww', '..bebeb..'];
     var R = 10;                        // radius of the cylinder
     var ROW_H = 0.5 * R;               // height of one row of photos (fitted in rebuild)
     var ROW_GAP = 0.05 * R;
-    var FIT = 0.84;                    // share of the visible height the wall may use
+    var FIT = 0.9;                     // share of the visible height the wall may use
     var COL_COUNT = 9;                 // nine columns make a full ring, so the wall never ends
     var COL_STEP = Math.PI * 2 / COL_COUNT;
     var COL_ARC = COL_STEP - 0.12;     // arc covered by one photo, with a gap
@@ -16094,17 +16334,21 @@ const HW_BAT_UP = ['..bbbbb..', 'wwbbbbbww', '..bebeb..'];
     stage.hidden = true;
     stage.setAttribute('role', 'region');
     stage.setAttribute('aria-label', 'Photo gallery. Drag to look around, click a photo for details.');
-    stage.innerHTML = '<div class="vr-hint">Drag to look around &middot; click a photo</div>';
-    grid.parentNode.insertBefore(stage, grid);
+    stage.innerHTML = '<div class="vr-frame"></div>';
+    var track = document.createElement('div');
+    track.className = 'vr-track';
+    track.hidden = true;
+    grid.parentNode.insertBefore(track, grid);
+    track.appendChild(stage);
 
     var renderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'high-performance' });
     } catch (err) {
       stage.remove();
       return;                          // no WebGL: the normal grid stays
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setClearColor(0x000000, 0);
     var el = renderer.domElement;
     el.style.cursor = 'grab';
@@ -16117,7 +16361,7 @@ const HW_BAT_UP = ['..bbbbb..', 'wwbbbbbww', '..bebeb..'];
     scene.add(world);
 
     // hyperspace: stars streak outward past the cylinder
-    var N = 900;
+    var N = 600;
     var dirs = [], sArr = new Float32Array(N), spArr = new Float32Array(N), isEmber = new Array(N);
     var starPos = new Float32Array(N * 6), starCol = new Float32Array(N * 6);
     for (var i = 0; i < N; i++) {
@@ -16188,52 +16432,61 @@ const HW_BAT_UP = ['..bbbbb..', 'wwbbbbbww', '..bebeb..'];
       }, undefined, function () { /* keep the plain colour if a photo fails */ });
     }
 
-    function visibleCards() {
-      return Array.prototype.slice.call(grid.querySelectorAll('.product-card'))
-        .filter(function (c) { return !c.classList.contains('hidden'); });
+    // every card stays on the wall; filters turn the cylinder instead of removing photos
+    // only the cards the filter shows are dealt
+    function allCards() {
+      return Array.prototype.slice.call(grid.querySelectorAll('.product-card:not(.hidden)'));
     }
+    window.vrRebuild = function () { if (desktop.matches) rebuild(); };
+    // A filter turns the wall so the first matching photo faces the viewer. Nothing is removed.
+    function focusCategory(category) {
+      if (!category || category === 'all') return;
+      var cards = allCards();
+      for (var k = 0; k < cards.length; k++) {
+        var cats = cards[k].getAttribute('data-category') || '';
+        if (cats.indexOf(category) !== -1) {
+          var target = Math.floor(k / 3) * COL_STEP;      // the column that shows card k
+          var d = target - yawTarget;
+          d = ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+          yawTarget += d;                                  // take the short way round
+          return;
+        }
+      }
+    }
+    window.vrFocus = focusCategory;
+
     function clearWorld() {
       while (world.children.length) {
         var m = world.children.pop();
-        m.geometry.dispose();
-        m.material.dispose();
+        m.traverse(function (o) {
+          if (o.geometry) o.geometry.dispose();
+          if (o.material) {
+            [].concat(o.material).forEach(function (mt) {
+              if (mt.map) mt.map.dispose();
+              mt.dispose();
+            });
+          }
+        });
       }
     }
     function rebuild() {
       clearWorld();
-      var cards = visibleCards();
-      var n = cards.length;
-      if (!n) return;
-      var rows = Math.max(1, Math.ceil(n / 3));
-      // fit the whole wall inside the visible height, so no row is cut off
-      var visibleHalf = R * Math.tan(VFOV * Math.PI / 360);
-      ROW_H = Math.min(0.5 * R, (2 * FIT * visibleHalf - (rows - 1) * ROW_GAP) / rows);
-      var totalH = rows * ROW_H + (rows - 1) * ROW_GAP;
-      var slotAspect = (R * COL_ARC) / ROW_H;
-      for (var c = 0; c < COL_COUNT; c++) {
-        var phi = c * COL_STEP;                          // around the full ring
-        for (var r = 0; r < rows; r++) {
-          var card = cards[(c * rows + r) % n];          // the same photos repeat around the ring
-          var y = totalH / 2 - ROW_H / 2 - r * (ROW_H + ROW_GAP);
-          var geo = new THREE.CylinderGeometry(R, R, ROW_H, 40, 1, true, (Math.PI - phi) - COL_ARC / 2, COL_ARC);
-          var mat = new THREE.MeshBasicMaterial({ color: 0x1b222c, side: THREE.DoubleSide });
-          var mesh = new THREE.Mesh(geo, mat);
-          mesh.position.y = y;
-          mesh.userData.card = card;
-          world.add(mesh);
-          var img = card.querySelector('.product-image-wrap img');
-          if (img && img.src) fitTexture(img.src, mat, slotAspect);
-        }
-      }
+      deal = [];
+      var cards = allCards();
+      if (!cards.length) return;
+      buildDeal(cards);
       scene.updateMatrixWorld(true);
     }
 
     function resize() {
       var w = stage.clientWidth, h = stage.clientHeight;
       if (!w || !h) return;
+      viewAspect = w / h;
+      lastDealS = -1;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      sizeTrack();
     }
 
     // look around by dragging; click a photo for its details
@@ -16244,7 +16497,8 @@ const HW_BAT_UP = ['..bbbbb..', 'wwbbbbbww', '..bebeb..'];
       var ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
       raycaster.setFromCamera(ndc, camera);
       var hits = raycaster.intersectObjects(world.children, false);
-      return hits.length ? hits[0].object : null;
+      var vis = hits.filter(function (h) { return h.object.visible; });
+      return vis.length ? vis[0].object : null;
     }
     el.addEventListener('pointerdown', function (e) {
       dragging = true;
@@ -16316,20 +16570,214 @@ const HW_BAT_UP = ['..bbbbb..', 'wwbbbbbww', '..bebeb..'];
 
     // animation: the cylinder rushes in on entry, the stars stream, the view eases
     var running = false, last = 0, diveStart = null, DIVE_MS = 2400;
+    var frameCount = 0, lastRawT = null;
     function frame(now) {
       if (!running) return;
       var dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       if (diveStart === null) diveStart = now;
-      var p = Math.min(1, (now - diveStart) / DIVE_MS);
-      var ease = 1 - Math.pow(1 - p, 3);
-      world.scale.setScalar(3 - 2 * ease);
       var sway = reduce.matches ? 0 : Math.sin(now / 1000 * 0.25) * 0.05;
       yaw += (yawTarget + sway - yaw) * Math.min(1, dt * 6);
-      world.rotation.y = yaw;
+      measureTrack();
+      var target = dealTarget();
+      // real elapsed time, so the deal keeps its pace even when frames are slow
+      var realDt = lastRawT === null ? 0 : Math.min(0.25, (now - lastRawT) / 1000);
+      lastRawT = now;
+      sShown += (target - sShown) * (1 - Math.exp(-realDt * 7));
+      if (Math.abs(target - sShown) < 0.0005) sShown = target;
+      var sProg = sShown;
+      // genie: the scroll speed pinches the cards; with no scroll, the spring releases them back to flat
+      var scrollVel = realDt > 0 ? Math.abs(target - genieLastTarget) / realDt : 0;
+      genieLastTarget = target;
+      var gTarget = reduce.matches ? 0 : Math.min(1, scrollVel * GENIE_K);
+      // the spring steps in small sub-steps, so a slow frame cannot make it overshoot and explode
+      var subs = Math.max(1, Math.ceil(realDt / (1 / 120))), h = realDt / subs;
+      for (var si = 0; si < subs; si++) {
+        genieV += ((gTarget - genieG) * GENIE_STIFF - genieV * GENIE_DAMP) * h;
+        genieG += genieV * h;
+      }
+      genieG = Math.min(1.1, Math.max(-0.1, genieG));
+      genieU.value = genieG;
+      world.rotation.y = 0;
+      if (deal.length && Math.abs(sProg - lastDealS) > 0.00001) { applyDeal(sProg); lastDealS = sProg; }
       if (!reduce.matches) updateStars(dt);
       renderer.render(scene, camera);
       requestAnimationFrame(frame);
+    }
+    function cardName(card) {
+      var t = card.querySelector('.typewriter-title');
+      if (t) return t.getAttribute('data-text') || t.textContent;
+      var img = card.querySelector('img');
+      return img ? (img.alt || 'Photo') : 'Photo';
+    }
+
+    // ---- The deal: scroll the stage and the photos leave the wall, flatten, and land as a numbered deck ----
+    var STICKY_TOP = 96, DEAL_Z = -6, DEAL_LEN = 0.2, DEAL_COLS = 3, viewAspect = 1.8;
+    var DECK_X = -0.76, DECK_SCALE = 0.5, DECK_BOTTOM = 0.9, GRID_X0 = -0.5, GRID_X1 = 0.92, GRID_GAP = 0.3;   // fractions of the half-width; the deck sits in the left gutter
+    var deckCount = document.createElement('div');
+    deckCount.className = 'deck-count';
+    document.body.appendChild(deckCount);
+    var lastLeft = -1;
+    function setDeckCount(n) {
+      if (n === lastLeft) return;
+      lastLeft = n;
+      deckCount.textContent = n + ' LEFT';
+      deckCount.classList.toggle('on', n > 0 && desktop.matches);
+    }
+    var deal = [];
+    function sizeTrack() {
+      track.style.height = (stage.offsetHeight + Math.round(window.innerHeight * 2.4)) + 'px';
+      measureTrack();
+    }
+    function smooth01(x) { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }
+    function band(a, b, x) { return smooth01((x - a) / (b - a)); }
+    // the track's place in the page is measured on resize, never every frame (a layout read per frame is costly)
+    var trackDocTop = 0, trackRange = 1, sShown = 0, lastDealS = -1;
+    function measureTrack() {
+      trackDocTop = track.getBoundingClientRect().top + window.scrollY;
+      trackRange = Math.max(1, track.offsetHeight - stage.offsetHeight);
+    }
+    // 0 before the stage sticks, 1 when the deal has finished
+    function dealTarget() {
+      if (track.hidden) return 0;
+      return Math.min(1, Math.max(0, (window.scrollY - (trackDocTop - STICKY_TOP)) / trackRange));
+    }
+    // a shared, cached texture for the source photo
+    function baseTex(src, cb) {
+      var c = texCache[src];
+      if (c && c.image) { cb(c); return; }
+      if (c) { c.wait.push(cb); return; }
+      var entry = { wait: [cb] };
+      texCache[src] = entry;
+      loader.load(src, function (tex) {
+        texCache[src] = tex;
+        entry.wait.forEach(function (fn) { fn(tex); });
+      }, undefined, function () { entry.wait = []; });
+    }
+    // a numbered card face: the photo cropped to a portrait card, a number badge and the title
+    function makeCardTexture(card, k, cb) {
+      var W = 480, H = 600;
+      var canvas = document.createElement('canvas');
+      canvas.width = W; canvas.height = H;
+      var ctx = canvas.getContext('2d');
+      function draw(img) {
+        ctx.fillStyle = '#1b222c'; ctx.fillRect(0, 0, W, H);
+        if (img) {
+          var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+          var asp = W / H, sx = 0, sy = 0, sw = iw, sh = ih;
+          if (iw / ih > asp) { sw = ih * asp; sx = (iw - sw) / 2; }
+          else { sh = iw / asp; sy = (ih - sh) / 2; }
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
+        }
+        ctx.fillStyle = 'rgba(5, 9, 12, 0.78)'; ctx.fillRect(0, H - 92, W, 92);
+        ctx.fillStyle = '#e8f4ec'; ctx.font = 'bold 26px monospace'; ctx.textBaseline = 'middle';
+        ctx.fillText(cardName(card).toUpperCase().slice(0, 26), 24, H - 46);
+        ctx.fillStyle = 'rgba(5, 9, 12, 0.85)'; ctx.fillRect(14, 14, 118, 74);
+        ctx.strokeStyle = '#8fc9a3'; ctx.lineWidth = 3; ctx.strokeRect(14, 14, 118, 74);
+        ctx.fillStyle = '#8fc9a3'; ctx.font = 'bold 48px monospace';
+        ctx.fillText(String(k + 1).padStart(2, '0'), 30, 52);
+        ctx.strokeStyle = 'rgba(143, 201, 163, 0.85)'; ctx.lineWidth = 6; ctx.strokeRect(3, 3, W - 6, H - 6);
+        var tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        cb(tex);
+      }
+      var img0 = card.querySelector('.product-image-wrap img');
+      if (img0 && img0.src) baseTex(img0.src, function (t) { draw(t.image); }); else draw(null);
+    }
+    // Layout: a small deck sits in the bottom-left gutter. Three columns of large cards fill the rest of the frame,
+    // and the grid scrolls inside the frame as the rows fill. The deck never moves.
+    function dealLayout(n) {
+      var halfH = Math.abs(DEAL_Z) * Math.tan(VFOV * Math.PI / 360);
+      var halfW = halfH * viewAspect;
+      var cellW = (halfW * (GRID_X1 - GRID_X0)) / DEAL_COLS;
+      var cw = cellW - GRID_GAP;
+      var ch = cw / 0.8;
+      var dw = cw * DECK_SCALE, dh = ch * DECK_SCALE;
+      var rows = Math.max(1, Math.ceil(n / DEAL_COLS));
+      var pitch = ch + GRID_GAP;
+      var avail = 2 * halfH - 0.8;
+      var totalH = rows * ch + (rows - 1) * GRID_GAP;
+      // a short grid is centred; a tall one starts at the top and scrolls
+      var gridTop = halfH - 0.4 - Math.max(0, (avail - totalH) / 2);
+      // the grid scrolls until its last row sits fully inside the frame, and no further
+      var panFinal = Math.max(0, (-halfH + 0.3) - (gridTop - ch - (rows - 1) * pitch));
+      return {
+        halfH: halfH, halfW: halfW, cw: cw, ch: ch, cellW: cellW, pitch: pitch, rows: rows, panFinal: panFinal,
+        gridX0: halfW * GRID_X0, gridTop: gridTop,
+        dw: dw, dh: dh,
+        deckX: halfW * DECK_X, deckY: -halfH + DECK_BOTTOM + dh / 2
+      };
+    }
+    // Genie: while the scroll moves, each card pinches toward its leading (top) edge like a window sucked into
+    // a funnel; when the scroll stops a spring releases it back to flat. One shared uniform drives every card.
+    var genieU = { value: 0 }, genieG = 0, genieV = 0, genieLastTarget = 0;
+    var GENIE_K = 2.5, GENIE_STIFF = 160, GENIE_DAMP = 18;
+    window.vrGenieState = function () { return genieG; };
+    function genieMaterial(mat) {
+      mat.onBeforeCompile = function (shader) {
+        shader.uniforms.uGenie = genieU;
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nuniform float uGenie;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\n' +
+            'float gN = clamp(position.y + 0.5, 0.0, 1.0);\n' +
+            'transformed.x *= 1.0 - uGenie * 0.72 * pow(gN, 1.5);\n' +
+            'transformed.y += uGenie * 0.06 * pow(gN, 2.0);\n' +
+            'transformed.z += uGenie * 0.15 * pow(gN, 2.0);\n');
+      };
+      mat.customProgramCacheKey = function () { return 'genie'; };
+      return mat;
+    }
+    // the deck: the first card is on top, and each card in the deal is drawn from the top of the pile
+    function buildDeal(cards) {
+      deal = [];
+      var n = cards.length;
+      cards.forEach(function (card, k) {
+        // cards never hide behind one another by depth; the order is set with renderOrder
+        var mat = genieMaterial(new THREE.MeshBasicMaterial({ color: 0x1b222c, side: THREE.FrontSide, depthTest: false, depthWrite: false }));
+        var mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 12, 12), mat);
+        mesh.renderOrder = 200 + (n - k);
+        mesh.userData.card = card;
+        world.add(mesh);
+        deal.push({
+          k: k, mesh: mesh,
+          a: (k / n) * (1 - DEAL_LEN), L: DEAL_LEN,
+          spin: k % 2 ? 1 : -1
+        });
+        makeCardTexture(card, k, function (tex) { mat.map = tex; mat.color.set(0xffffff); mat.needsUpdate = true; });
+      });
+      applyDeal(sShown);
+      sizeTrack();
+    }
+    // s = 0..1 over the scroll: the top card leaves the deck, dips into hyperspace and lands in its grid cell.
+    // Once the rows pass the frame, the grid scrolls up inside it.
+    function applyDeal(s) {
+      var n = deal.length;
+      var lay = dealLayout(n);
+      // the rows scroll up once the third row is being dealt, reaching the end with the last row
+      var s0 = Math.min(0.9, 2 / lay.rows);                 // the deal fraction at which the scroll starts
+      var prog = Math.min(1, Math.max(0, (s - s0) / (1 - s0)));
+      var pan = lay.panFinal * prog;
+      var left = 0;
+      deal.forEach(function (it) {
+        var d = band(it.a, it.a + it.L, s);
+        var arc = Math.sin(Math.PI * d);
+        if (d < 1) left++;
+        var sx = lay.deckX, sy = lay.deckY;
+        var c = it.k % DEAL_COLS, r = Math.floor(it.k / DEAL_COLS);
+        var gx = lay.gridX0 + (c + 0.5) * lay.cellW;
+        var gy = lay.gridTop - lay.ch / 2 - r * lay.pitch + pan;
+        var z0 = DEAL_Z + 0.5 - it.k * 0.01;
+        it.mesh.position.set(
+          sx + (gx - sx) * d,
+          sy + (gy - sy) * d,
+          z0 + (DEAL_Z - z0) * d - 8 * arc          // dips away into hyperspace, then returns
+        );
+        it.mesh.scale.set(lay.dw + (lay.cw - lay.dw) * d, lay.dh + (lay.ch - lay.dh) * d, 1);
+        it.mesh.rotation.z = arc * 0.25 * it.spin;
+        // in the air a card draws over everything; at rest the pile keeps its own order
+        it.mesh.renderOrder = d <= 0 ? 200 + (n - it.k) : (d >= 1 ? it.k + 1 : 300 + it.k);
+      });
+      setDeckCount(left);
     }
     function setRunning(on) {
       if (on && !running) {
@@ -16344,7 +16792,9 @@ const HW_BAT_UP = ['..bbbbb..', 'wwbbbbbww', '..bebeb..'];
     function applyMode() {
       var on = desktop.matches;
       stage.hidden = !on;
+      track.hidden = !on;
       grid.classList.toggle('vr-on', on);
+      if (!on) deckCount.classList.remove('on');
       if (on) { resize(); rebuild(); }
     }
 
@@ -16352,6 +16802,7 @@ const HW_BAT_UP = ['..bbbbb..', 'wwbbbbbww', '..bebeb..'];
     if (desktop.matches) {
       grid.classList.add('vr-on');
       stage.hidden = false;
+      track.hidden = false;
       resize();
       rebuild();
     }
@@ -16359,7 +16810,7 @@ const HW_BAT_UP = ['..bbbbb..', 'wwbbbbbww', '..bebeb..'];
     if ('ResizeObserver' in window) new ResizeObserver(resize).observe(stage);
     if (window.MutationObserver) {
       new MutationObserver(function () { if (desktop.matches) rebuild(); })
-        .observe(grid, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+        .observe(grid, { childList: true, subtree: true });
     }
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (entries) {
