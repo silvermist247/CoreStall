@@ -852,7 +852,7 @@
       inset: 0;
       width: 100%;
       height: 100%;
-      pointer-events: auto; /* Clickable directly so clicking stars registers 100%! */
+      pointer-events: none; /* the stars feel the cursor through the hero's mousemove; they take no clicks */
       z-index: 4;
       cursor: default;
     }
@@ -922,7 +922,7 @@
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 30px rgba(143, 201, 163, 0.06);
       border-radius: 18px;
       transform-style: preserve-3d;
-      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+      transition: box-shadow 0.22s ease, border-color 0.22s ease;   /* no transform transition: the flip and the dissolve set it every frame, and a transition lags the face switch */
       will-change: transform, box-shadow;
       cursor: default;
     }
@@ -5036,7 +5036,10 @@
     /* =========================================================================
        LANDING PAGE PASS
        ========================================================================= */
-    @keyframes heroRise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    /* The rise moves the card with the standalone translate property, never transform or opacity: an animation on those
+       overrides the scroll-driven inline transform/opacity set every frame, and a card turned over while the animation
+       holds shows its pre-rotated back mirrored. */
+    @keyframes heroRise { from { translate: 0 12px; } to { translate: 0 0; } }
     .hero .hero-hud-frame { animation: heroRise 0.6s ease backwards; }
     .hero .hero-tag { font-size: 0.9rem; }
     .hero h1 { font-size: clamp(2.3rem, 5.5vw, 5rem); }
@@ -5360,18 +5363,21 @@
       border: 1px solid rgba(216, 201, 163, 0.5); border-radius: 10px; pointer-events: none;
     }
   
-    /* 3D FLIP: the hero card turns as the page scrolls (set by script). Front and back are children of the same card,
-       so they turn together; the label swaps when the card is edge-on. The backdrop blur is dropped, because a
-       backdrop filter flattens 3D. */
-    .hero .hero-hud-frame { backdrop-filter: none; -webkit-backdrop-filter: none; transform-style: preserve-3d; }
-    .hero .hero-hud-frame > * { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    /* 3D FLIP: the hero card turns as the page scrolls (set by script). The back is a child turned 180°, so it reads
+       the right way round once the card has turned over. Which face shows is switched by script at the edge-on point
+       (.is-flipped): backface culling inside a turned card is unreliable in WebKit and showed the front mirrored.
+       The backdrop blur is dropped, because a backdrop filter flattens the turn. */
+    .hero .hero-hud-frame { backdrop-filter: none; -webkit-backdrop-filter: none; }
     .hero .hero-hud-frame > .hero-hud-back {
       position: absolute; inset: 0; margin: 0; padding: inherit;
       transform: rotateY(180deg);
       display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+      visibility: hidden;
     }
-    .hero .hero-hud-back h1 { margin: 0 0 0.6rem; }
+    .hero .hero-hud-frame.is-flipped > .hero-hud-back { visibility: visible; }
+    .hero .hero-hud-frame.is-flipped > :not(.hero-hud-back) { visibility: hidden; }
     .hero .hero-hud-back p { margin: 0.9rem auto 0; max-width: 34rem; }
+    .hero .hero-hud-back .hero-bio { font-size: 1rem; line-height: 1.65; }
 
     /* GAP FIX: the hero's bottom padding was 8rem, and a divider sat in the space above the library.
        The divider above the library is removed and the hero gap is tightened. */
@@ -5390,14 +5396,6 @@
        a faint fire orange. Click the frame line: the lines glow until the page is refreshed.
        Nothing is saved, so a refresh resets it.
        ========================================================================= */
-    .hero-sigil {
-      position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%);
-      width: min(820px, 100vw); height: min(820px, 100vw);
-      pointer-events: none; z-index: 0;
-    }
-    .hero-sigil svg { width: 100%; height: 100%; display: block; overflow: visible; }
-    .hero-sigil g { stroke: rgb(216, 201, 163); stroke-opacity: 0.14; transition: stroke 0.4s ease, stroke-opacity 0.4s ease, filter 0.4s ease; }
-    .hero-sigil.is-hot g { stroke: rgb(255, 122, 42); stroke-opacity: 0.42; filter: drop-shadow(0 0 6px rgba(255, 122, 42, 0.45)); }
     .hero .hero-hud-frame.edge-lit {
       border-color: rgba(240, 214, 160, 0.95) !important;
       border-top-color: rgba(240, 214, 160, 0.95) !important;
@@ -5408,28 +5406,7 @@
       border-color: rgba(240, 214, 160, 0.95);
       box-shadow: 0 0 12px rgba(240, 214, 160, 0.5);
     }
-    @media (prefers-reduced-motion: reduce) {
-      .hero-sigil g { transition: none; }
-    }
   
-    /* SIGIL FIRE (hover): gradient stroke, displaced flame edge, layered glow, slow flicker */
-    .sigil-base g { stroke: rgb(216, 201, 163); stroke-opacity: 0.22; }
-    /* Fire layer: sits over the base lines. Hover in: quick fade up. Hover off: 3 second fade out. */
-    .hero-sigil .sigil-fire { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 3s ease-out; pointer-events: none; }
-    .hero-sigil.is-hot .sigil-fire { opacity: 1; transition: opacity 0.4s ease-in; }
-    .sigil-fire .fire-g { stroke: url(#sigilFire); stroke-opacity: 1; stroke-width: 1.6; filter: url(#sigilFireFx); }
-    .hero-sigil.is-hot .sigil-fire .fire-g { animation: sigilFlicker 2.6s ease-in-out infinite; }
-    @keyframes sigilFlicker {
-      0%, 100% { opacity: 0.92; }
-      18% { opacity: 1; }
-      36% { opacity: 0.86; }
-      55% { opacity: 0.98; }
-      74% { opacity: 0.9; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .hero-sigil .sigil-fire, .hero-sigil.is-hot .sigil-fire { transition: none; }
-      .hero-sigil.is-hot .sigil-fire .fire-g { animation: none; }
-    }
     /* PHONE CART: top-right of the header (was floating bottom-left) */
     @media (max-width: 550px) {
       .nav-container { grid-template-columns: 1fr auto; grid-template-areas: "logo cart" "nav nav"; }
@@ -5798,65 +5775,6 @@
     }
 
 
-    /* =========================================================================
-       HYPERSPACE CYLINDER (desktop): the photos wrap around the viewer inside a
-       half cylinder, drawn in WebGL. The viewer stands on the axis and drags to look around.
-       ========================================================================= */
-    @media (min-width: 900px) {
-      .shop-grid.vr-on { display: none !important; }
-      .deck-count {
-        position: fixed; left: 24px; bottom: 24px; z-index: 60; pointer-events: none;
-        padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(143, 201, 163, 0.55);
-        background: rgba(5, 9, 12, 0.85); color: #8fc9a3; font-family: var(--font-mono);
-        letter-spacing: 0.1em; opacity: 0; transition: opacity 0.3s ease;
-      }
-      .deck-count.on { opacity: 1; }
-      .vr-track { position: relative; margin-top: 2.5rem; }
-      .vr-track[hidden] { display: none; }
-      .vr-stage {
-        position: sticky;
-        top: 96px;
-        height: min(84vh, 860px);
-        min-height: 540px;
-        margin: 0 auto;
-        max-width: 1400px;
-        border-radius: 18px;
-        overflow: hidden;
-        background: radial-gradient(ellipse at 50% 45%, #0f2b2b 0%, #0a1419 42%, #04070a 100%);
-        box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.75);
-      }
-      .vr-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-      .vr-hint {
-        position: absolute; pointer-events: none; z-index: 2;
-        font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase;
-        color: rgba(143, 201, 163, 0.85); text-shadow: 0 0 8px rgba(143, 201, 163, 0.35);
-      }
-      .vr-frame {
-        position: absolute; inset: 10px; border-radius: 12px; pointer-events: none; z-index: 2;
-        box-shadow: inset 0 0 0 1px rgba(143, 201, 163, 0.14), inset 0 0 40px rgba(143, 201, 163, 0.06);
-      }
-      .vr-detail {
-        position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center;
-        background: rgba(3, 6, 9, 0.62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-      }
-      .vr-detail[hidden] { display: none; }
-      .vr-detail-card {
-        width: min(560px, 90%); display: grid; gap: 0.9rem; padding: 1rem; border-radius: 16px;
-        background: #1b2029; border: 1.5px solid rgba(143, 201, 163, 0.55);
-        box-shadow: 0 0 36px rgba(143, 201, 163, 0.25);
-      }
-      .vr-detail-card img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; }
-      .vr-detail-card h3 { margin: 0; color: #ffffff; font-size: 1.2rem; }
-      .vr-detail-card .vr-price { margin: 0; color: #8fc9a3; font-family: var(--font-mono); }
-      .vr-detail-card .vr-desc { margin: 0; color: #b8c0cc; }
-      .vr-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
-      .vr-actions button {
-        font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase;
-        padding: 0.6rem 0.9rem; border-radius: 10px; cursor: pointer; color: #ffffff;
-        background: #0f7f75; border: 1px solid #0f7f75;
-      }
-      .vr-actions .vr-close { background: transparent; border-color: rgba(255, 255, 255, 0.25); }
-    }
 
     /* the footer diamond glows slowly */
     .footer-content::before { animation: footDiamond 3.6s ease-in-out infinite; }
@@ -5877,10 +5795,219 @@
       .pd-halo { opacity: 0.5; }
       .footer-content::before { box-shadow: 0 0 8px 2px rgba(143, 201, 163, 0.5); }
     }
+
+    /* =======================================================================
+       PINNED INTRO (reel technique). #introTrack is several screens tall and
+       #hero sticks to the viewport inside it. The scroll position in the track
+       is the timeline: it turns the pass over first (front -> buyer side), holds,
+       then dissolves the card into the point cloud and plays the beats.
+       The track is longer than the timeline: the module's scroll -> time map (SEG_P / SEG_W) spends the extra
+       scroll on the sigil and the white shutter, so those two holds last longer.
+       JS: the "PINNED INTRO" module at the end of the body.
+       ======================================================================= */
+    .intro-track { position: relative; height: 670vh; }
+    .hero {
+      position: sticky; top: 0;
+      height: 100vh; height: 100svh;
+      min-height: 0;
+      padding: 4.5rem 1.5rem 2.5rem 1.5rem;               /* top padding clears the sticky header */
+      overflow: hidden;
+      perspective: 1200px;
+    }
+    .hero::after { display: none; }                        /* the masked backdrop replaces the old fade */
+
+    /* Everything behind the card: nebula, 2D stars, 3D point cloud, drift. One masked group, so the
+       whole backdrop dissolves into the page at the bottom edge instead of ending on a straight line. */
+    .hero-bg {
+      position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(80% + 20% * var(--intro-gl, 0)), rgba(0, 0, 0, calc(0.55 + 0.45 * var(--intro-gl, 0))) calc(92% + 8% * var(--intro-gl, 0)), rgba(0, 0, 0, var(--intro-gl, 0)) 100%);
+              mask-image: linear-gradient(to bottom, #000 0%, #000 calc(80% + 20% * var(--intro-gl, 0)), rgba(0, 0, 0, calc(0.55 + 0.45 * var(--intro-gl, 0))) calc(92% + 8% * var(--intro-gl, 0)), rgba(0, 0, 0, var(--intro-gl, 0)) 100%);
+    }
+    .hero-bg .space-nebula-glow, .hero-bg #spaceCanvas, .hero-bg .hero-drift { opacity: var(--intro-fade, 1); }
+    #introCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 2; opacity: var(--intro-gl, 0); }
+    #emberCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 16; pointer-events: none; }   /* the pass breaking into particles: above the card, below the header */
+    .hero-bg #spaceCanvas { pointer-events: auto; }
+    /* Past the intro the same canvas becomes the page's backdrop: the script moves it to <body> and adds
+       .is-backdrop, and the orange grid keeps running behind the library, the dates, contact and the footer. */
+    #introCanvas.is-backdrop { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; opacity: 1; pointer-events: none; }
+    .pick-cta { background: transparent; }
+    /* Belt and braces for the hand-over: once the stars have faded and the card has dissolved, nothing that
+       belongs to them may paint, whatever a browser makes of the inline styles. */
+    .hero.is-faded .hero-bg #spaceCanvas, .hero.is-faded .hero-bg .hero-drift, .hero.is-faded .hero-bg .space-nebula-glow { opacity: 0 !important; visibility: hidden; }
+    .hero.is-card-gone .hero-hud-frame { display: none !important; }
+    .hero.is-story #introCanvas { pointer-events: auto; cursor: crosshair; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: pan-y; }   /* the cloud is interactive: hover stirs it, a click gathers it, a drag carries it; vertical swipes still scroll */
+    .hero.is-story .hero-scroll-cue { pointer-events: none; }
+    .hero .hero-hud-frame { z-index: 15; }
+
+    /* Beats: the copy that takes over once the card is gone */
+    .story-copy {
+      position: absolute; left: clamp(1.25rem, 6vw, 6rem); right: clamp(1.25rem, 6vw, 6rem);
+      bottom: clamp(4rem, 12vh, 7rem); z-index: 12; max-width: 760px; pointer-events: none;
+    }
+    .story-beat {
+      position: absolute; left: 0; bottom: 0; width: 100%;
+      opacity: 0; transform: translateY(22px);
+      transition: opacity 0.45s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+      pointer-events: none;
+    }
+    .story-beat.is-active { opacity: 1; transform: none; pointer-events: none; }
+    .story-beat.is-past { opacity: 0; transform: translateY(-22px); }
+    .story-tag {
+      font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--accent, var(--neon-cyan)); min-height: 1.3em; margin-bottom: 0.9rem;
+      text-shadow: 0 0 14px rgba(0, 0, 0, 0.5);
+    }
+    .story-tag.is-typing::after { content: "▍"; margin-left: 0.1em; animation: story-blink 0.9s steps(2, start) infinite; }
+
+
+    /* CRT glass over the point cloud only (fades in with the cloud) */
+    .story-crt {
+      position: absolute; inset: 0; z-index: 13; pointer-events: none;
+      background:
+        repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px),
+        radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.5) 100%);
+      opacity: var(--intro-gl, 0);                                /* no blend mode: it would re-composite the live canvas every frame */
+      animation: story-flicker 7s infinite;
+    }
+    /* Focal-plane shutter: two blinds snap shut over the flash, then open on the white negative */
+    .intro-shutter { position: absolute; inset: 0; z-index: 14; pointer-events: none; }
+    .intro-shutter i { position: absolute; left: 0; right: 0; height: 50%; background: #05070a; transform: scaleY(0); }
+    .intro-shutter i:first-child { top: 0; transform-origin: top; }
+    .intro-shutter i:last-child { bottom: 0; transform-origin: bottom; }
+    .hero.is-shutter .intro-shutter i { animation: intro-shutter 0.7s cubic-bezier(0.45, 0, 0.3, 1) both; }
+
+    .hero.is-glitch .story-copy, .hero.is-glitch #introCanvas { animation: story-glitch 0.5s cubic-bezier(0.3, 0, 0.2, 1) both; }
+
+    @keyframes story-flicker { 0%, 100% { opacity: 0.75; } 48% { opacity: 0.68; } 52% { opacity: 0.82; } 70% { opacity: 0.72; } }
+    @keyframes story-blink { 50% { opacity: 0; } }
+    @keyframes intro-shutter { 0% { transform: scaleY(1); opacity: 0; } 40% { opacity: 1; } 60% { opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }   /* a soft blink, not a wiping shutter */
+    @keyframes story-glitch {     /* a soft bloom and settle, not a two-step glitch */
+      0%   { filter: brightness(1); }
+      30%  { filter: brightness(1.8) blur(1.5px); }
+      100% { filter: brightness(1); }
+    }
+
+    /* Fallback (reduced motion / no WebGL / very short viewport): no pinning. The pass shows both
+       sides stacked, the beats become a plain list. */
+    .intro-track.intro-static { height: auto; }
+    .intro-track.intro-static .hero { position: relative; height: auto; min-height: 88vh; padding: 4rem 1.5rem 4.5rem 1.5rem; }
+    .intro-track.intro-static .hero-bg { -webkit-mask-image: none; mask-image: none; }
+    .intro-track.intro-static #introCanvas, .intro-track.intro-static .story-crt, .intro-track.intro-static .intro-shutter,
+    .intro-track.intro-static .hero-scroll-cue { display: none; }
+    .intro-track.intro-static .hero .hero-hud-back {
+      position: static; transform: none; visibility: visible; margin-top: 2.25rem; padding-top: 2rem;
+      border-top: 1px dashed rgba(216, 201, 163, 0.35);
+    }
+    .intro-track.intro-static .story-copy { position: static; max-width: 1040px; margin: 0 auto; padding: 3rem 0 1rem 0; }
+    .intro-track.intro-static .story-beat { position: static; opacity: 1; transform: none; pointer-events: auto; margin-bottom: 2.5rem; }
+    .intro-track.intro-static .story-beat:last-child { margin-bottom: 0; }
+
+    @media (max-width: 700px) {
+      .intro-track { height: 620vh; }
+      .hero { padding: 3.75rem 1rem 2rem 1rem; }
+      .story-copy { bottom: 3.5rem; }
+      .hero .hero-hud-back .hero-bio { font-size: 0.82rem; line-height: 1.5; }   /* the bio fits the back of a narrow card */
+    }
+    @media (max-height: 620px) {
+      .hero .hero-hud-frame { padding: 1.5rem 2rem; }
+      .hero .hero-hud-frame > p, .hero .hero-hud-back p { display: none; }
+      .hero .hero-links { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .story-crt { animation: none; }
+    }
+    /* =======================================================================================
+       CREATIVE LAYER — preloader & entrance, film grain, reveals, the cards' pixel waves,
+       and the phone's vertical film.
+       JS: the "CORESTALL CREATIVE LAYER" script at the end of the body.
+       ======================================================================================= */
+
+    /* ---- entrance: the title rises a letter at a time, the card swings up after it ---- */
+    .hero-hud-frame .ch { display: inline-block; will-change: transform, opacity; }
+    .is-entering .hero-hud-frame h1 .ch { animation: chRise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(0.12s + var(--i) * 48ms); }
+    .is-entering .hero-hud-frame .hero-tag .ch, .is-entering .hero-hud-frame .hero-sub .ch { animation: chRise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(0.55s + var(--i) * 16ms); }
+    .is-entering .hero-hud-frame { animation: heroRiseLate 0.9s ease both; }
+    @keyframes chRise { from { opacity: 0; transform: translateY(0.9em) rotateX(40deg); } to { opacity: 1; transform: none; } }
+    @keyframes heroRiseLate { from { translate: 0 18px; } to { translate: 0 0; } }   /* translate only, see heroRise */
+
+    /* ---- preloader: the gem draws itself while the counter runs, then the shutter opens ---- */
+    #loader { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; pointer-events: none; animation: loaderAway 0s linear 7s forwards; }
+    #loader .loader-blind { position: absolute; left: 0; right: 0; height: 50.5%; background: #0b0d12; transition: transform 0.6s cubic-bezier(0.75, 0, 0.2, 1); }
+    #loader .loader-blind--top { top: 0; } #loader .loader-blind--bottom { bottom: 0; }
+    #loader.is-open .loader-blind--top { transform: translateY(-101%); } #loader.is-open .loader-blind--bottom { transform: translateY(101%); }
+    #loader .loader-inner { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 0.9rem; transition: opacity 0.25s; }
+    #loader.is-open .loader-inner { opacity: 0; }
+    .loader-sigil { width: 112px; height: 112px; }
+    .loader-sigil svg { width: 100%; height: 100%; overflow: visible; }
+    .loader-sigil path, .loader-sigil circle { fill: none; stroke: #d8c9a3; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: loaderDraw 1.1s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+    .loader-sigil path:nth-of-type(2) { animation-delay: 0.12s; } .loader-sigil path:nth-of-type(3) { animation-delay: 0.24s; }
+    .loader-sigil path:nth-of-type(4) { animation-delay: 0.36s; } .loader-sigil path:nth-of-type(5) { animation-delay: 0.48s; }
+    .loader-sigil path:nth-of-type(6) { animation-delay: 0.6s; stroke: #ff7a2a; filter: drop-shadow(0 0 6px rgba(255, 122, 42, 0.8)); }
+    .loader-sigil circle { stroke-width: 1.5; stroke-opacity: 0.5; animation-delay: 0.7s; animation-duration: 0.8s; }
+    @keyframes loaderDraw { to { stroke-dashoffset: 0; } }
+    @keyframes loaderAway { to { visibility: hidden; } }
+    .loader-count { font: 700 clamp(2.6rem, 7vw, 4.4rem) var(--font-main); color: #e9e2d2; letter-spacing: 0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+    .loader-pct { font-size: 0.5em; color: var(--hazard-orange); margin-left: 0.12em; }
+    .loader-tag { font: 600 0.68rem var(--font-mono); letter-spacing: 0.28em; color: rgba(233, 226, 210, 0.7); text-transform: uppercase; }
+    .loader-bar { width: 170px; height: 2px; background: rgba(233, 226, 210, 0.15); }
+    .loader-bar span { display: block; height: 100%; background: var(--hazard-orange); transform-origin: left; transform: scaleX(0); }
+    body.is-loading { overflow: hidden; }
+
+    /* ---- film grain over everything ---- */
+    #grain { position: fixed; left: -50%; top: -50%; width: 200%; height: 200%; z-index: 90; pointer-events: none; opacity: 0.055;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      animation: grainShift 1.1s steps(5) infinite; }
+    @keyframes grainShift { 0% { transform: translate(0, 0); } 20% { transform: translate(-3%, 2%); } 40% { transform: translate(2%, -4%); } 60% { transform: translate(-4%, -1%); } 80% { transform: translate(3%, 3%); } 100% { transform: translate(0, 0); } }
+
+    /* ---- reveals: unblur in, float with the scroll, pull into focus ---- */
+    [data-reveal] { opacity: 0; transform: translateY(26px); filter: blur(6px); transition: opacity 0.8s ease, transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.9s ease; }
+    [data-reveal].is-in { opacity: 1; transform: none; filter: none; }
+    [data-float] { transform: translate3d(0, var(--float, 0px), 0); will-change: transform; }
+    [data-focus] { filter: blur(calc(var(--focus, 0) * 9px)); will-change: filter; }
+
+    .product-image-wrap { position: relative; }
+
+    /* ---- phones: the story plays as a vertical film ---- */
+    @media (max-width: 700px) {
+      .hero .story-copy { left: 50%; right: auto; bottom: auto; top: 50%; max-width: none; height: min(68svh, 600px); width: calc(min(68svh, 600px) * 9 / 16);
+        transform: translate(-50%, -50%); padding: 1rem 1.1rem 1.2rem; display: flex; flex-direction: column; justify-content: flex-end;
+        border: 1px solid rgba(216, 201, 163, 0.4); background: rgba(12, 14, 18, 0.45); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+      .hero .story-copy::before, .hero .story-copy::after { content: ""; position: absolute; top: 0; bottom: 0; width: 7px; background: repeating-linear-gradient(to bottom, transparent 0 8px, rgba(233, 226, 210, 0.4) 8px 16px); }
+      .hero .story-copy::before { left: -12px; } .hero .story-copy::after { right: -12px; }
+      .hero .story-beat { position: absolute; left: 1.1rem; right: 1.1rem; bottom: 1.2rem; width: auto; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #grain { animation: none; }
+      [data-reveal] { opacity: 1; transform: none; filter: none; transition: none; }
+      .is-entering .hero-hud-frame, .is-entering .ch { animation: none; }
+    }
   </style>
+  <link rel="stylesheet" href="assets/library-factory.css">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"CoreStall","alternateName":"Seth Barton / CoreStall","description":"Digital action, wildlife, landscape and drone media. Full-resolution downloads and licensing.","author":{"@type":"Person","name":"Seth Barton"}}</script>
 </head>
 <body>
+    <!-- Preloader: the gem draws itself while the counter runs, then the focal-plane shutter opens onto the hero.
+         Script: the creative layer at the end of the body (it removes this at once when motion is reduced). -->
+    <div id="loader" aria-hidden="true">
+      <div class="loader-blind loader-blind--top"></div>
+      <div class="loader-blind loader-blind--bottom"></div>
+      <div class="loader-inner">
+        <div class="loader-sigil"><svg viewBox="0 0 800 800" xmlns="http://www.w3.org/2000/svg">
+          <path pathLength="1" d="M400 120 L170 400 L400 680 L630 400 Z"/>
+          <path pathLength="1" d="M400 120 L470 480 L400 680"/>
+          <path pathLength="1" d="M170 400 L470 480 L630 400"/>
+          <path pathLength="1" d="M400 120 L330 330 L170 400"/>
+          <path pathLength="1" d="M630 400 L330 330 L400 120"/>
+          <path pathLength="1" d="M330 330 L470 480"/>
+          <circle pathLength="1" cx="400" cy="400" r="300"/>
+        </svg></div>
+        <div class="loader-count"><span id="loaderNum">000</span><span class="loader-pct">%</span></div>
+        <div class="loader-tag">[ DEVELOPING · CORESTALL ]</div>
+        <div class="loader-bar"><span id="loaderBar"></span></div>
+      </div>
+    </div>
+    <div id="grain" aria-hidden="true"></div>
   <a class="skip-link" href="#media">Skip to the gallery</a>
 
   <!-- Ant Crew Trash Removal Squad -->
@@ -6016,7 +6143,6 @@
           <ul class="nav-links">
             <li><a href="#media">Library</a></li>
             <li><a href="#availability">Dates</a></li>
-            <li><a href="#about">Bio</a></li>
             <li><a href="#contact">Contact</a></li>
           </ul>
           <button class="cart-trigger-btn" onclick="toggleCart(true, determineCartPosition(event.clientX))" aria-label="Open cart">
@@ -6029,44 +6155,60 @@
     </header>
 
     <!-- Hero Section with Floating Space, Stars & Celestial Objects -->
+    <div class="intro-track" id="introTrack">
     <section class="hero" id="hero">
-      <div class="hero-sigil" aria-hidden="true"><svg class='sigil-base' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 800'><defs><linearGradient id='sigilFire' x1='0' y1='1' x2='0' y2='0'><stop offset='0' stop-color='rgb(170,20,0)'/><stop offset='0.4' stop-color='rgb(255,80,10)'/><stop offset='0.75' stop-color='rgb(255,150,40)'/><stop offset='1' stop-color='rgb(255,226,140)'/></linearGradient><filter id='sigilFireFx' x='-10%' y='-10%' width='120%' height='120%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='0.045 0.09' numOctaves='2' seed='7' result='noise'/><feDisplacementMap in='SourceGraphic' in2='noise' scale='16' xChannelSelector='R' yChannelSelector='G' result='wobble'/><feGaussianBlur in='wobble' stdDeviation='11' result='haze'/><feGaussianBlur in='wobble' stdDeviation='3.5' result='glow'/><feMerge><feMergeNode in='haze'/><feMergeNode in='glow'/><feMergeNode in='wobble'/></feMerge></filter></defs><g fill='none' stroke='rgb(216,201,163)' stroke-opacity='0.22' stroke-width='1.2'><circle cx='400' cy='400' r='200' stroke-dasharray='2 10'/></g></svg><svg class='sigil-fire' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 800'><g class='fire-g' fill='none' stroke='rgb(216,201,163)' stroke-opacity='0.22' stroke-width='1.2'><circle cx='400' cy='400' r='200' stroke-dasharray='2 10'/></g></svg></div>
-      <canvas id="spaceCanvas" aria-hidden="true"></canvas>
-      <div class="hero-drift" id="heroDrift" aria-hidden="true"></div>
-      <div class="space-nebula-glow"></div>
+      <div class="hero-bg" aria-hidden="true">
+        <div class="space-nebula-glow"></div>
+        <canvas id="introCanvas" aria-hidden="true"></canvas>
+        <canvas id="spaceCanvas" aria-hidden="true"></canvas>
+        <div class="hero-drift" id="heroDrift" aria-hidden="true"></div>
+      </div>
 
+      <canvas id="emberCanvas" aria-hidden="true"></canvas>
       <div class="hero-hud-frame">
-        <div class="hero-tag">[ DIGITAL LICENSING // HIGH-RES MEDIA ]</div>
         <h1>Seth Barton</h1>
         <div class="hero-sub">// Action &amp; wildlife photographer</div>
         <p>High-resolution action imagery, cinematic drone footage and wildlife captures.<br>2027 Western Cape XCO mountain biking calendar coverage.</p>
         <a href="#media" class="btn">Browse the library</a>
         <div class="hero-links">
           <a href="#availability" class="hero-link">Check my dates</a>
-          <a href="#contact" class="hero-link">Licence enquiry</a>
+          <a href="#contact" class="hero-link">Get in touch</a>
         </div>
-        <div class="hero-hud-back" aria-hidden="true">
-          <div class="hero-tag">[ INSTANT DOWNLOAD // FILE LICENSING ]</div>
-          <h1>Licence &amp; download</h1>
-          <div class="hero-sub">// Pick a size, pay once, get the file</div>
-          <p>Full-resolution files delivered straight after payment. Commercial and rider licences available.</p>
+        <!-- The back of the pass: the bio, carried by the scroll story. Shows once the card has turned over. -->
+        <div class="hero-hud-back">
+          <div class="hero-tag">[ BIO // SETH BARTON ]</div>
+          <p class="hero-bio">Specialist in extreme sports, XCO mountain biking, wildlife documentary, and cinematic drone filming throughout the Western Cape. Providing athletes, brands, and agencies with high-resolution digital media packages, live race day coverage, and raw aerial footage.</p>
         </div>
       </div>
-      <a href="#media" class="hero-scroll-cue" aria-label="Scroll to the library"><span>Scroll</span><i aria-hidden="true"></i></a>
+
+      <!-- Beats: the copy that takes over once the card has dissolved. data-in / data-out are
+           fractions of the intro track (0 = top, 1 = the page starts scrolling again). -->
+      <div class="story-copy">
+        <div class="story-beat" data-in="0.50" data-out="0.66" style="--accent:#8fc9a3">
+          <div class="story-tag" data-text="[ CORESTALL // DIGITAL MEDIA VAULT ]"></div>
+        </div>
+      </div>
+      <div class="story-crt" aria-hidden="true"></div>
+      <div class="intro-shutter" aria-hidden="true"><i></i><i></i></div>
+      <a href="#media" class="hero-scroll-cue" aria-label="Scroll to turn the pass over"><span>Scroll</span><i aria-hidden="true"></i></a>
     </section>
+    </div>
 
     <!-- Digital Media & Category Filter Section -->
     <section id="media">
-      <div class="section-header">
-        <span class="section-tag">[ DIGITAL ASSET VAULT ]</span>
-        <h2 class="section-title">Categories & Race Calendar</h2>
+      <div class="section-header" data-assemble="panel">
+        <div>
+          <span class="section-tag">CORESTALL / ASSEMBLY BAY 01</span>
+          <h2 class="section-title">Categories &amp; race calendar</h2>
+        </div>
+        <p class="factory-intro"><span>INSIDE THE DIAMOND</span>Precision-built. Frame by frame.</p>
       </div>
 
-      <!-- Grouped & Stacked Filter Section -->
+      <!-- Media categories and race-series picker -->
       <div class="filter-wrapper">
         
         <!-- Primary MediaType Filters -->
-        <div class="primary-filters">
+        <div class="primary-filters" data-assemble="panel">
           <button class="filter-btn active" onclick="filterCategory('all', this)"><span class="btn-core">All Media</span></button>
           <button class="filter-btn" onclick="filterCategory('action', this)"><span class="btn-core"><svg class="cat-icon" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="3" r="1.5"/><path d="M8 6 6 9l3 2-1 4M6 9 3 10M10 7l3 0"/></svg>Action</span></button>
           <button class="filter-btn" onclick="filterCategory('wildlife', this)"><span class="btn-core"><svg class="cat-icon" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9c2-4 6-5 9-3l2-1-1 2c0 4-3 6-7 6-2 0-3-1-3-4z"/></svg>Wildlife</span></button>
@@ -6074,12 +6216,10 @@
           <button class="filter-btn" onclick="filterCategory('drone', this)"><span class="btn-core"><svg class="cat-icon" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="3" cy="4" r="1.6"/><circle cx="13" cy="4" r="1.6"/><circle cx="3" cy="12" r="1.6"/><circle cx="13" cy="12" r="1.6"/><path d="M4.5 5.5 6.5 7M11.5 5.5 9.5 7M4.5 10.5 6.5 9M11.5 10.5 9.5 9"/><rect x="6.5" y="7" width="3" height="2"/></svg>Drone Footage</span></button>
         </div>
 
-        <!-- STACKED WP XCO EXPANDER HUB (WITH CUSTOM COLOR SPARKS) -->
+        <!-- Race-series picker -->
         <div class="wp-hub-container" id="wpHub">
           
-          <div class="wp-stack-btn-wrap" onclick="toggleWpGroup(event)">
-            <div class="wp-stack-layer-1"></div>
-            <div class="wp-stack-layer-2"></div>
+          <div class="wp-stack-btn-wrap" data-assemble="panel" onclick="toggleWpGroup(event)">
             <button class="wp-group-master-btn" id="wpMasterBtn" aria-expanded="false"><span class="btn-core">
               <span>2027 Western Cape XCO Series</span>
               <span class="badge">6 Rounds</span>
@@ -6088,7 +6228,7 @@
           </div>
 
           <!-- Expanded Locations / Dates Grid (Each with its OWN Unique Color Theme!) -->
-          <div class="wp-expanded-locations" id="wpLocationsList">
+          <div class="wp-expanded-locations" id="wpLocationsList" data-assemble="panel">
             <!-- Round 1: Molten Terran Orange & Gold -->
             <button class="location-pill" onclick="filterWpSub('wc-xco-1', this, event, 'orange')"><span class="btn-core">
               <span class="date-tag">13 Feb</span>
@@ -6130,15 +6270,19 @@
 
       </div>
 
-      <!-- Framed Full-Picture Media Grid (Only Soul Heart visible, Typewriter on hover) -->
+      <div class="factory-bar" data-assemble="panel">
+        <span class="factory-status" id="factoryStatus">Scroll to assemble</span>
+        <span class="factory-bar-right"><span id="factoryCount">18 assets</span><span>Original proportions</span></span>
+      </div>
+
+      <!-- Edge-to-edge justified rows; native image proportions, filled by the assembly robots. -->
       <div class="shop-grid" id="mediaGrid">
 
         <!-- Item: WC XCO #1 -->
-        <article class="product-card" data-category="wc-xco-1 action wp-all">
+        <article class="product-card" data-assemble="photo" data-category="wc-xco-1 action wp-all">
           <div class="product-image-wrap">
-            <img src="https://picsum.photos/seed/xco1/800/1000" alt="WC XCO #1 Bloemendal Action" loading="lazy">
+            <img src="https://picsum.photos/seed/xco1/1200/800" alt="WC XCO #1 Bloemendal Action" loading="lazy" width="1200" height="800" decoding="async">
           </div>
-          <div class="card-3d-glare"></div>
           <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
             <svg class="undertale-soul-icon" viewBox="0 0 16 16">
               <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
@@ -6156,11 +6300,10 @@
         </article>
 
         <!-- Item: SA CUP (CAT 1) -->
-        <article class="product-card" data-category="sa-cup action wp-all">
+        <article class="product-card" data-assemble="photo" data-category="sa-cup action wp-all">
           <div class="product-image-wrap">
-            <img src="https://picsum.photos/seed/sacup/800/1000" alt="SA Cup Cat 1 Bloemendal" loading="lazy">
+            <img src="https://picsum.photos/seed/sacup/800/1000" alt="SA Cup Cat 1 Bloemendal" loading="lazy" width="800" height="1000" decoding="async">
           </div>
-          <div class="card-3d-glare"></div>
           <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
             <svg class="undertale-soul-icon" viewBox="0 0 16 16">
               <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
@@ -6178,11 +6321,10 @@
         </article>
 
         <!-- Item: WC XCO #2 -->
-        <article class="product-card" data-category="wc-xco-2 action wp-all">
+        <article class="product-card" data-assemble="photo" data-category="wc-xco-2 action wp-all">
           <div class="product-image-wrap">
-            <img src="https://picsum.photos/seed/xco2/800/1000" alt="WC XCO #2 Doolhof" loading="lazy">
+            <img src="https://picsum.photos/seed/xco2/1000/750" alt="WC XCO #2 Doolhof" loading="lazy" width="1000" height="750" decoding="async">
           </div>
-          <div class="card-3d-glare"></div>
           <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
             <svg class="undertale-soul-icon" viewBox="0 0 16 16">
               <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
@@ -6200,11 +6342,10 @@
         </article>
 
         <!-- Item: WC XCO #3 -->
-        <article class="product-card" data-category="wc-xco-3 action wp-all">
+        <article class="product-card" data-assemble="photo" data-category="wc-xco-3 action wp-all">
           <div class="product-image-wrap">
-            <img src="https://picsum.photos/seed/xco3/800/1000" alt="WC XCO #3 Spice Route" loading="lazy">
+            <img src="https://picsum.photos/seed/xco3/1200/675" alt="WC XCO #3 Spice Route" loading="lazy" width="1200" height="675" decoding="async">
           </div>
-          <div class="card-3d-glare"></div>
           <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
             <svg class="undertale-soul-icon" viewBox="0 0 16 16">
               <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
@@ -6222,11 +6363,10 @@
         </article>
 
         <!-- Item: WC XCO #4 -->
-        <article class="product-card" data-category="wc-xco-4 action wp-all">
+        <article class="product-card" data-assemble="photo" data-category="wc-xco-4 action wp-all">
           <div class="product-image-wrap">
-            <img src="https://picsum.photos/seed/xco4/800/1000" alt="WC XCO #4 Rhebokskloof" loading="lazy">
+            <img src="https://picsum.photos/seed/xco4/800/1000" alt="WC XCO #4 Rhebokskloof" loading="lazy" width="800" height="1000" decoding="async">
           </div>
-          <div class="card-3d-glare"></div>
           <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
             <svg class="undertale-soul-icon" viewBox="0 0 16 16">
               <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
@@ -6244,11 +6384,10 @@
         </article>
 
         <!-- Item: XCO & XCC Championships -->
-        <article class="product-card" data-category="xco-champs action wp-all">
+        <article class="product-card" data-assemble="photo" data-category="xco-champs action wp-all">
           <div class="product-image-wrap">
-            <img src="https://picsum.photos/seed/champs/800/1000" alt="XCO & XCC Championships Bloemendal" loading="lazy">
+            <img src="https://picsum.photos/seed/champs/1200/800" alt="XCO & XCC Championships Bloemendal" loading="lazy" width="1200" height="800" decoding="async">
           </div>
-          <div class="card-3d-glare"></div>
           <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
             <svg class="undertale-soul-icon" viewBox="0 0 16 16">
               <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
@@ -6266,11 +6405,10 @@
         </article>
 
         <!-- Item: Wildlife -->
-        <article class="product-card" data-category="wildlife">
+        <article class="product-card" data-assemble="photo" data-category="wildlife">
           <div class="product-image-wrap">
-            <img src="https://picsum.photos/seed/wildlife1/800/1000" alt="Apex Hunter Wildlife" loading="lazy">
+            <img src="https://picsum.photos/seed/wildlife1/1000/800" alt="Apex Hunter Wildlife" loading="lazy" width="1000" height="800" decoding="async">
           </div>
-          <div class="card-3d-glare"></div>
           <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
             <svg class="undertale-soul-icon" viewBox="0 0 16 16">
               <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
@@ -6288,11 +6426,10 @@
         </article>
 
         <!-- Item: Landscape -->
-        <article class="product-card" data-category="landscape">
+        <article class="product-card" data-assemble="photo" data-category="landscape">
           <div class="product-image-wrap">
-            <img src="https://picsum.photos/seed/landscape1/800/1000" alt="Cape Ridgeline Mist Landscape" loading="lazy">
+            <img src="https://picsum.photos/seed/landscape1/1400/700" alt="Cape Ridgeline Mist Landscape" loading="lazy" width="1400" height="700" decoding="async">
           </div>
-          <div class="card-3d-glare"></div>
           <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
             <svg class="undertale-soul-icon" viewBox="0 0 16 16">
               <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
@@ -6310,11 +6447,10 @@
         </article>
 
         <!-- Item: Drone Footage -->
-        <article class="product-card" data-category="drone">
+        <article class="product-card" data-assemble="photo" data-category="drone">
           <div class="product-image-wrap">
-            <img src="https://picsum.photos/seed/drone1/800/1000" alt="Mountain Pass Drone Aerial" loading="lazy">
+            <img src="https://picsum.photos/seed/drone1/1200/800" alt="Mountain Pass Drone Aerial" loading="lazy" width="1200" height="800" decoding="async">
           </div>
-          <div class="card-3d-glare"></div>
           <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
             <svg class="undertale-soul-icon" viewBox="0 0 16 16">
               <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
@@ -6332,11 +6468,10 @@
         </article>
 
         <!-- Placeholder 01: swap for a real photo later -->
-        <article class="product-card" data-category="placeholder">
+        <article class="product-card" data-assemble="photo" data-category="placeholder">
           <div class="product-image-wrap">
-            <img src="https://picsum.photos/seed/ph01/800/1000" alt="Placeholder 01" loading="lazy">
+            <img src="https://picsum.photos/seed/ph01/800/1000" alt="Placeholder 01" loading="lazy" width="800" height="1000" decoding="async">
           </div>
-          <div class="card-3d-glare"></div>
           <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
             <svg class="undertale-soul-icon" viewBox="0 0 16 16">
               <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
@@ -6353,11 +6488,10 @@
         </article>
 
         <!-- Placeholder 02: swap for a real photo later -->
-        <article class="product-card" data-category="placeholder">
+        <article class="product-card" data-assemble="photo" data-category="placeholder">
           <div class="product-image-wrap">
-            <img src="https://picsum.photos/seed/ph02/800/1000" alt="Placeholder 02" loading="lazy">
+            <img src="https://picsum.photos/seed/ph02/1200/750" alt="Placeholder 02" loading="lazy" width="1200" height="750" decoding="async">
           </div>
-          <div class="card-3d-glare"></div>
           <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
             <svg class="undertale-soul-icon" viewBox="0 0 16 16">
               <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
@@ -6374,11 +6508,10 @@
         </article>
 
         <!-- Placeholder 03: swap for a real photo later -->
-        <article class="product-card" data-category="placeholder">
+        <article class="product-card" data-assemble="photo" data-category="placeholder">
           <div class="product-image-wrap">
-            <img src="https://picsum.photos/seed/ph03/800/1000" alt="Placeholder 03" loading="lazy">
+            <img src="https://picsum.photos/seed/ph03/900/900" alt="Placeholder 03" loading="lazy" width="900" height="900" decoding="async">
           </div>
-          <div class="card-3d-glare"></div>
           <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
             <svg class="undertale-soul-icon" viewBox="0 0 16 16">
               <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
@@ -6395,11 +6528,10 @@
         </article>
 
         <!-- Placeholder 04: swap for a real photo later -->
-        <article class="product-card" data-category="placeholder">
+        <article class="product-card" data-assemble="photo" data-category="placeholder">
           <div class="product-image-wrap">
-            <img src="https://picsum.photos/seed/ph04/800/1000" alt="Placeholder 04" loading="lazy">
+            <img src="https://picsum.photos/seed/ph04/1000/750" alt="Placeholder 04" loading="lazy" width="1000" height="750" decoding="async">
           </div>
-          <div class="card-3d-glare"></div>
           <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
             <svg class="undertale-soul-icon" viewBox="0 0 16 16">
               <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
@@ -6416,11 +6548,10 @@
         </article>
 
         <!-- Placeholder 05: swap for a real photo later -->
-        <article class="product-card" data-category="placeholder">
+        <article class="product-card" data-assemble="photo" data-category="placeholder">
           <div class="product-image-wrap">
-            <img src="https://picsum.photos/seed/ph05/800/1000" alt="Placeholder 05" loading="lazy">
+            <img src="https://picsum.photos/seed/ph05/750/1000" alt="Placeholder 05" loading="lazy" width="750" height="1000" decoding="async">
           </div>
-          <div class="card-3d-glare"></div>
           <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
             <svg class="undertale-soul-icon" viewBox="0 0 16 16">
               <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
@@ -6437,11 +6568,10 @@
         </article>
 
         <!-- Placeholder 06: swap for a real photo later -->
-        <article class="product-card" data-category="placeholder">
+        <article class="product-card" data-assemble="photo" data-category="placeholder">
           <div class="product-image-wrap">
-            <img src="https://picsum.photos/seed/ph06/800/1000" alt="Placeholder 06" loading="lazy">
+            <img src="https://picsum.photos/seed/ph06/1400/700" alt="Placeholder 06" loading="lazy" width="1400" height="700" decoding="async">
           </div>
-          <div class="card-3d-glare"></div>
           <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
             <svg class="undertale-soul-icon" viewBox="0 0 16 16">
               <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
@@ -6458,11 +6588,10 @@
         </article>
 
         <!-- Placeholder 07: swap for a real photo later -->
-        <article class="product-card" data-category="placeholder">
+        <article class="product-card" data-assemble="photo" data-category="placeholder">
           <div class="product-image-wrap">
-            <img src="https://picsum.photos/seed/ph07/800/1000" alt="Placeholder 07" loading="lazy">
+            <img src="https://picsum.photos/seed/ph07/1000/800" alt="Placeholder 07" loading="lazy" width="1000" height="800" decoding="async">
           </div>
-          <div class="card-3d-glare"></div>
           <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
             <svg class="undertale-soul-icon" viewBox="0 0 16 16">
               <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
@@ -6479,11 +6608,10 @@
         </article>
 
         <!-- Placeholder 08: swap for a real photo later -->
-        <article class="product-card" data-category="placeholder">
+        <article class="product-card" data-assemble="photo" data-category="placeholder">
           <div class="product-image-wrap">
-            <img src="https://picsum.photos/seed/ph08/800/1000" alt="Placeholder 08" loading="lazy">
+            <img src="https://picsum.photos/seed/ph08/1200/800" alt="Placeholder 08" loading="lazy" width="1200" height="800" decoding="async">
           </div>
-          <div class="card-3d-glare"></div>
           <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
             <svg class="undertale-soul-icon" viewBox="0 0 16 16">
               <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
@@ -6500,11 +6628,10 @@
         </article>
 
         <!-- Placeholder 09: swap for a real photo later -->
-        <article class="product-card" data-category="placeholder">
+        <article class="product-card" data-assemble="photo" data-category="placeholder">
           <div class="product-image-wrap">
-            <img src="https://picsum.photos/seed/ph09/800/1000" alt="Placeholder 09" loading="lazy">
+            <img src="https://picsum.photos/seed/ph09/900/900" alt="Placeholder 09" loading="lazy" width="900" height="900" decoding="async">
           </div>
-          <div class="card-3d-glare"></div>
           <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
             <svg class="undertale-soul-icon" viewBox="0 0 16 16">
               <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
@@ -6568,48 +6695,6 @@
         <div class="inv-actions"><button class="btn" id="invPaidBtn" type="button" onclick="markPaid()">Mark as paid</button></div>
       </div>
     </div>
-
-    <!-- About Section with 3D Holographic Tilt Portrait -->
-    <section id="about">
-      <div class="about-frame">
-        <!-- 3D Interactive Tilt Wrapper with Hidden Secret Layer -->
-        <div class="about-3d-wrapper" id="aboutTiltCard">
-          <!-- Hidden Secret Underlayer Revealed Once Broken & Moved -->
-          <div class="about-secret-underlayer" id="aboutSecretUnderlayer" onclick="toggleFavoritesDropdown(event)" title="Click to view favorite photos">
-            
-
-
-            <div class="about-secret-badge" onclick="toggleFavoritesDropdown(event)">
-              <span id="favoritesBadgeText">FAVORITE PHOTOS</span>
-              <span class="favorites-chevron">&#9660;</span>
-            </div>
-
-            <!-- Interactive Dropdown Menu of Favorite Photos -->
-            <div class="favorites-dropdown-menu" id="favoritesDropdownMenu">
-              <div class="favorites-dropdown-header">
-                <span>// CURATED FAVORITES</span>
-                <span style="font-size: 0.65rem; color: var(--hazard-orange);">SELECT TO VIEW IN SHOP</span>
-              </div>
-              <div class="favorites-list" id="favoritesListContainer">
-                <!-- Dynamically populated favorite items -->
-              </div>
-            </div>
-          </div>
-          <!-- Top Forefront Portrait (Kickflips & Breaks into Draggable Shard) -->
-          <div class="about-image" id="aboutPortrait">
-            <div class="about-glare" id="aboutGlare"></div>
-            <img src="https://picsum.photos/seed/sethheadshot/600/600" alt="Seth Barton portrait" loading="lazy">
-          </div>
-        </div>
-        <div class="about-text">
-          <span class="section-tag">[ BIO ]</span>
-          <h3>Seth Barton</h3>
-          <p>
-            Specialist in extreme sports, XCO mountain biking, wildlife documentary, and cinematic drone filming throughout the Western Cape. Providing athletes, brands, and agencies with high-resolution digital media packages, live race day coverage, and raw aerial footage.
-          </p>
-        </div>
-      </div>
-    </section>
 
     <!-- SECRET UNLOCKED FAVORITES SHOWCASE SECTION (OPENS OUT OF THE FRAME) -->
     <section id="secretFavoritesSection" class="secret-favorites-section">
@@ -7296,7 +7381,6 @@
           <div class="product-image-wrap">
             <img src="${escapeHtml(item.src)}" alt="${escapeHtml(item.name)}" loading="lazy">
           </div>
-          <div class="card-3d-glare"></div>
           <button class="like-btn" onclick="toggleLike(this)" title="Save to soul collection" aria-label="Like">
             <svg class="undertale-soul-icon" viewBox="0 0 16 16">
               <path d="M2,2 h4 v2 h-4 z M10,2 h4 v2 h-4 z M1,4 h6 v2 h-6 z M9,4 h6 v2 h-6 z M0,6 h16 v4 h-16 z M2,10 h12 v2 h-12 z M4,12 h8 v2 h-8 z M6,14 h4 v2 h-4 z" />
@@ -7316,8 +7400,8 @@
         // Prepend to top of library
         grid.insertBefore(article, grid.firstChild);
 
-        // Attach 3D physics & typewriter listeners
-        initCard3DPhysics(article);
+        // Prepare readable metadata and keyboard access
+        initMediaCard(article);
       });
 
       // Clear queue and switch to manage or close
@@ -7980,131 +8064,18 @@
 
     // =========================================================================
     // TYPEWRITER ENGINE FOR SLIDE-UP CARDS ON HOVER
-    // =========================================================================
-    function startCardTypewriter(card) {
-      const titleEl = card.querySelector('.typewriter-title');
-      const descEl = card.querySelector('.typewriter-desc');
-
-      if (!titleEl || !descEl) return;
-
-      const fullTitle = titleEl.getAttribute('data-text') || '';
-      const fullDesc = descEl.getAttribute('data-text') || '';
-
-      if (card._typewriterTimeouts) {
-        card._typewriterTimeouts.forEach(t => clearTimeout(t));
-      }
-      card._typewriterTimeouts = [];
-
-      titleEl.innerHTML = '<span class="type-caret"></span>';
-      descEl.innerHTML = '';
-
-      let titleIdx = 0;
-      function typeTitle() {
-        if (titleIdx <= fullTitle.length) {
-          titleEl.innerHTML = fullTitle.substring(0, titleIdx) + '<span class="type-caret"></span>';
-          titleIdx++;
-          const t = setTimeout(typeTitle, 22);
-          card._typewriterTimeouts.push(t);
-        } else {
-          titleEl.innerHTML = fullTitle;
-          descEl.innerHTML = '<span class="type-caret"></span>';
-          typeDesc();
-        }
-      }
-
-      let descIdx = 0;
-      function typeDesc() {
-        if (descIdx <= fullDesc.length) {
-          descEl.innerHTML = fullDesc.substring(0, descIdx) + '<span class="type-caret"></span>';
-          descIdx++;
-          const t = setTimeout(typeDesc, 14);
-          card._typewriterTimeouts.push(t);
-        } else {
-          descEl.innerHTML = fullDesc;
-        }
-      }
-
-      typeTitle();
+    // Flat stock-library previews: metadata is real text, available to keyboard and touch from the start.
+    function initMediaCard(card) {
+      card.tabIndex = 0;
+      card.querySelectorAll('.typewriter-title, .typewriter-desc').forEach(el => {
+        el.textContent = el.getAttribute('data-text') || '';
+      });
+      const title = card.querySelector('.typewriter-title');
+      if (title) card.setAttribute('aria-label', title.textContent);
+      const save = card.querySelector('.like-btn');
+      if (save) save.setAttribute('aria-pressed', String(save.classList.contains('liked')));
     }
-
-    function resetCardTypewriter(card) {
-      if (card._typewriterTimeouts) {
-        card._typewriterTimeouts.forEach(t => clearTimeout(t));
-      }
-      card._typewriterTimeouts = [];
-
-      const titleEl = card.querySelector('.typewriter-title');
-      const descEl = card.querySelector('.typewriter-desc');
-      if (titleEl) titleEl.innerHTML = '';
-      if (descEl) descEl.innerHTML = '';
-    }
-
-    // =========================================================================
-    // ULTRA-SUBTLE, TASTEFUL 3D DEPTH (MICRO-TILT & WHISPER SHEEN)
-    // =========================================================================
-    function initCard3DPhysics(card) {
-      if (card._has3DInit) return;
-      card._has3DInit = true;
-
-      const img = card.querySelector('.product-image-wrap img');
-      let glare = card.querySelector('.card-3d-glare');
-      if (!glare) {
-        glare = document.createElement('div');
-        glare.className = 'card-3d-glare';
-        card.appendChild(glare);
-      }
-
-      let rafId = null;
-
-      function onMouseMove(e) {
-        const rect = card.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-
-        const centerX = rect.width / 2;
-        const centerY = rect.height / 2;
-
-        // Ultra-subtle, organic tilt angles (max +/- 1.8 degrees)
-        const rotX = ((y - centerY) / centerY) * -1.8;
-        const rotY = ((x - centerX) / centerX) * 1.8;
-
-        // Microscopic parallax shift (+/- 1.2px)
-        const transX = ((x - centerX) / centerX) * 1.2;
-        const transY = ((y - centerY) / centerY) * 1.2;
-
-        if (rafId) cancelAnimationFrame(rafId);
-        rafId = requestAnimationFrame(() => {
-          card.style.transform = `perspective(1600px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) scale3d(1.008, 1.008, 1.008)`;
-          if (img) {
-            img.style.transform = `translate3d(${transX.toFixed(1)}px, ${transY.toFixed(1)}px, 5px) scale(1.015)`;
-          }
-          if (glare) {
-            const pctX = (x / rect.width) * 100;
-            const pctY = (y / rect.height) * 100;
-            glare.style.opacity = '1';
-            glare.style.background = `radial-gradient(circle at ${pctX.toFixed(1)}% ${pctY.toFixed(1)}%, rgba(255, 255, 255, 0.12) 0%, rgba(200, 220, 245, 0.03) 40%, transparent 70%)`;
-          }
-        });
-      }
-
-      function onMouseLeave() {
-        if (rafId) cancelAnimationFrame(rafId);
-        card.style.transform = 'perspective(1600px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
-        if (img) {
-          img.style.transform = 'translate3d(0px, 0px, 5px) scale(1.012)';
-        }
-        if (glare) {
-          glare.style.opacity = '0';
-        }
-      }
-
-      card.addEventListener('mousemove', onMouseMove);
-      card.addEventListener('mouseleave', onMouseLeave);
-      card.addEventListener('mouseenter', () => startCardTypewriter(card));
-      card.addEventListener('mouseleave', () => resetCardTypewriter(card));
-    }
-
-    document.querySelectorAll('.product-card').forEach(initCard3DPhysics);
+    document.querySelectorAll('.product-card').forEach(initMediaCard);
 
     // =========================================================================
     // THEMED COLOR PALETTES FOR EACH 2027 WC XCO EVENT
@@ -8340,19 +8311,20 @@
       }
     }
 
-    // Toggle WP Stack Group
+    // Toggle race-series filters
     function toggleWpGroup(e) {
       const hub = document.getElementById('wpHub');
       const isExpanding = !hub.classList.contains('expanded');
       hub.classList.toggle('expanded');
+      document.getElementById('wpMasterBtn').setAttribute('aria-expanded', String(isExpanding));
 
       triggerThemedWelderSparks('orange', e);
 
       document.querySelectorAll('.location-pill').forEach(p => p.classList.remove('active'));
 
       if (isExpanding) {
-        applyFilter('wp-all');
         document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        applyFilter('wp-all');
       } else {
         const allBtn = document.querySelector('.filter-btn');
         if (allBtn) {
@@ -8392,6 +8364,7 @@
 
       if (category !== 'action') {
         document.getElementById('wpHub').classList.remove('expanded');
+        document.getElementById('wpMasterBtn').setAttribute('aria-expanded', 'false');
       }
 
       applyFilter(category);
@@ -8411,8 +8384,11 @@
           }
         }
       });
-      if (window.vrFocus) window.vrFocus(category);
-      if (window.vrRebuild) window.vrRebuild();
+      document.querySelectorAll('.filter-btn, .location-pill').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.classList.contains('active')));
+      });
+      const grid = document.getElementById('mediaGrid');
+      if (grid) grid.dispatchEvent(new Event('media:filter'));
     }
 
     // Undertale Soul Like Interaction (3 Quick Little Hops)
@@ -8432,6 +8408,7 @@
         btn.classList.remove('liked');
         btn.classList.remove('hopping');
       }
+      btn.setAttribute('aria-pressed', String(btn.classList.contains('liked')));
     }
 
     function determineCartPosition(clickX) {
@@ -9227,7 +9204,7 @@
         tag: 'WC XCO #1 • Bloemendal',
         desc: 'High-speed technical rock garden roll • 1/3200s Shutter • Uncompressed RAW',
         price: 250,
-        src: 'https://picsum.photos/seed/xco1/800/1000'
+        src: 'https://picsum.photos/seed/xco1/1200/800'
       },
       {
         id: 'fav-2',
@@ -9235,7 +9212,7 @@
         tag: 'Wildlife • Kruger National Park',
         desc: 'Silently prowling the dry Sabi riverbed under pre-dawn ambient light • 400mm f/2.8',
         price: 380,
-        src: 'https://picsum.photos/seed/wildlife1/800/1000'
+        src: 'https://picsum.photos/seed/wildlife1/1000/800'
       },
       {
         id: 'fav-3',
@@ -9243,7 +9220,7 @@
         tag: 'Drone • Bainskloof Pass',
         desc: 'Cinematic FPV mountain climb catching morning thermo-inversion clouds • D-Log M 10-bit',
         price: 450,
-        src: 'https://picsum.photos/seed/drone1/800/1000'
+        src: 'https://picsum.photos/seed/drone1/1200/800'
       },
       {
         id: 'fav-4',
@@ -9251,7 +9228,7 @@
         tag: 'Landscape • Jonkershoek Valley',
         desc: 'Dense marine layer rolling over dramatic sandstone peaks at golden hour • 70-200mm f/4',
         price: 290,
-        src: 'https://picsum.photos/seed/landscape1/800/1000'
+        src: 'https://picsum.photos/seed/landscape1/1400/700'
       },
       {
         id: 'fav-5',
@@ -9267,7 +9244,7 @@
         tag: 'XCO Champs • Bloemendal',
         desc: 'Pure post-race champagne celebration in intense afternoon backlight • 85mm f/1.4',
         price: 320,
-        src: 'https://picsum.photos/seed/champs/800/1000'
+        src: 'https://picsum.photos/seed/champs/1200/800'
       }
     ];
 
@@ -9329,28 +9306,28 @@
           tag: 'WC XCO #1 • Bloemendal',
           desc: 'High-speed technical rock garden roll • 1/3200s Shutter • Uncompressed RAW',
           price: 250,
-          src: 'https://picsum.photos/seed/xco1/800/1000'
+          src: 'https://picsum.photos/seed/xco1/1200/800'
         },
         {
           title: 'Dawn Stalker Leopard',
           tag: 'Wildlife • Kruger National Park',
           desc: 'Golden hour fig tree stalk • 600mm F4 Prime • 45MP Personal License',
           price: 480,
-          src: 'https://picsum.photos/seed/wildlife1/800/1000'
+          src: 'https://picsum.photos/seed/wildlife1/1000/800'
         },
         {
           title: 'Summit Ridge 4K Aerial',
           tag: 'Cinematic Drone • Bainskloof Pass',
           desc: 'ProRes 422 4K 60fps Cinema Drone Master • Commercial Sync Included',
           price: 850,
-          src: 'https://picsum.photos/seed/drone1/800/1000'
+          src: 'https://picsum.photos/seed/drone1/1200/800'
         },
         {
           title: 'Cape Ridgeline Mist',
           tag: 'Landscape • Jonkershoek Basin',
           desc: 'Cloud inversion over Cape Fold Sandstone • 16-Bit Master TIFF',
           price: 400,
-          src: 'https://picsum.photos/seed/landscape1/800/1000'
+          src: 'https://picsum.photos/seed/landscape1/1400/700'
         },
         {
           title: 'Black Eagle Thermal',
@@ -9364,7 +9341,7 @@
           tag: 'XCO Champs • Final Ceremony',
           desc: 'Provincial Championship Champagne celebration • Editorial Coverage',
           price: 350,
-          src: 'https://picsum.photos/seed/champs/800/1000'
+          src: 'https://picsum.photos/seed/champs/1200/800'
         }
       ];
 
@@ -9444,21 +9421,13 @@
       let spaceAnimationId;
 
       let heroMouse = { x: -1000, y: -1000, active: false };
-      // Cursor Tracking for Persistent Orbit
+      // Cursor tracking: the stars feel the pointer through the hero (the canvas itself takes no pointer events)
       if (heroEl) {
         window.addEventListener('mousemove', (e) => {
           const rect = sCanvas.getBoundingClientRect();
           heroMouse.x = e.clientX - rect.left;
           heroMouse.y = e.clientY - rect.top;
           heroMouse.active = (e.clientY >= rect.top && e.clientY <= rect.bottom);
-          if (heroMouse.active) {
-            // Crosshair only when the pointer is near a star
-            let near = false;
-            for (let i = 0; i < stars.length; i++) {
-              if (Math.hypot(stars[i].x - heroMouse.x, stars[i].y - heroMouse.y) < 55) { near = true; break; }
-            }
-            sCanvas.style.cursor = near ? 'crosshair' : 'default';
-          }
         });
 
         heroEl.addEventListener('mouseleave', () => {
@@ -9466,67 +9435,6 @@
         });
       }
 
-      // Support up to 10 SIMULTANEOUS CLICKED STAR ORBITS!
-      const MAX_ACTIVE_ANCHORS = 10;
-      let activeAnchorStars = [];
-
-      // Function to handle clicking on a star or in space:
-      function handleStarClick(clientX, clientY) {
-        const rect = sCanvas.getBoundingClientRect();
-        const clickX = clientX - rect.left;
-        const clickY = clientY - rect.top;
-
-        // Find the closest star within 55px of click (or use exact click location)
-        let closestStar = null;
-        let minDist = 55;
-
-        for (let i = 0; i < stars.length; i++) {
-          const d = Math.hypot(stars[i].x - clickX, stars[i].y - clickY);
-          if (d < minDist) {
-            minDist = d;
-            closestStar = stars[i];
-          }
-        }
-
-        const anchorX = closestStar ? closestStar.x : clickX;
-        const anchorY = closestStar ? closestStar.y : clickY;
-
-        // If we reached the cap of 10, remove the oldest anchor cleanly
-        if (activeAnchorStars.length >= MAX_ACTIVE_ANCHORS) {
-          const oldest = activeAnchorStars.shift();
-          if (oldest.starRef) oldest.starRef.isAnchor = false;
-        }
-
-        const newAnchor = {
-          id: 'anchor_' + performance.now() + '_' + Math.random(),
-          x: anchorX,
-          y: anchorY,
-          starRef: closestStar,
-          radius: 190,
-          speed: 1.0,
-          startTime: performance.now(),
-          duration: 20000 // Each orbit lasts for 20 seconds!
-        };
-
-        activeAnchorStars.push(newAnchor);
-
-        if (closestStar) {
-          closestStar.isAnchor = true;
-          closestStar.anchorPulse = 2.5; // Beacon illumination
-        }
-      }
-
-      sCanvas.addEventListener('pointerdown', (e) => {
-        handleStarClick(e.clientX, e.clientY);
-      });
-
-      // Also listen on hero element for clicks
-      heroEl.addEventListener('pointerdown', (e) => {
-        // If not clicking a button/link inside the HUD:
-        if (!e.target.closest('a') && !e.target.closest('button')) {
-          handleStarClick(e.clientX, e.clientY);
-        }
-      });
 
 // Logical size in CSS pixels. The backing store is capped at 1.5x so 4K and Retina screens stay cheap.
       const SPACE_DPR_CAP = 1.5;
@@ -9563,10 +9471,6 @@
           twinklePhase: Math.random() * Math.PI * 2,
           driftSpeedX: (Math.random() - 0.5) * 0.16,
           driftSpeedY: (Math.random() - 0.5) * 0.12,
-          orbitDir: Math.random() > 0.5 ? 1 : -1,
-          orbitRate: 0.035 + Math.random() * 0.04,
-          isAnchor: false,
-          anchorPulse: 1.0,
           color: Math.random() > 0.75 
             ? 'rgba(143, 201, 163,' 
             : (Math.random() > 0.5 ? 'rgba(255, 215, 0,' : 'rgba(255, 255, 255,')
@@ -9589,21 +9493,168 @@
 
       // Interactive Subtler 3D Pull-Up & Gentle Tilt on Hover (Seth Barton block moves less)
       const hudFrame = document.querySelector('.hero-hud-frame');
-      // the hero card turns one full turn across the hero's scroll; the back label shows between 90 and 270 degrees
+      // The turn is timeline-driven: the page does not scroll past the hero until the pass has turned
+      // over (0 = front, 180 = the buyer side). The PINNED INTRO module at the end of the body sets
+      // these through window.heroSetFlip / window.heroSetDissolve; 0..1 of dissolve fades the card
+      // away once the back has been read.
       const hudTilt = { x: 0, y: 0, lift: 0 };
-      let flipSpan = 1;
-      function measureFlip() { flipSpan = Math.max(1, heroEl ? heroEl.offsetHeight : window.innerHeight); }
+      let flipDeg = 0, dissolve = 0;
+      const hudBack = hudFrame ? hudFrame.querySelector('.hero-hud-back') : null;
+      const clamp01 = x => Math.min(1, Math.max(0, x));
+      const ease01 = x => { x = clamp01(x); return x * x * (3 - 2 * x); };   // smoothstep
       function paintHud() {
         if (!hudFrame) return;
         const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const flip = still ? 0 : Math.min(1, Math.max(0, window.scrollY / flipSpan)) * 360;
+        const flip = still ? 0 : flipDeg;
         const z = 30 * Math.sin(flip * Math.PI / 180);
-        hudFrame.style.transform = `perspective(1000px) translateY(${hudTilt.lift.toFixed(2)}px) translateZ(${z.toFixed(2)}px) rotateX(${hudTilt.x.toFixed(2)}deg) rotateY(${(hudTilt.y + flip).toFixed(2)}deg)`;
+        hudFrame.style.transform = `perspective(1000px) translateY(${(hudTilt.lift - (still ? 70 : 28) * dissolve).toFixed(2)}px) translateZ(${z.toFixed(2)}px) rotateX(${hudTilt.x.toFixed(2)}deg) rotateY(${(hudTilt.y + flip).toFixed(2)}deg) scale(${(1 - (still ? 0.12 : 0.06) * dissolve).toFixed(3)})`;
+        // the pass does not lift away and fade: it breaks into particles where it stands (the embers below), so the body
+        // only thins out behind them, the text first and the panel after it
+        hudFrame.style.opacity = (still ? 1 - dissolve : 1 - ease01((dissolve - 0.15) / 0.6)).toFixed(3);
+        if (hudBack) hudBack.style.opacity = (still ? 1 : 1 - ease01((dissolve - 0.05) / 0.3)).toFixed(3);
+        hudFrame.style.display = dissolve >= 0.999 ? 'none' : '';   // gone is gone: a hidden subtree, not a transparent one
+        hudFrame.classList.toggle('is-gone', dissolve >= 0.999);
+        hudFrame.style.pointerEvents = dissolve > 0.6 ? 'none' : '';
+        hudFrame.classList.toggle('is-flipped', flip >= 90);   // which face shows: switched when the card is edge-on
       }
-      measureFlip();
-      window.addEventListener('resize', measureFlip);
-      window.addEventListener('scroll', paintHud, { passive: true });
+      window.heroSetFlip = function (deg) { if (Math.abs(deg - flipDeg) > 0.01) { flipDeg = deg; paintHud(); } };
+      window.heroSetDissolve = function (t) { dissolve = Math.min(1, Math.max(0, t)); paintHud(); emberSet(dissolve); };
+      window.addEventListener('resize', paintHud);
       paintHud();
+      // ---- the pass breaks into particles --------------------------------------------------------------------------
+      // The card's outline, its text (character by character) and a dusting through its body become points on a sheet
+      // above it. They light up along the card, lift off in patches (the text first, from the top down), arc outward and
+      // land exactly on points of the 3D cloud, which is materialising underneath at the same moment: the card's light
+      // drains into the field. Where the cloud is on screen comes from the story (window.__introProject); without it the
+      // particles simply scatter and fade. The story hands over its own eased dissolve value, which is also the cloud's
+      // fade-in, so a particle at alpha (1 - t) meeting a cloud point at opacity t adds up to one steady point.
+      const emberCanvas = document.getElementById('emberCanvas');
+      const ember = { ctx: null, list: [], idx: null, out: null, sampled: false, raf: 0, t: 0, W: 1, H: 1, dpr: 1, sprites: new Map() };
+      function sizeEmberCanvas() {
+        if (!emberCanvas || !heroEl) return;
+        ember.W = heroEl.clientWidth || 1; ember.H = heroEl.clientHeight || 1; ember.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        emberCanvas.width = Math.round(ember.W * ember.dpr); emberCanvas.height = Math.round(ember.H * ember.dpr);
+        ember.ctx = emberCanvas.getContext('2d');                     // null where there is no 2D context: nothing is drawn
+      }
+      function rgbOf(css) {
+        const m = /rgba?\(([^)]+)\)/.exec(css || ''); if (!m) return null;
+        const p = m[1].split(/[\s,/]+/).filter(Boolean).map(parseFloat); return p.length >= 3 ? [p[0] / 255, p[1] / 255, p[2] / 255] : null;
+      }
+      function spriteFor(r, g, b) {                                   // the cloud's own soft sprite, tinted; brightness goes in the alpha
+        const mx = Math.max(r, g, b, 1e-3), ch = [r / mx, g / mx, b / mx].map(v => Math.round(v * 12) / 12), key = ch.join();
+        let sp = ember.sprites.get(key); if (sp) return sp;
+        sp = document.createElement('canvas'); sp.width = sp.height = 64;
+        const x = sp.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32), rgb = ch.map(v => Math.round(v * 255)).join();
+        gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(0.35, `rgba(${rgb},0.55)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+        x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+        ember.sprites.set(key, sp); return sp;
+      }
+      function rimPoint(f, w, h, rad) {                               // a point along the card's outline, centred coords, f in 0..1
+        const rr = Math.max(0, Math.min(rad, w / 2, h / 2)), sw = Math.max(0, w - 2 * rr), sh = Math.max(0, h - 2 * rr), arc = Math.PI * rr / 2;
+        const segs = [sw, arc, sh, arc, sw, arc, sh, arc], total = segs.reduce((a, b) => a + b, 0) || 1, cx = w / 2, cy = h / 2;
+        let d = (((f % 1) + 1) % 1) * total, i = 0;
+        while (i < 7 && d > segs[i]) { d -= segs[i]; i++; }
+        const k = segs[i] ? clamp01(d / segs[i]) : 0, corner = (ox, oy, a0) => [ox + Math.cos(a0 + k * Math.PI / 2) * rr, oy + Math.sin(a0 + k * Math.PI / 2) * rr];
+        switch (i) {
+          case 0: return [-sw / 2 + k * sw, -cy];                                                           // top edge, left to right
+          case 1: return corner(cx - rr, -cy + rr, -Math.PI / 2);                                             // top-right corner
+          case 2: return [cx, -cy + rr + k * sh];                                                             // right edge
+          case 3: return corner(cx - rr, cy - rr, 0);                                                         // bottom-right corner
+          case 4: return [sw / 2 - k * sw, cy];                                                             // bottom edge, right to left
+          case 5: return corner(-cx + rr, cy - rr, Math.PI / 2);                                              // bottom-left corner
+          case 6: return [-cx, cy - rr - k * sh];                                                             // left edge
+          default: return corner(-cx + rr, -cy + rr, Math.PI);                                                // top-left corner
+        }
+      }
+      function charRects(root, fn) {                                  // fn(rect, element) for every visible character under root
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), r = document.createRange(); let node;
+        while ((node = walker.nextNode())) {
+          const text = node.data, el = node.parentElement; if (!el) continue;
+          for (let i = 0; i < text.length; i++) {
+            if (text[i].trim() === '') continue;
+            r.setStart(node, i); r.setEnd(node, i + 1);
+            const q = r.getBoundingClientRect(); if (q.width > 0 && q.height > 0) fn(q, el);
+          }
+        }
+      }
+      const patch = (u, v) => clamp01(0.5 + 0.5 * Math.sin(u * 9.1 + 1.7) * Math.cos(v * 6.3 - 0.4) + (Math.random() - 0.5) * 0.35);   // where the outline peels first
+      function sampleEmbers() {
+        ember.sampled = true; ember.list = []; ember.idx = null; ember.out = null;
+        if (!hudFrame || !heroEl) return;
+        sizeEmberCanvas();
+        const fr = hudFrame.getBoundingClientRect();
+        if (fr.width < 60 || fr.height < 60 || !ember.ctx) return;
+        const cs = getComputedStyle(hudFrame), raw = rgbOf(cs.borderTopColor) || [0.55, 0.63, 0.73], tm = Math.max(raw[0], raw[1], raw[2]) || 1;
+        const tone = [raw[0] / tm * 0.9, raw[1] / tm * 0.9, raw[2] / tm * 0.9];   // the border's hue, lit
+        const push = (x, y, s, c, d) => ember.list.push({ u: x / fr.width, v: y / fr.height, s, c, d, ax: 0, ay: 0 });
+        // the outline: a point every ~6px, letting go in patches
+        const nO = Math.min(560, Math.max(80, Math.round(2 * (fr.width + fr.height) / 4.5)));
+        for (let i = 0; i < nO; i++) {
+          const p = rimPoint((i + 0.5) / nO, fr.width, fr.height, parseFloat(cs.borderTopLeftRadius) || 0), x = fr.width / 2 + p[0], y = fr.height / 2 + p[1];
+          push(x, y, 5 + Math.random() * 2.2, tone, 0.3 + 0.42 * patch(x / fr.width, y / fr.height));
+        }
+        // the text, character by character, from the top down
+        const back = hudFrame.querySelector('.hero-hud-back'), colours = new Map();
+        if (back) charRects(back, (q, el) => {
+          let c = colours.get(el); if (!c) { c = rgbOf(getComputedStyle(el).color) || [0.85, 0.9, 0.95]; colours.set(el, c); }
+          const n = Math.min(4, Math.max(1, Math.round(q.width * q.height / 60)));
+          for (let k = 0; k < n; k++) {
+            const x = q.left - fr.left + Math.random() * q.width, y = q.top - fr.top + Math.random() * q.height;
+            push(x, y, 3.6 + Math.random() * 1.6, c, 0.06 + 0.18 * clamp01(y / fr.height) + 0.06 * Math.random());
+          }
+        });
+        // a dusting through the body of the card
+        const nD = Math.round(fr.width * fr.height / 1100);
+        for (let i = 0; i < nD; i++) {
+          const x = 12 + Math.random() * (fr.width - 24), y = 12 + Math.random() * (fr.height - 24), k = 0.5 + Math.random() * 0.2;
+          push(x, y, 2.5 + Math.random() * 1.5, [tone[0] * k, tone[1] * k, tone[2] * k], 0.35 + 0.45 * patch(x / fr.width, y / fr.height));
+        }
+        if (!ember.list.length) return;
+        const amp = (60 + 160 * Math.min(1.4, fr.width / 520));        // each one bows outward from the card's centre on its way
+        for (const e of ember.list) {
+          const dx = e.u - 0.5, dy = e.v - 0.5, len = Math.hypot(dx, dy) || 1, ra = Math.random() * Math.PI * 2, m = amp * (0.4 + Math.random() * 0.6);
+          e.ax = (dx / len * 0.7 + Math.cos(ra) * 0.5) * m; e.ay = (dy / len * 0.7 + Math.sin(ra) * 0.5) * m;
+        }
+        const N = (window.__introCount && window.__introCount()) || 3000, M = ember.list.length;   // one cloud point to land on each, spread over the formation
+        ember.idx = new Array(M); for (let k = 0; k < M; k++) ember.idx[k] = Math.floor((k + 0.5) * N / M) % N;
+        ember.out = new Float32Array(M * 6);
+      }
+      function paintEmbers() {
+        ember.raf = 0;
+        const ctx = ember.ctx, t = ember.t;
+        if (!ctx || !emberCanvas) return;
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, emberCanvas.width, emberCanvas.height);
+        if (!(t > 0 && t < 0.999) || !ember.list.length || !hudFrame || !heroEl) return;
+        ctx.setTransform(ember.dpr, 0, 0, ember.dpr, 0, 0);
+        const fr = hudFrame.getBoundingClientRect(), hr = heroEl.getBoundingClientRect(), fx = fr.left - hr.left, fy = fr.top - hr.top;
+        const alphaK = (1 - t) * Math.min(1, t / 0.06);                // lights up over the first breath, then drains as the cloud fills
+        if (alphaK <= 0.004) return;
+        const ok = !!(window.__introProject && window.__introProject(ember.idx, ember.out));
+        ctx.globalCompositeOperation = 'lighter';
+        for (let k = 0; k < ember.list.length; k++) {
+          const e = ember.list[k], f = clamp01((t - e.d) / (1 - e.d)), s = f * f * (3 - 2 * f), o = k * 6, arc = Math.sin(Math.PI * s);
+          let x = fx + e.u * fr.width, y = fy + e.v * fr.height, size = e.s, r = e.c[0], g = e.c[1], b = e.c[2], a = alphaK;
+          if (ok && ember.out[o + 2] > 0) {                           // fly to its cloud point: position, size and colour all arrive together
+            x += (ember.out[o] - x) * s + e.ax * arc; y += (ember.out[o + 1] - y) * s + e.ay * arc;
+            size += (ember.out[o + 2] - size) * s; r += (ember.out[o + 3] - r) * s; g += (ember.out[o + 4] - g) * s; b += (ember.out[o + 5] - b) * s;
+          } else {                                                    // no cloud to join: scatter and fade
+            x += e.ax * s * 2.2; y += e.ay * s * 2.2 - 40 * s; size *= 1 - 0.35 * s; a *= 1 - s;
+          }
+          const mx = Math.max(r, g, b, 1e-3), sp = spriteFor(r, g, b);
+          ctx.globalAlpha = Math.min(1, a * mx);
+          ctx.drawImage(sp, x - size / 2, y - size / 2, size, size);
+        }
+        ctx.globalAlpha = 1;
+        ember.raf = requestAnimationFrame(paintEmbers);
+      }
+      function emberSet(t) {
+        ember.t = t;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;   // still: the card simply fades
+        if (t > 0 && t < 0.999) {
+          if (!ember.sampled) sampleEmbers();                         // the card is whole and turned over: read it once
+          if (!ember.raf) ember.raf = requestAnimationFrame(paintEmbers);
+        } else if (t <= 0) ember.sampled = false;                     // back at the top: the next pass reads the card again
+      }
       if (heroEl && hudFrame) {
         heroEl.addEventListener('mousemove', (e) => {
           if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -9633,22 +9684,6 @@
       function renderSpace() {
         sCtx.clearRect(0, 0, spaceW, spaceH);
 
-        // Update lifetimes for all active anchor stars (up to 10)
-        const now = performance.now();
-        for (let a = activeAnchorStars.length - 1; a >= 0; a--) {
-          const anchor = activeAnchorStars[a];
-          const elapsed = now - anchor.startTime;
-          if (elapsed < anchor.duration) {
-            // Smooth bell curve envelope so orbits accelerate in and fade gracefully out over 20s
-            anchor.speed = Math.sin((elapsed / anchor.duration) * Math.PI);
-          } else {
-            if (anchor.starRef) anchor.starRef.isAnchor = false;
-            activeAnchorStars.splice(a, 1);
-          }
-        }
-
-        const hasActiveAnchors = activeAnchorStars.length > 0;
-
         for (let i = 0; i < stars.length; i++) {
           const s = stars[i];
 
@@ -9661,69 +9696,19 @@
           if (s.originY < 0) s.originY = spaceH;
           if (s.originY > spaceH) s.originY = 0;
 
-          // 2. CURSOR HOVER ORBIT: Weaker, slower, gentle ambient drift around cursor!
+          // 2. CURSOR: a soft push right around the pointer, about its own size; the stars drift straight back
           if (heroMouse.active) {
-            const mDx = heroMouse.x - s.x;
-            const mDy = heroMouse.y - s.y;
-            const mDist = Math.hypot(mDx, mDy);
-            const CURSOR_ORBIT_MAX = 160;
-
-            if (mDist < CURSOR_ORBIT_MAX && mDist > 2) {
-              const mInfluence = (1 - (mDist / CURSOR_ORBIT_MAX));
-              
-              // Soft, weak radial attraction (~85px wide band)
-              const mRadialForce = (mDist - 85) * 0.0045 * mInfluence;
-              const mNormX = mDx / mDist;
-              const mNormY = mDy / mDist;
-
-              // Significantly slower, subtle tangential rotation (~65% slower)
-              const mTangentX = -mNormY * s.orbitDir;
-              const mTangentY = mNormX * s.orbitDir;
-              const mOrbitSpeed = 0.52 * mInfluence * s.orbitRate * 18;
-
-              s.vx += (mNormX * mRadialForce) + (mTangentX * mOrbitSpeed);
-              s.vy += (mNormY * mRadialForce) + (mTangentY * mOrbitSpeed);
+            const mDx = s.x - heroMouse.x, mDy = s.y - heroMouse.y;
+            const mDist = Math.hypot(mDx, mDy), CURSOR_R = 44;
+            if (mDist < CURSOR_R && mDist > 0.5) {
+              const mInfluence = 1 - mDist / CURSOR_R;
+              const mPush = mInfluence * mInfluence * 0.9 / mDist;
+              s.vx += mDx * mPush; s.vy += mDy * mPush;
             }
           }
 
-          // 3. MULTI-ANCHOR CLICK ORBITS: Up to 10 simultaneous gravitational systems!
-          if (hasActiveAnchors) {
-            for (let a = 0; a < activeAnchorStars.length; a++) {
-              const anchor = activeAnchorStars[a];
-              if (anchor.speed <= 0.01) continue;
-
-              // If this star is the anchor itself, lock it gently to anchor center
-              if (s === anchor.starRef) {
-                s.vx *= 0.5;
-                s.vy *= 0.5;
-              } else {
-                const dx = anchor.x - s.x;
-                const dy = anchor.y - s.y;
-                const dist = Math.hypot(dx, dy);
-
-                if (dist < anchor.radius && dist > 5) {
-                  const influence = (1 - (dist / anchor.radius)) * anchor.speed;
-
-                  // Unique orbital tier for each particle
-                  const targetOrbitR = 52 + (i % 6) * 16;
-                  const radialForce = (dist - targetOrbitR) * 0.02 * influence;
-                  const normX = dx / dist;
-                  const normY = dy / dist;
-
-                  // Tangential orbit velocity around clicked star
-                  const tangentX = -normY * s.orbitDir;
-                  const tangentY = normX * s.orbitDir;
-                  const orbitSpeed = 2.4 * influence;
-
-                  s.vx += (normX * radialForce) + (tangentX * orbitSpeed);
-                  s.vy += (normY * radialForce) + (tangentY * orbitSpeed);
-                }
-              }
-            }
-          }
-
-          // 4. Return spring gently pulling stars back to natural drift
-          const springPower = (heroMouse.active || hasActiveAnchors) ? 0.015 : 0.035;
+          // 3. Return spring gently pulling stars back to natural drift
+          const springPower = 0.035;
           s.vx += (s.originX - s.x) * springPower;
           s.vy += (s.originY - s.y) * springPower;
 
@@ -9736,16 +9721,8 @@
           s.twinklePhase += s.twinkleSpeed;
           let currentAlpha = Math.max(0.14, s.baseAlpha + Math.sin(s.twinklePhase) * 0.35);
 
-          // Anchor star beacon glow
-          let currentSize = s.size;
-          if (s.isAnchor) {
-            currentSize = s.size * 2.2;
-            currentAlpha = 1.0;
-            sCtx.shadowBlur = 15;
-            sCtx.shadowColor = '#8fc9a3';
-          } else {
-            sCtx.shadowBlur = 0;
-          }
+          const currentSize = s.size;
+          sCtx.shadowBlur = 0;
 
           sCtx.fillStyle = s.color + currentAlpha + ')';
           sCtx.beginPath();
@@ -9753,7 +9730,7 @@
           sCtx.fill();
 
           // Small, refined star cross gleam
-          if ((currentSize > 1.8 || s.isAnchor) && currentAlpha > 0.6) {
+          if (currentSize > 1.8 && currentAlpha > 0.6) {
             sCtx.strokeStyle = s.color + (currentAlpha * 0.45) + ')';
             sCtx.lineWidth = 0.5;
             sCtx.beginPath();
@@ -9794,22 +9771,29 @@
             shootingStars.splice(i, 1);
           }
         }
-        if (heroVisible && !spaceReduce) {
+        if (heroVisible && !spaceReduce && !window.__introSpacePaused) {
           spaceAnimationId = requestAnimationFrame(renderSpace);
         } else {
           spaceLoopOn = false;
         }
       }
+      // the pinned intro fades the 2D stars out once the card dissolves; pause the loop meanwhile and
+      // let it resume when the visitor scrolls back up
+      window.__introSpaceResume = function () {
+        if (heroVisible && !spaceLoopOn && !spaceReduce && !window.__introSpacePaused) { spaceLoopOn = true; renderSpace(); }
+      };
 
-      // Animate only while the hero is on screen, and not at all under reduced motion (the canvas is hidden then)
+      // Keep the galaxy in the visible hero, including reduced motion. Stop drawing when only a tiny offscreen
+      // sliver remains above the library; the original landing scene resumes as soon as the visitor returns.
       const spaceReduce = false; /* galaxy keeps running under Reduce Motion (user request) */
       let heroVisible = true;
       let spaceLoopOn = false;
       if ('IntersectionObserver' in window && heroEl) {
         new IntersectionObserver((entries) => {
-          heroVisible = entries[0].isIntersecting;
-          if (heroVisible && !spaceLoopOn && !spaceReduce) { spaceLoopOn = true; renderSpace(); }
-        }).observe(heroEl);
+          const entry = entries[0];
+          heroVisible = entry.isIntersecting && (entry.intersectionRatio == null || entry.intersectionRatio > 0.15);
+          if (heroVisible && !spaceLoopOn && !spaceReduce && !window.__introSpacePaused) { spaceLoopOn = true; renderSpace(); }
+        }, { threshold: [0, 0.15] }).observe(heroEl);
       }
       if (!spaceReduce) { spaceLoopOn = true; renderSpace(); }
     })();
@@ -15486,42 +15470,7 @@ const HW_BAT_UP = ['..bbbbb..', 'wwbbbbbww', '..bebeb..'];
     }
 
 </script>
-  <script>
-    (function () {
-      var TIERS = [
-        { min: 600, key: 'legendary' },
-        { min: 400, key: 'epic' },
-        { min: 300, key: 'rare' },
-        { min: 0, key: 'common' }
-      ];
-      function tierFor(price) {
-        for (var i = 0; i < TIERS.length; i++) {
-          if (price >= TIERS[i].min) return TIERS[i].key;
-        }
-        return 'common';
-      }
-      function tagCard(card) {
-        var priceEl = card.querySelector('.product-price');
-        var price = priceEl ? parseFloat(String(priceEl.textContent).replace(/[^0-9.]/g, '')) : 0;
-        var tier = tierFor(isNaN(price) ? 0 : price);
-        if (card.getAttribute('data-rarity') !== tier) card.setAttribute('data-rarity', tier);
-        if (!card.querySelector(':scope > .card-rarity-gem')) {
-          var gem = document.createElement('span');
-          gem.className = 'card-rarity-gem';
-          gem.setAttribute('aria-hidden', 'true');
-          card.appendChild(gem);
-        }
-      }
-      function tagAll() {
-        document.querySelectorAll('.product-card').forEach(tagCard);
-      }
-      tagAll();
-      var grid = document.getElementById('mediaGrid');
-      if (grid && window.MutationObserver) {
-        new MutationObserver(tagAll).observe(grid, { childList: true, subtree: true, characterData: true });
-      }
-    })();
-  </script>
+
   <div class="site-progress" id="siteProgress" aria-hidden="true"></div>
   <button type="button" class="back-to-top" id="backToTop" aria-label="Back to top">TOP</button>
   <script>
@@ -15530,16 +15479,24 @@ const HW_BAT_UP = ['..bbbbb..', 'wwbbbbbww', '..bebeb..'];
     var bar = document.getElementById('siteProgress');
     var toTop = document.getElementById('backToTop');
     var hdr = document.querySelector('header');
-    function onScroll() {
-      var max = document.documentElement.scrollHeight - window.innerHeight;
-      var p = max > 0 ? window.scrollY / max : 0;
+    var uiFrame = 0, scrollMax = 1, viewHeight = window.innerHeight;
+    function paintScrollUI() {
+      uiFrame = 0;
+      var y = window.scrollY, p = scrollMax > 0 ? y / scrollMax : 0;
       if (bar) bar.style.transform = 'scaleX(' + Math.min(1, Math.max(0, p)).toFixed(4) + ')';
-      if (hdr) hdr.classList.toggle('is-scrolled', window.scrollY > 80);
-      if (toTop) toTop.classList.toggle('show', window.scrollY > window.innerHeight * 2);
+      if (hdr) hdr.classList.toggle('is-scrolled', y > 80);
+      if (toTop) toTop.classList.toggle('show', y > viewHeight * 2);
+    }
+    function onScroll() { if (!uiFrame) uiFrame = requestAnimationFrame(paintScrollUI); }
+    function measureScrollUI() {
+      viewHeight = window.innerHeight;
+      scrollMax = document.documentElement.scrollHeight - viewHeight;
+      onScroll();
     }
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    onScroll();
+    window.addEventListener('resize', measureScrollUI);
+    if ('ResizeObserver' in window) new ResizeObserver(measureScrollUI).observe(document.body);
+    measureScrollUI();
     if (toTop) toTop.addEventListener('click', function () {
       window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
     });
@@ -15773,11 +15730,10 @@ const HW_BAT_UP = ['..bbbbb..', 'wwbbbbbww', '..bebeb..'];
     })();
   </script>
 <script>
-/* Hero card: hovering over the card glows the sigil (fire); clicking near the frame line keeps the lines lit until refresh. */
+/* Hero card: clicking near the frame line keeps the lines lit until refresh. */
 (function () {
   var frame = document.querySelector('.hero-hud-frame');
-  var sigil = document.querySelector('.hero-sigil');
-  if (!frame || !sigil) return;
+  if (!frame) return;
   function nearLine(x, y) {
     var r = frame.getBoundingClientRect();
     var near = x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 6 && y <= r.bottom + 6;
@@ -15785,54 +15741,12 @@ const HW_BAT_UP = ['..bbbbb..', 'wwbbbbbww', '..bebeb..'];
     var inside = x > r.left + 12 && x < r.right - 12 && y > r.top + 12 && y < r.bottom - 12;
     return !inside;
   }
-  function overCard(x, y) {
-    var r = frame.getBoundingClientRect();
-    return x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 6 && y <= r.bottom + 6;
-  }
-  document.addEventListener('mousemove', function (e) {
-    sigil.classList.toggle('is-hot', overCard(e.clientX, e.clientY));
-  });
-  document.documentElement.addEventListener('mouseleave', function () {
-    sigil.classList.remove('is-hot');
-  });
   document.addEventListener('click', function (e) {
-    if (nearLine(e.clientX, e.clientY)) {
-      frame.classList.add('edge-lit');
-      sigil.classList.add('is-hot');
-    }
+    if (nearLine(e.clientX, e.clientY)) frame.classList.add('edge-lit');
   });
 })();
 </script>
-  <script>
-  /* 4D stack parallax: the pointer tilts the stack and scrolling drifts the back layers. */
-  (function () {
-    var wrap = document.querySelector('.wp-stack-btn-wrap');
-    if (!wrap || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    var px = 0, py = 0, sy = 0, queued = false;
-    function paint() {
-      queued = false;
-      wrap.style.setProperty('--px', px.toFixed(3));
-      wrap.style.setProperty('--py', py.toFixed(3));
-      wrap.style.setProperty('--sy', sy.toFixed(3));
-    }
-    function queue() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
-    wrap.addEventListener('pointermove', function (e) {
-      var r = wrap.getBoundingClientRect();
-      px = ((e.clientX - r.left) / r.width) * 2 - 1;
-      py = ((e.clientY - r.top) / r.height) * 2 - 1;
-      queue();
-    });
-    wrap.addEventListener('pointerleave', function () { px = 0; py = 0; queue(); });
-    function onScroll() {
-      var r = wrap.getBoundingClientRect();
-      sy = Math.max(-1, Math.min(1, (r.top + r.height / 2 - window.innerHeight / 2) / window.innerHeight));
-      queue();
-    }
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    onScroll();
-  })();
-  </script>
+
   <script>
   /* HERO DROP: the clicked hero button hides, hops, falls onto the matching filter button and breaks.
      The pieces float down under small parachutes and land on the bottom of the screen. You can drag them.
@@ -16270,6 +16184,7 @@ const HW_BAT_UP = ['..bbbbb..', 'wwbbbbbww', '..bebeb..'];
     var ticking = false;
     function apply() {
       ticking = false;
+      if (layer.closest('.hero').classList.contains('is-faded')) return;
       layer.style.backgroundPositionY = (window.scrollY * 0.45) + 'px';
     }
     window.addEventListener('scroll', function () {
@@ -16309,517 +16224,809 @@ const HW_BAT_UP = ['..bbbbb..', 'wwbbbbbww', '..bebeb..'];
     hit.addEventListener('click', fire);
   })();
   </script>
-  <script type="module">
-  import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
+  <script>
+  /* =======================================================================================
+     CORESTALL CREATIVE LAYER
+     1  preloader (the gem draws itself, a counter runs, the shutter opens) and the entrance
+     2  film grain
+     3  reveals: unblur in, float with the scroll, pull into focus, scramble the tags
+     ======================================================================================= */
+  (function () {
+    'use strict';
+    var d = document, root = d.documentElement, body = d.body;
+    var mq = function (q) { return !!(window.matchMedia && window.matchMedia(q).matches); };
+    var reduce = mq('(prefers-reduced-motion: reduce)');
+    var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
+    var easeOut = function (t) { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); };
+    var $ = function (s, r) { return (r || d).querySelector(s); };
+    var $$ = function (s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); };
+    var ctx2d = function (c) { try { return c && c.getContext ? c.getContext('2d') : null; } catch (e) { return null; } };
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
 
-  // The photos wrap around the viewer. The viewer stands on the axis of a half cylinder.
-  (function initHyperCylinder() {
-    var grid = document.getElementById('mediaGrid');
-    if (!grid) return;
-    var desktop = window.matchMedia('(min-width: 900px)');
-    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-    var R = 10;                        // radius of the cylinder
-    var ROW_H = 0.5 * R;               // height of one row of photos (fitted in rebuild)
-    var ROW_GAP = 0.05 * R;
-    var FIT = 0.9;                     // share of the visible height the wall may use
-    var COL_COUNT = 9;                 // nine columns make a full ring, so the wall never ends
-    var COL_STEP = Math.PI * 2 / COL_COUNT;
-    var COL_ARC = COL_STEP - 0.12;     // arc covered by one photo, with a gap
-    var FLIP_U = -1;                   // the photos face inward, so the image is mirrored once
-    var VFOV = 77;
-
-    var stage = document.createElement('div');
-    stage.className = 'vr-stage';
-    stage.hidden = true;
-    stage.setAttribute('role', 'region');
-    stage.setAttribute('aria-label', 'Photo gallery. Drag to look around, click a photo for details.');
-    stage.innerHTML = '<div class="vr-frame"></div>';
-    var track = document.createElement('div');
-    track.className = 'vr-track';
-    track.hidden = true;
-    grid.parentNode.insertBefore(track, grid);
-    track.appendChild(stage);
-
-    var renderer;
-    try {
-      renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'high-performance' });
-    } catch (err) {
-      stage.remove();
-      return;                          // no WebGL: the normal grid stays
-    }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    renderer.setClearColor(0x000000, 0);
-    var el = renderer.domElement;
-    el.style.cursor = 'grab';
-    stage.insertBefore(el, stage.firstChild);
-
-    var scene = new THREE.Scene();
-    var camera = new THREE.PerspectiveCamera(VFOV, 1, 0.5, 500);
-    camera.position.set(0, 0, 0);
-    var world = new THREE.Group();
-    scene.add(world);
-
-    // hyperspace: stars streak outward past the cylinder
-    var N = 600;
-    var dirs = [], sArr = new Float32Array(N), spArr = new Float32Array(N), isEmber = new Array(N);
-    var starPos = new Float32Array(N * 6), starCol = new Float32Array(N * 6);
-    for (var i = 0; i < N; i++) {
-      var uz = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, k = Math.sqrt(1 - uz * uz);
-      dirs.push(new THREE.Vector3(k * Math.cos(th), uz, k * Math.sin(th)));
-      sArr[i] = 16 + Math.random() * 56;
-      spArr[i] = 6 + Math.random() * 18;
-      isEmber[i] = Math.random() < 0.12;
-    }
-    var starGeo = new THREE.BufferGeometry();
-    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-    starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
-    var stars = new THREE.LineSegments(starGeo, new THREE.LineBasicMaterial({
-      vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
-    }));
-    scene.add(stars);
-
-    function updateStars(dt) {
-      for (var i = 0; i < N; i++) {
-        sArr[i] += spArr[i] * dt;
-        if (sArr[i] > 72) sArr[i] = 15 + Math.random() * 5;
-        var s = sArr[i], d = dirs[i], tl = 0.6 + spArr[i] * 0.16, b = i * 6;
-        var s2 = Math.max(s - tl, 0.5);
-        var fade = Math.min(1, (s - 15) / 8) * Math.min(1, (72 - s) / 10);
-        starPos[b] = d.x * s; starPos[b + 1] = d.y * s; starPos[b + 2] = d.z * s;
-        starPos[b + 3] = d.x * s2; starPos[b + 4] = d.y * s2; starPos[b + 5] = d.z * s2;
-        var hr = isEmber[i] ? 1 : 0.7, hg = isEmber[i] ? 0.6 : 1, hb = isEmber[i] ? 0.3 : 1;
-        fade *= 1.6;
-        starCol[b] = hr * fade; starCol[b + 1] = hg * fade; starCol[b + 2] = hb * fade;
-        starCol[b + 3] = 0; starCol[b + 4] = 0; starCol[b + 5] = 0;
-      }
-      starGeo.attributes.position.needsUpdate = true;
-      starGeo.attributes.color.needsUpdate = true;
-    }
-
-    // photo textures: loaded once per source, fitted to each photo (cover, no stretching)
-    var loader = new THREE.TextureLoader();
-    loader.setCrossOrigin('anonymous');
-    var texCache = {};
-    function fitTexture(src, mat, slotAspect) {
-      function apply(base) {
-        var t = base.clone();
-        t.needsUpdate = true;
-        t.wrapS = THREE.ClampToEdgeWrapping;
-        t.wrapT = THREE.ClampToEdgeWrapping;
-        t.colorSpace = THREE.SRGBColorSpace;
-        var a = base.image.width / base.image.height, m = slotAspect;
-        if (a > m) {
-          var s = m / a;
-          t.repeat.set(FLIP_U * s, 1);
-          t.offset.set(FLIP_U < 0 ? (1 + s) / 2 : (1 - s) / 2, 0);
-        } else {
-          var s2 = a / m;
-          t.repeat.set(FLIP_U, s2);
-          t.offset.set(FLIP_U < 0 ? 1 : 0, (1 - s2) / 2);
-        }
-        mat.map = t;
-        mat.color.set(0xffffff);
-        mat.needsUpdate = true;
-      }
-      if (texCache[src]) { if (texCache[src].image) apply(texCache[src]); else texCache[src].wait.push(apply); return; }
-      var entry = { wait: [] };
-      texCache[src] = entry;
-      loader.load(src, function (tex) {
-        texCache[src] = tex;
-        apply(tex);
-        entry.wait.forEach(function (fn) { fn(tex); });
-      }, undefined, function () { /* keep the plain colour if a photo fails */ });
-    }
-
-    // every card stays on the wall; filters turn the cylinder instead of removing photos
-    // only the cards the filter shows are dealt
-    function allCards() {
-      return Array.prototype.slice.call(grid.querySelectorAll('.product-card:not(.hidden)'));
-    }
-    window.vrRebuild = function () { if (desktop.matches) rebuild(); };
-    // A filter turns the wall so the first matching photo faces the viewer. Nothing is removed.
-    function focusCategory(category) {
-      if (!category || category === 'all') return;
-      var cards = allCards();
-      for (var k = 0; k < cards.length; k++) {
-        var cats = cards[k].getAttribute('data-category') || '';
-        if (cats.indexOf(category) !== -1) {
-          var target = Math.floor(k / 3) * COL_STEP;      // the column that shows card k
-          var d = target - yawTarget;
-          d = ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
-          yawTarget += d;                                  // take the short way round
-          return;
-        }
-      }
-    }
-    window.vrFocus = focusCategory;
-
-    function clearWorld() {
-      while (world.children.length) {
-        var m = world.children.pop();
-        m.traverse(function (o) {
-          if (o.geometry) o.geometry.dispose();
-          if (o.material) {
-            [].concat(o.material).forEach(function (mt) {
-              if (mt.map) mt.map.dispose();
-              mt.dispose();
+    // ---- 1. the preloader and the entrance ----------------------------------------------------------------
+    var hero = $('#hero'), loader = $('#loader');
+    function splitChars(el) {
+      if (!el || el.getAttribute('data-split')) return; el.setAttribute('data-split', '1');
+      var i = 0;
+      (function walk(node) {
+        Array.prototype.slice.call(node.childNodes).forEach(function (n) {
+          if (n.nodeType === 3) {
+            var frag = d.createDocumentFragment();
+            n.textContent.split('').forEach(function (ch) {
+              if (ch === ' ') { frag.appendChild(d.createTextNode(' ')); return; }
+              var s = d.createElement('span'); s.className = 'ch'; s.textContent = ch; s.style.setProperty('--i', i++); frag.appendChild(s);
             });
-          }
+            node.replaceChild(frag, n);
+          } else if (n.nodeType === 1) walk(n);
         });
+      })(el);
+    }
+    function enterHero() {
+      root.classList.add('is-entering');
+      if (!reduce) $$('.hero-hud-frame h1, .hero-hud-frame .hero-tag, .hero-hud-frame .hero-sub').forEach(splitChars);
+      setTimeout(function () { root.classList.remove('is-entering'); }, 2800);
+    }
+    var pageLoaded = d.readyState === 'complete';
+    window.addEventListener('load', function () { pageLoaded = true; });
+    function runLoader() {
+      if (!loader || reduce) { if (loader) loader.remove(); enterHero(); return; }
+      body.classList.add('is-loading');
+      var num = $('#loaderNum'), bar = $('#loaderBar'), t0 = performance.now(), DUR = 1500, opened = false;
+      function open() {
+        if (opened) return; opened = true;
+        if (num) num.textContent = '100';
+        loader.classList.add('is-open'); body.classList.remove('is-loading');
+        enterHero();
+        setTimeout(function () { loader.remove(); }, 950);
       }
+      (function frame(now) {
+        var t = clamp((now - t0) / DUR, 0, 1), e = easeOut(t), n = Math.round(e * 100);
+        if (num) num.textContent = pad(n === 100 ? 100 : n);
+        if (bar) bar.style.transform = 'scaleX(' + e.toFixed(3) + ')';
+        if (t < 1 || (!pageLoaded && now - t0 < 3500)) requestAnimationFrame(frame); else open();
+      })(t0);
     }
-    function rebuild() {
-      clearWorld();
-      deal = [];
-      var cards = allCards();
-      if (!cards.length) return;
-      buildDeal(cards);
-      scene.updateMatrixWorld(true);
-    }
+    runLoader();
 
-    function resize() {
-      var w = stage.clientWidth, h = stage.clientHeight;
-      if (!w || !h) return;
-      viewAspect = w / h;
-      lastDealS = -1;
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      sizeTrack();
-    }
-
-    // look around by dragging; click a photo for its details
-    var yaw = 0, yawTarget = 0, dragging = false, lastX = 0, downX = 0, downY = 0;
-    var raycaster = new THREE.Raycaster();
-    function pickAt(clientX, clientY) {
-      var rect = el.getBoundingClientRect();
-      var ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
-      raycaster.setFromCamera(ndc, camera);
-      var hits = raycaster.intersectObjects(world.children, false);
-      var vis = hits.filter(function (h) { return h.object.visible; });
-      return vis.length ? vis[0].object : null;
-    }
-    el.addEventListener('pointerdown', function (e) {
-      dragging = true;
-      lastX = downX = e.clientX;
-      downY = e.clientY;
-      el.setPointerCapture(e.pointerId);
-      el.style.cursor = 'grabbing';
-    });
-    el.addEventListener('pointermove', function (e) {
-      if (dragging) {
-        var dx = e.clientX - lastX;
-        lastX = e.clientX;
-        yawTarget -= dx * 0.0035;                       // no limit: drag round forever
-      } else {
-        el.style.cursor = pickAt(e.clientX, e.clientY) ? 'pointer' : 'grab';
-      }
-    });
-    el.addEventListener('pointerup', function (e) {
-      dragging = false;
-      el.style.cursor = 'grab';
-      if (Math.hypot(e.clientX - downX, e.clientY - downY) < 6) {
-        var mesh = pickAt(e.clientX, e.clientY);
-        if (mesh) openDetail(mesh.userData.card);
-      }
-    });
-
-    // detail panel: uses the card's own buttons, so cart and like stay in one place
-    var detail = null;
-    function text(tag, cls, value) {
-      var n = document.createElement(tag);
-      if (cls) n.className = cls;
-      n.textContent = value;
-      return n;
-    }
-    function openDetail(card) {
-      if (!detail) {
-        detail = document.createElement('div');
-        detail.className = 'vr-detail';
-        detail.hidden = true;
-        stage.appendChild(detail);
-      }
-      var img = card.querySelector('.product-image-wrap img');
-      var title = card.querySelector('.typewriter-title');
-      var price = card.querySelector('.product-price');
-      var desc = card.querySelector('.typewriter-desc');
-      var box = document.createElement('div');
-      box.className = 'vr-detail-card';
-      if (img) { var pic = document.createElement('img'); pic.src = img.src; pic.alt = img.alt || ''; box.appendChild(pic); }
-      box.appendChild(text('h3', '', title ? (title.getAttribute('data-text') || title.textContent) : ''));
-      box.appendChild(text('p', 'vr-price', price ? price.textContent : ''));
-      box.appendChild(text('p', 'vr-desc', desc ? (desc.getAttribute('data-text') || desc.textContent) : ''));
-      var actions = document.createElement('div');
-      actions.className = 'vr-actions';
-      var add = text('button', 'vr-add', '+ Add to Cart');
-      add.type = 'button';
-      add.addEventListener('click', function () { var b = card.querySelector('.add-to-cart-btn'); if (b) b.click(); });
-      var like = text('button', 'vr-like', 'Like');
-      like.type = 'button';
-      like.addEventListener('click', function () { var b = card.querySelector('.like-btn'); if (b) b.click(); });
-      var close = text('button', 'vr-close', 'Close');
-      close.type = 'button';
-      close.addEventListener('click', function () { detail.hidden = true; });
-      actions.appendChild(add); actions.appendChild(like); actions.appendChild(close);
-      box.appendChild(actions);
-      detail.innerHTML = '';
-      detail.appendChild(box);
-      detail.hidden = false;
-    }
-
-    // animation: the cylinder rushes in on entry, the stars stream, the view eases
-    var running = false, last = 0, diveStart = null, DIVE_MS = 2400;
-    var frameCount = 0, lastRawT = null;
-    function frame(now) {
-      if (!running) return;
-      var dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      if (diveStart === null) diveStart = now;
-      var sway = reduce.matches ? 0 : Math.sin(now / 1000 * 0.25) * 0.05;
-      yaw += (yawTarget + sway - yaw) * Math.min(1, dt * 6);
-      measureTrack();
-      var target = dealTarget();
-      // real elapsed time, so the deal keeps its pace even when frames are slow
-      var realDt = lastRawT === null ? 0 : Math.min(0.25, (now - lastRawT) / 1000);
-      lastRawT = now;
-      sShown += (target - sShown) * (1 - Math.exp(-realDt * 7));
-      if (Math.abs(target - sShown) < 0.0005) sShown = target;
-      var sProg = sShown;
-      // genie: the scroll speed pinches the cards; with no scroll, the spring releases them back to flat
-      var scrollVel = realDt > 0 ? Math.abs(target - genieLastTarget) / realDt : 0;
-      genieLastTarget = target;
-      var gTarget = reduce.matches ? 0 : Math.min(1, scrollVel * GENIE_K);
-      // the spring steps in small sub-steps, so a slow frame cannot make it overshoot and explode
-      var subs = Math.max(1, Math.ceil(realDt / (1 / 120))), h = realDt / subs;
-      for (var si = 0; si < subs; si++) {
-        genieV += ((gTarget - genieG) * GENIE_STIFF - genieV * GENIE_DAMP) * h;
-        genieG += genieV * h;
-      }
-      genieG = Math.min(1.1, Math.max(-0.1, genieG));
-      genieU.value = genieG;
-      world.rotation.y = 0;
-      if (deal.length && Math.abs(sProg - lastDealS) > 0.00001) { applyDeal(sProg); lastDealS = sProg; }
-      if (!reduce.matches) updateStars(dt);
-      renderer.render(scene, camera);
-      requestAnimationFrame(frame);
-    }
-    function cardName(card) {
-      var t = card.querySelector('.typewriter-title');
-      if (t) return t.getAttribute('data-text') || t.textContent;
-      var img = card.querySelector('img');
-      return img ? (img.alt || 'Photo') : 'Photo';
-    }
-
-    // ---- The deal: scroll the stage and the photos leave the wall, flatten, and land as a numbered deck ----
-    var STICKY_TOP = 96, DEAL_Z = -6, DEAL_LEN = 0.2, DEAL_COLS = 3, viewAspect = 1.8;
-    var DECK_X = -0.76, DECK_SCALE = 0.5, DECK_BOTTOM = 0.9, GRID_X0 = -0.5, GRID_X1 = 0.92, GRID_GAP = 0.3;   // fractions of the half-width; the deck sits in the left gutter
-    var deckCount = document.createElement('div');
-    deckCount.className = 'deck-count';
-    document.body.appendChild(deckCount);
-    var lastLeft = -1;
-    function setDeckCount(n) {
-      if (n === lastLeft) return;
-      lastLeft = n;
-      deckCount.textContent = n + ' LEFT';
-      deckCount.classList.toggle('on', n > 0 && desktop.matches);
-    }
-    var deal = [];
-    function sizeTrack() {
-      track.style.height = (stage.offsetHeight + Math.round(window.innerHeight * 2.4)) + 'px';
-      measureTrack();
-    }
-    function smooth01(x) { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }
-    function band(a, b, x) { return smooth01((x - a) / (b - a)); }
-    // the track's place in the page is measured on resize, never every frame (a layout read per frame is costly)
-    var trackDocTop = 0, trackRange = 1, sShown = 0, lastDealS = -1;
-    function measureTrack() {
-      trackDocTop = track.getBoundingClientRect().top + window.scrollY;
-      trackRange = Math.max(1, track.offsetHeight - stage.offsetHeight);
-    }
-    // 0 before the stage sticks, 1 when the deal has finished
-    function dealTarget() {
-      if (track.hidden) return 0;
-      return Math.min(1, Math.max(0, (window.scrollY - (trackDocTop - STICKY_TOP)) / trackRange));
-    }
-    // a shared, cached texture for the source photo
-    function baseTex(src, cb) {
-      var c = texCache[src];
-      if (c && c.image) { cb(c); return; }
-      if (c) { c.wait.push(cb); return; }
-      var entry = { wait: [cb] };
-      texCache[src] = entry;
-      loader.load(src, function (tex) {
-        texCache[src] = tex;
-        entry.wait.forEach(function (fn) { fn(tex); });
-      }, undefined, function () { entry.wait = []; });
-    }
-    // a numbered card face: the photo cropped to a portrait card, a number badge and the title
-    function makeCardTexture(card, k, cb) {
-      var W = 480, H = 600;
-      var canvas = document.createElement('canvas');
-      canvas.width = W; canvas.height = H;
-      var ctx = canvas.getContext('2d');
-      function draw(img) {
-        ctx.fillStyle = '#1b222c'; ctx.fillRect(0, 0, W, H);
-        if (img) {
-          var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
-          var asp = W / H, sx = 0, sy = 0, sw = iw, sh = ih;
-          if (iw / ih > asp) { sw = ih * asp; sx = (iw - sw) / 2; }
-          else { sh = iw / asp; sy = (ih - sh) / 2; }
-          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
+    // ---- 2/3. reveals, float, focus, scramble --------------------------------------------------------------
+    $$('.section-header, .avail-intro, .contact-intro, .contact-grid').forEach(function (el) { if (!el.closest('#media')) el.setAttribute('data-reveal', ''); });
+    $$('.section-title').forEach(function (el) { if (!el.closest('#media')) { el.setAttribute('data-focus', ''); el.setAttribute('data-float', ''); } });
+    var hasIO = 'IntersectionObserver' in window && !reduce;
+    var seen = hasIO ? new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('is-in'); seen.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -8% 0px' }) : null;
+    $$('[data-reveal]').forEach(function (el) { if (seen) seen.observe(el); else el.classList.add('is-in'); });
+    function scramble(el) {
+      if (el.getAttribute('data-scrambled') || el.children.length) return; el.setAttribute('data-scrambled', '1');   // leaf text only, never a container
+      var txt = el.textContent, glyphs = '#*+=<>/\\|░▒▓0123456789ABCDEF', n = txt.length, t0 = performance.now(), DUR = 900;
+      if (reduce || !n) return;
+      (function step(now) {
+        var t = clamp((now - t0) / DUR, 0, 1), s = '';
+        for (var i = 0; i < n; i++) {
+          var ch = txt[i]; if (ch === ' ' || ch === '[' || ch === ']') { s += ch; continue; }
+          s += t >= (i / n) * 0.65 + 0.3 ? ch : glyphs[(Math.random() * glyphs.length) | 0];
         }
-        ctx.fillStyle = 'rgba(5, 9, 12, 0.78)'; ctx.fillRect(0, H - 92, W, 92);
-        ctx.fillStyle = '#e8f4ec'; ctx.font = 'bold 26px monospace'; ctx.textBaseline = 'middle';
-        ctx.fillText(cardName(card).toUpperCase().slice(0, 26), 24, H - 46);
-        ctx.fillStyle = 'rgba(5, 9, 12, 0.85)'; ctx.fillRect(14, 14, 118, 74);
-        ctx.strokeStyle = '#8fc9a3'; ctx.lineWidth = 3; ctx.strokeRect(14, 14, 118, 74);
-        ctx.fillStyle = '#8fc9a3'; ctx.font = 'bold 48px monospace';
-        ctx.fillText(String(k + 1).padStart(2, '0'), 30, 52);
-        ctx.strokeStyle = 'rgba(143, 201, 163, 0.85)'; ctx.lineWidth = 6; ctx.strokeRect(3, 3, W - 6, H - 6);
-        var tex = new THREE.CanvasTexture(canvas);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        cb(tex);
-      }
-      var img0 = card.querySelector('.product-image-wrap img');
-      if (img0 && img0.src) baseTex(img0.src, function (t) { draw(t.image); }); else draw(null);
+        el.textContent = s;
+        if (t < 1) requestAnimationFrame(step);
+      })(t0);
     }
-    // Layout: a small deck sits in the bottom-left gutter. Three columns of large cards fill the rest of the frame,
-    // and the grid scrolls inside the frame as the rows fill. The deck never moves.
-    function dealLayout(n) {
-      var halfH = Math.abs(DEAL_Z) * Math.tan(VFOV * Math.PI / 360);
-      var halfW = halfH * viewAspect;
-      var cellW = (halfW * (GRID_X1 - GRID_X0)) / DEAL_COLS;
-      var cw = cellW - GRID_GAP;
-      var ch = cw / 0.8;
-      var dw = cw * DECK_SCALE, dh = ch * DECK_SCALE;
-      var rows = Math.max(1, Math.ceil(n / DEAL_COLS));
-      var pitch = ch + GRID_GAP;
-      var avail = 2 * halfH - 0.8;
-      var totalH = rows * ch + (rows - 1) * GRID_GAP;
-      // a short grid is centred; a tall one starts at the top and scrolls
-      var gridTop = halfH - 0.4 - Math.max(0, (avail - totalH) / 2);
-      // the grid scrolls until its last row sits fully inside the frame, and no further
-      var panFinal = Math.max(0, (-halfH + 0.3) - (gridTop - ch - (rows - 1) * pitch));
-      return {
-        halfH: halfH, halfW: halfW, cw: cw, ch: ch, cellW: cellW, pitch: pitch, rows: rows, panFinal: panFinal,
-        gridX0: halfW * GRID_X0, gridTop: gridTop,
-        dw: dw, dh: dh,
-        deckX: halfW * DECK_X, deckY: -halfH + DECK_BOTTOM + dh / 2
-      };
+    if (hasIO) {
+      var scram = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { scramble(e.target); scram.unobserve(e.target); } }); }, { rootMargin: '0px 0px -5% 0px' });
+      $$('.section-tag, [data-scramble]').forEach(function (el) { if (!el.closest('#media')) scram.observe(el); });
     }
-    // Genie: while the scroll moves, each card pinches toward its leading (top) edge like a window sucked into
-    // a funnel; when the scroll stops a spring releases it back to flat. One shared uniform drives every card.
-    var genieU = { value: 0 }, genieG = 0, genieV = 0, genieLastTarget = 0;
-    var GENIE_K = 2.5, GENIE_STIFF = 160, GENIE_DAMP = 18;
-    window.vrGenieState = function () { return genieG; };
-    function genieMaterial(mat) {
-      mat.onBeforeCompile = function (shader) {
-        shader.uniforms.uGenie = genieU;
-        shader.vertexShader = shader.vertexShader
-          .replace('#include <common>', '#include <common>\nuniform float uGenie;')
-          .replace('#include <begin_vertex>', '#include <begin_vertex>\n' +
-            'float gN = clamp(position.y + 0.5, 0.0, 1.0);\n' +
-            'transformed.x *= 1.0 - uGenie * 0.72 * pow(gN, 1.5);\n' +
-            'transformed.y += uGenie * 0.06 * pow(gN, 2.0);\n' +
-            'transformed.z += uGenie * 0.15 * pow(gN, 2.0);\n');
-      };
-      mat.customProgramCacheKey = function () { return 'genie'; };
-      return mat;
-    }
-    // the deck: the first card is on top, and each card in the deal is drawn from the top of the pile
-    function buildDeal(cards) {
-      deal = [];
-      var n = cards.length;
-      cards.forEach(function (card, k) {
-        // cards never hide behind one another by depth; the order is set with renderOrder
-        var mat = genieMaterial(new THREE.MeshBasicMaterial({ color: 0x1b222c, side: THREE.FrontSide, depthTest: false, depthWrite: false }));
-        var mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 12, 12), mat);
-        mesh.renderOrder = 200 + (n - k);
-        mesh.userData.card = card;
-        world.add(mesh);
-        deal.push({
-          k: k, mesh: mesh,
-          a: (k / n) * (1 - DEAL_LEN), L: DEAL_LEN,
-          spin: k % 2 ? 1 : -1
+    var floated = $$('[data-float], [data-focus]').map(function (el) { return { el: el, float: el.hasAttribute('data-float'), focus: el.hasAttribute('data-focus') }; });
+    if (floated.length && !reduce) {
+      var fr = 0;
+      var paintFloat = function () {
+        fr = 0; var vh = window.innerHeight;
+        var readings = floated.map(function (f) { return { f: f, r: f.el.getBoundingClientRect() }; });
+        readings.forEach(function (entry) {
+          var f = entry.f, r = entry.r; if (r.bottom < -200 || r.top > vh + 200) return;
+          var p = clamp((vh - r.top) / (vh + r.height), 0, 1);
+          if (f.float) f.el.style.setProperty('--float', ((0.5 - p) * 70).toFixed(1) + 'px');
+          if (f.focus) f.el.style.setProperty('--focus', (1 - clamp(p * 2.2, 0, 1)).toFixed(3));
         });
-        makeCardTexture(card, k, function (tex) { mat.map = tex; mat.color.set(0xffffff); mat.needsUpdate = true; });
-      });
-      applyDeal(sShown);
-      sizeTrack();
+      };
+      var reqFloat = function () { if (!fr) fr = requestAnimationFrame(paintFloat); };
+      window.addEventListener('scroll', reqFloat, { passive: true }); window.addEventListener('resize', reqFloat); paintFloat();
     }
-    // s = 0..1 over the scroll: the top card leaves the deck, dips into hyperspace and lands in its grid cell.
-    // Once the rows pass the frame, the grid scrolls up inside it.
-    function applyDeal(s) {
-      var n = deal.length;
-      var lay = dealLayout(n);
-      // the rows scroll up once the third row is being dealt, reaching the end with the last row
-      var s0 = Math.min(0.9, 2 / lay.rows);                 // the deal fraction at which the scroll starts
-      var prog = Math.min(1, Math.max(0, (s - s0) / (1 - s0)));
-      var pan = lay.panFinal * prog;
-      var left = 0;
-      deal.forEach(function (it) {
-        var d = band(it.a, it.a + it.L, s);
-        var arc = Math.sin(Math.PI * d);
-        if (d < 1) left++;
-        var sx = lay.deckX, sy = lay.deckY;
-        var c = it.k % DEAL_COLS, r = Math.floor(it.k / DEAL_COLS);
-        var gx = lay.gridX0 + (c + 0.5) * lay.cellW;
-        var gy = lay.gridTop - lay.ch / 2 - r * lay.pitch + pan;
-        var z0 = DEAL_Z + 0.5 - it.k * 0.01;
-        it.mesh.position.set(
-          sx + (gx - sx) * d,
-          sy + (gy - sy) * d,
-          z0 + (DEAL_Z - z0) * d - 8 * arc          // dips away into hyperspace, then returns
-        );
-        it.mesh.scale.set(lay.dw + (lay.cw - lay.dw) * d, lay.dh + (lay.ch - lay.dh) * d, 1);
-        it.mesh.rotation.z = arc * 0.25 * it.spin;
-        // in the air a card draws over everything; at rest the pile keeps its own order
-        it.mesh.renderOrder = d <= 0 ? 200 + (n - it.k) : (d >= 1 ? it.k + 1 : 300 + it.k);
+
+  })();
+  </script>
+
+  <script src="assets/library-factory.js"></script>
+
+  <script type="module">
+  // =========================================================================
+  // PINNED INTRO + SMOOTH SCROLL (the techniques behind the reference reel)
+  //
+  // 1. Smooth scrolling (Lenis feel, no library): wheel input eases the window's
+  //    scroll position. Touch and keyboard stay native, nested scroll areas
+  //    (cart, shop strip) are left alone, in-page links glide to their target.
+  //    The speed is capped (a flick cannot blast through the intro), and the target
+  //    never gets more than a screen ahead of the page.
+  //
+  // 2. Pinned intro. #introTrack is several screens tall and #hero sticks to the
+  //    viewport inside it, so the page does not move on until the intro has played.
+  //    The scroll position inside the track (0..1) is the timeline:
+  //      0.00 - 0.18  the card turns over: the name side -> the bio
+  //      0.18 - 0.32  hold on the bio so it can be read
+  //      0.32 - 0.44  the card dissolves; the 2D stars hand over to the 3D cloud
+  //      0.44 - 0.62  the points converge into the CoreStall sigil     + the first beat
+  //      0.62 - 0.80  shutter: blinds snap, white negative, fly-through + the second beat
+  //      0.80 - 1.00  back to the dark: orange horizon grid, CTA       + the library link
+
+  //    Nothing moves on its own: the visitor's scroll is the playhead.
+  // =========================================================================
+  (function () {
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var coarse = window.matchMedia('(pointer: coarse)');
+
+    // ---- 1. smooth scrolling ------------------------------------------------
+    (function smoothScroll() {
+      if (reduce.matches || coarse.matches) return;
+      var root = document.documentElement;
+      root.style.scrollBehavior = 'auto';           // CSS smooth-scroll would fight the lerp
+      // Weight: the page chases its target like a heavy object. The gap asks for a velocity (DAMPING) and the velocity
+      // eases toward it (RESPONSE = the mass). RESPONSE sits far above the critically damped ratio (4 x DAMPING), so
+      // the acceleration is effectively uncapped: the velocity reaches what the gap asks for within a few frames. The
+      // weight is the glide itself, the gap closing at the rate DAMPING sets; it settles without a bounce.
+      var DAMPING = 3.4, RESPONSE = 36, vel = 0;
+      var target = window.scrollY, current = window.scrollY;
+      // No cap on acceleration: a wheel event is taken in full and the velocity reaches what the gap asks within a few
+      // frames. Two bounds remain. The lead, everywhere: how far the target may run ahead of the page (0.9 to 1.6
+      // screens, wider when the input is intense), which keeps a flick a glide rather than a jump. The story's pace,
+      // inside the intro track only, and proportional to how hard the wheel is being spun: a gentle scroll is followed
+      // almost one to one, a harder one runs up to STORY_FAST screens a second and no further, so the story is never
+      // flashed past but never crawls either (the card turns at CARD_SCREENS; the pace eases from it over SLOW_LEN of
+      // the track, so there is no wall at the hand-off). The bound is soft, a tanh, so there is no kink where it bites.
+      // Input intensity is the wheel input of the last ~0.4 s, decaying every frame.
+      var CARD_SCREENS = 1.1, STORY_SLOW = 0.7, STORY_FAST = 1.2, SLOW_FROM = 0.12, SLOW_LEN = 0.13, storyTop = -1, storyEnd = 0;
+      function measureStory() {
+        var t = document.getElementById('introTrack'); if (!t || t.classList.contains('intro-static')) { storyTop = -1; return; }
+        storyTop = t.getBoundingClientRect().top + window.scrollY; storyEnd = storyTop + t.offsetHeight;
+      }
+      function inStory() { return storyTop >= 0 && current > storyTop - 1 && current < storyEnd; }
+      function storyCeiling() {                 // px/s the page may move at, at this point of the track, at this input
+        var f = (current - storyTop) / Math.max(1, storyEnd - storyTop), k = Math.min(1, Math.max(0, (f - SLOW_FROM) / SLOW_LEN));
+        var pace = STORY_SLOW + (STORY_FAST - STORY_SLOW) * Math.pow(intensity(), 0.7);   // proportional to the input
+        return window.innerHeight * (CARD_SCREENS + (pace - CARD_SCREENS) * k);
+      }
+      window.addEventListener('resize', measureStory); window.addEventListener('load', measureStory);
+      measureStory(); setTimeout(measureStory, 800); setTimeout(measureStory, 2500);   // late images / fonts shift the track
+      var rate = 0, rateAt = 0, RATE_LO = 220, RATE_HI = 1900, RATE_TAU = 0.4;
+      function intensity() { return Math.min(1, Math.max(0, (rate - RATE_LO) / (RATE_HI - RATE_LO))); }
+
+      var raf = 0, last = 0, gliding = false, off = false;
+
+      function maxScroll() { return Math.max(0, root.scrollHeight - window.innerHeight); }
+      function clamp(y) { return Math.max(0, Math.min(maxScroll(), y)); }
+      function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; gliding = false; vel = 0; }
+
+      // in-page links: glide to the target with an ease instead of a jump
+      function glideTo(y) {
+        stop(); gliding = true;
+        var from = window.scrollY, to = clamp(y), dist = Math.abs(to - from);
+        var dur = Math.min(1600, Math.max(500, dist * 0.45)), t0 = performance.now();
+        current = target = from; vel = 0;
+        function step(now) {
+          var t = Math.min(1, (now - t0) / dur);
+          var e = 1 - Math.pow(1 - t, 4);           // easeOutQuart
+          current = from + (to - from) * e; target = current;
+          window.scrollTo(0, current);
+          if (t < 1) raf = requestAnimationFrame(step); else { raf = 0; gliding = false; }
+        }
+        raf = requestAnimationFrame(step);
+      }
+      // wheel: chase the target like a heavy object (see DAMPING / RESPONSE). Uncapped, and the page never passes
+      // its target, so there is no bounce; frame-rate independent.
+      function tick(now) {
+        var dt = Math.min(0.05, Math.max(0, (now - last) / 1000)) || 1 / 60; last = now;
+        rate *= Math.exp(-dt / RATE_TAU);
+        var gap = target - current;
+        var inside = inStory();
+        var want = gap * (inside ? DAMPING : 7.2);                       // keep the story's weight; browse the finished library with a shorter, more responsive settle
+        if (inside) { var vMax = storyCeiling(); want = vMax * Math.tanh(want / vMax); }   // soft bound: near-proportional while gentle, easing onto the pace when hard
+        vel += (want - vel) * (1 - Math.exp(-RESPONSE * dt));          // mass: the velocity eases toward it, within a few frames
+        var step = vel * dt;
+        if (Math.abs(gap) < 0.5 || (Math.abs(step) >= Math.abs(gap) && (gap > 0) === (step > 0))) {   // arrived (or the step would pass the target): land softly
+          current = target; vel = 0; window.scrollTo(0, current); raf = 0; return;
+        }
+        current += step;
+        window.scrollTo(0, current);
+        raf = requestAnimationFrame(tick);
+      }
+      function follow() { if (gliding) stop(); if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+
+      // a scrollable element under the cursor (cart drawer, shop strip) keeps its native scroll
+      function inScrollableArea(el, dy, dx) {
+        for (var n = el; n && n.nodeType === 1 && n !== document.body; n = n.parentElement) {
+          var cs = getComputedStyle(n);
+          if ((cs.overflowY === 'auto' || cs.overflowY === 'scroll') && n.scrollHeight > n.clientHeight + 1) {
+            if (dy < 0 ? n.scrollTop > 0 : n.scrollTop + n.clientHeight < n.scrollHeight - 1) return true;
+          }
+          if ((cs.overflowX === 'auto' || cs.overflowX === 'scroll') && n.scrollWidth > n.clientWidth + 1 && Math.abs(dx) > Math.abs(dy)) return true;
+        }
+        return false;
+      }
+      window.addEventListener('wheel', function (e) {
+        if (off || e.ctrlKey || e.defaultPrevented) return;
+        var t = e.target;
+        if (!t || !t.closest || t.closest('[data-smooth-prevent]')) return;
+        var dy = e.deltaY, dx = e.deltaX;
+        if (e.deltaMode === 1) { dy *= 16; dx *= 16; } else if (e.deltaMode === 2) { dy *= window.innerHeight; dx *= window.innerWidth; }
+        if (inScrollableArea(t, dy, dx)) return;
+        e.preventDefault();
+        var now = performance.now(); rate *= Math.exp(-(now - rateAt) / 1000 / RATE_TAU); rateAt = now; rate += Math.abs(dy);
+        var lead = Math.round(window.innerHeight * (0.9 + 0.7 * intensity()));
+        target = clamp(Math.max(current - lead, Math.min(current + lead, target + dy)));   // the event counts in full; the target stays within the lead
+        follow();
+      }, { passive: false });
+
+      // keyboard, scrollbar, scrollIntoView, find-in-page: follow wherever the browser went
+      window.addEventListener('scroll', function () {
+        if (raf || gliding) { if (Math.abs(window.scrollY - current) > 2) { target = current = window.scrollY; vel = 0; } }
+        else { target = current = window.scrollY; vel = 0; }
+      }, { passive: true });
+
+      document.addEventListener('click', function (e) {
+        if (off || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        var a = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
+        if (!a) return;
+        var hash = a.getAttribute('href');
+        if (!hash || hash === '#') return;
+        var el = document.getElementById(hash.slice(1));
+        if (!el) return;
+        e.preventDefault();
+        var inset = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+        glideTo(el.getBoundingClientRect().top + window.scrollY - inset);
+        try { history.pushState(null, '', hash); } catch (err) { /* same-origin only */ }
       });
-      setDeckCount(left);
+
+      if (reduce.addEventListener) reduce.addEventListener('change', function (ev) {
+        off = ev.matches; if (off) { stop(); root.style.scrollBehavior = ''; }
+      });
+    })();
+
+    // ---- 2. pinned intro: the pass, the beats, the HUD ----------------------------
+    var track = document.getElementById('introTrack');
+    var hero = document.getElementById('hero');
+    if (!track || !hero) return;
+    var canvas = document.getElementById('introCanvas');
+    var cue = hero.querySelector('.hero-scroll-cue');
+    var beats = Array.prototype.slice.call(hero.querySelectorAll('.story-beat'));
+    var THRESH = [0.50, 0.68, 0.90];                 // where the cuts fire: the sigil, the shutter (white), the horizon. Only the sigil has a beat now
+    var FLIP_END = 0.18, HOLD_END = 0.25, DISSOLVE_LEN = 0.2;    // turn over, hold on the bio, then the longer break-up into particles (0.25 to 0.45)
+    var trackTop = 0, trackRange = 1, phase = -1, typeTimer = 0, cutTimer = 0;
+    var seen = { flip: -1, dis: -1, fade: -1, gl: -1, cue: '', light: null };
+
+    var smooth = function (x) { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+    var lerp = function (a, b, t) { return a + (b - a) * t; };
+
+    function measure() {
+      if (track.classList.contains('intro-static')) return;
+      trackTop = track.getBoundingClientRect().top + window.scrollY;
+      trackRange = Math.max(1, track.offsetHeight - hero.offsetHeight);
     }
-    function setRunning(on) {
-      if (on && !running) {
-        running = true;
-        last = performance.now();
-        requestAnimationFrame(frame);
-      } else if (!on) {
-        running = false;
+    // Scroll -> story time. 0 when the hero sticks, 1 when the track has been scrolled through and the page moves on.
+    // The track is longer than the timeline: SEG_P are the boundaries in story time, SEG_W the scroll (vh) spent in
+    // each span. The card keeps the distance it had (0..0.40 in 128vh); the sigil hold (0.52..0.62) and the white
+    // rush (0.68..0.80) get 160vh each, five and four times what they had. The sum is the track's range (670vh - 100vh).
+    var SEG_P = [0, 0.40, 0.52, 0.62, 0.68, 0.80, 0.90, 1];
+    var SEG_W = [128, 38, 160, 19, 160, 33, 33];
+    var SEG_U = [0]; (function () { var t = 0, tot = SEG_W.reduce(function (a, b) { return a + b; }, 0); for (var i = 0; i < SEG_W.length; i++) { t += SEG_W[i]; SEG_U.push(t / tot); } })();
+    function progress() {
+      var u = (window.scrollY - trackTop) / trackRange;
+      if (u <= 0) return 0; if (u >= 1) return 1;
+      var i = 1; while (u > SEG_U[i]) i++;                  // the span the scroll is in, then map it linearly onto its story-time span
+      return SEG_P[i - 1] + (SEG_P[i] - SEG_P[i - 1]) * (u - SEG_U[i - 1]) / (SEG_U[i] - SEG_U[i - 1]);
+    }
+    // Past the track the scene keeps running as the page's backdrop (the canvas moves to <body>, see setAfter).
+    // The first TAIL_SCREENS (1.2) screens are the dive into the gem: the camera approaches down the axis, passes
+    // through the front facet and settles inside, 1 -> 2.2 on the keyframe timeline; after that it holds.
+    var TAIL_SCREENS = 1.2;
+    function progressFull() {
+      var P = progress(); if (P < 1) return P;
+      return 1 + 1.2 * Math.min(1, Math.max(0, (window.scrollY - trackTop - trackRange) / Math.max(1, window.innerHeight * TAIL_SCREENS)));
+    }
+
+    function typeTag(el) {
+      var tag = el ? el.querySelector('.story-tag') : null;
+      if (!tag) return;
+      var txt = tag.getAttribute('data-text') || '';
+      clearInterval(typeTimer);
+      tag.textContent = ''; tag.classList.add('is-typing');
+      var i = 0;
+      typeTimer = setInterval(function () {
+        i++; tag.textContent = txt.slice(0, i);
+        if (i >= txt.length) { clearInterval(typeTimer); tag.classList.remove('is-typing'); }
+      }, 22);
+    }
+
+    // Everything that is not the point cloud, driven by P (0..1 through the track)
+    function paintUI(P) {
+      // the pass turns over, holds, then dissolves
+      var flip = 180 * smooth(P / FLIP_END);
+      if (Math.abs(flip - seen.flip) > 0.05 || (flip === 180) !== (seen.flip === 180)) { seen.flip = flip; if (window.heroSetFlip) window.heroSetFlip(flip); }
+      var dis = smooth((P - HOLD_END) / DISSOLVE_LEN);
+      // the epsilon guards also pass on an endpoint crossing, so a value that reaches 0 or 1 in a step smaller than
+      // the epsilon is still delivered: the terminal states (card gone, stars paused) depend on the exact ends
+      if (Math.abs(dis - seen.dis) > 0.002 || (dis === 1) !== (seen.dis === 1)) {
+        seen.dis = dis; if (window.heroSetDissolve) window.heroSetDissolve(dis);
+        hero.classList.toggle('is-card-gone', dis >= 0.999);
+      }
+      // the 2D stars and the sigil fade a beat before the card; the 3D cloud fades in with the dissolve
+      var fade = 1 - smooth((P - (HOLD_END - 0.02)) / 0.14);
+      if (Math.abs(fade - seen.fade) > 0.002 || (fade === 0) !== (seen.fade === 0)) {
+        seen.fade = fade;
+        hero.style.setProperty('--intro-fade', fade.toFixed(3));
+        hero.classList.toggle('is-story', fade < 0.5);
+        hero.classList.toggle('is-faded', fade <= 0.01);
+        var paused = fade <= 0.01;                   // the 2D star engine sleeps while it is invisible
+        if (paused !== window.__introSpacePaused) {
+          window.__introSpacePaused = paused;
+          if (!paused && window.__introSpaceResume) window.__introSpaceResume();
+        }
+      }
+      var gl = smooth((P - HOLD_END) / DISSOLVE_LEN);
+      if (Math.abs(gl - seen.gl) > 0.002 || (gl === 1) !== (seen.gl === 1)) { seen.gl = gl; hero.style.setProperty('--intro-gl', gl.toFixed(3)); }
+      var cueOn = P < 0.03 ? '1' : '0';
+      if (cueOn !== seen.cue) { seen.cue = cueOn; if (cue) cue.style.opacity = cueOn; }
+      for (var i = 0; i < beats.length; i++) {
+        var el = beats[i], out = parseFloat(el.getAttribute('data-out'));
+        var on = P >= parseFloat(el.getAttribute('data-in')) && P < out;
+        el.classList.toggle('is-active', on);
+        el.classList.toggle('is-past', !on && P >= out);
+      }
+      // which beat we are in: drives the cut effects
+      var ph = 0; while (ph < THRESH.length && P >= THRESH[ph]) ph++;
+      if (ph !== phase) {
+        phase = ph;
+        if (ph >= 1) {
+          if (beats[ph - 1]) typeTag(beats[ph - 1]);
+          var cls = ph === 2 ? 'is-shutter' : 'is-glitch';   // the shot gets the shutter, the other cuts the CRT glitch
+          hero.classList.remove(cls); void hero.offsetWidth; hero.classList.add(cls);
+          clearTimeout(cutTimer);
+          cutTimer = setTimeout(function () { hero.classList.remove(cls); }, 760);
+        }
       }
     }
+    // reduced motion / no WebGL / very short viewport: no pinning, the pass shows both sides, the beats list
+    function goStatic() {
+      track.classList.add('intro-static');
+      beats.forEach(function (el) { var t = el.querySelector('.story-tag'); if (t) t.textContent = t.getAttribute('data-text') || ''; });
+      if (window.heroSetFlip) window.heroSetFlip(0);
+      if (window.heroSetDissolve) window.heroSetDissolve(0);
+    }
+    if (reduce.matches || window.matchMedia('(max-height: 520px)').matches) { goStatic(); return; }
 
-    function applyMode() {
-      var on = desktop.matches;
-      stage.hidden = !on;
-      track.hidden = !on;
-      grid.classList.toggle('vr-on', on);
-      if (!on) deckCount.classList.remove('on');
-      if (on) { resize(); rebuild(); }
-    }
+    // ---- 3. the scene: a point cloud the scroll morphs through four formations ------
+    (async function initScene() {
+      var THREE = null;
+      try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js'); }
+      catch (err) { goStatic(); return; }
+      var renderer;
+      try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, alpha: false, powerPreference: 'high-performance' }); }   // point sprites carry their own soft alpha: MSAA would only cost fill rate
+      catch (err) { goStatic(); return; }
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 
-    applyMode();
-    if (desktop.matches) {
-      grid.classList.add('vr-on');
-      stage.hidden = false;
-      track.hidden = false;
-      resize();
-      rebuild();
-    }
-    desktop.addEventListener('change', applyMode);
-    if ('ResizeObserver' in window) new ResizeObserver(resize).observe(stage);
-    if (window.MutationObserver) {
-      new MutationObserver(function () { if (desktop.matches) rebuild(); })
-        .observe(grid, { childList: true, subtree: true });
-    }
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver(function (entries) {
-        entries.forEach(function (en) { setRunning(en.isIntersecting && desktop.matches); });
-      }, { threshold: 0.05 }).observe(stage);
-    } else {
-      setRunning(desktop.matches);
-    }
-    if (reduce.matches) { world.scale.setScalar(1); }
+      var scene = new THREE.Scene();
+      scene.fog = new THREE.Fog(0x0c0e12, 6, 34);
+      var camera = new THREE.PerspectiveCamera(55, 1, 0.1, 160);
+
+      // Timeline keyframes. p = place on the timeline (the track is 0..1, the page backdrop beyond). f = formation (0 noise, 1 sigil, 2 tunnel,
+      // 3 horizon). w = wobble. bg / pt / gc = background, point and grid colours. g = grid opacity.
+      // pos / look = camera. fn / ff = fog near / far. spin = tumble rates (rad/s).
+      function key(p, f, w, bg, pt, g, gc, pos, look, fn, ff, spin, ps) {
+        return { p: p, f: f, w: w, bg: new THREE.Color(bg), pt: new THREE.Color(pt), g: g, gc: new THREE.Color(gc),
+                 pos: pos, look: look, fn: fn, ff: ff, spin: spin, ps: ps || 0.16 };   // ps: the point size (smaller inside the gem, where they pass close)
+      }
+      var KEYS = [
+        key(0.00, 0, 0.42, '#0c0e12', '#9cc7ff', 0.30, '#27324a', [0, 1.6,  11.5], [0, 0,  0],    6, 34, [0.06, 0.10, 0.03]),  // behind the pass: static
+        key(0.40, 0, 0.30, '#0c0e12', '#9cc7ff', 0.40, '#2c3a55', [0, 1.2,  10.2], [0, 0,  0],    6, 34, [0.05, 0.14, 0.02]),
+        key(0.52, 1, 0.05, '#101827', '#a6f0c3', 0.55, '#35584a', [0, 0.7,   7.6], [0, 0,  0],    7, 30, [0.05, 0.40, 0.00]),  // the sigil
+        key(0.62, 1, 0.05, '#101827', '#a6f0c3', 0.55, '#35584a', [0, 0.5,   7.0], [0, 0, -2],   7, 30, [0.05, 0.52, 0.00]),
+        key(0.68, 2, 0.08, '#eef3f8', '#1d2733', 0.00, '#1d2733', [0, 0.0,   6.0], [0, 0, -24],   4, 70, [0.00, 0.00, 0.18]),  // the shutter: white
+        key(0.80, 2, 0.08, '#eef3f8', '#1d2733', 0.00, '#1d2733', [0, 0.0, -100.0], [0, 0, -126], 4, 70, [0.00, 0.00, 0.14]),  // the rush: 106 units down the tube
+        key(0.85, 2, 0.04, '#0e0b0c', '#ff9a4d', 0.75, '#8a3f12', [0, 0.0, -104.0], [0, 0, -130], 0.5, 3, [0.00, 0.00, 0.05]),  // the shutter closes: dark, the fog swallows the tube
+        key(0.90, 3, 0.03, '#0e0b0c', '#ff9a4d', 0.75, '#8a3f12', [0, 2.0,   7.5], [0, 0.2, -12], 8, 60, [0.00, 0.00, 0.00]),  // golden hour
+        key(1.00, 3, 0.03, '#0c0e12', '#ffb27a', 0.90, '#ff7a2a', [0, 1.8,   7.0], [0, 0.2, -12], 8, 60, [0.00, 0.00, 0.00]),
+        key(1.10, 3, 0.03, '#0c0e12', '#ffb27a', 0.90, '#ff7a2a', [0, 1.5,   2.0], [0, 0.9, -12], 5, 48, [0.00, 0.00, 0.00], 0.16),  // the dive, 1/5: the approach, the facets fill the view
+        key(1.22, 3, 0.03, '#0c0e12', '#ffb27a', 0.70, '#ff7a2a', [0, 1.1,  -7.5], [0, 0.9, -12], 5, 48, [0.00, 0.00, 0.00], 0.13),  // 2/5: near the front facet, the floor grid fades
+        key(1.34, 3, 0.03, '#0c0e12', '#ffb27a', 0.30, '#ff7a2a', [0, 0.95, -10.2], [0, 0.9, -13], 1, 40, [0.00, 0.00, 0.00], 0.09),  // 3/5: through the facet, the gem's points pass close
+        key(1.50, 3, 0.03, '#0c0e12', '#ffb27a', 0.05, '#ff7a2a', [0, 0.92, -12.2], [0, 0.8, -20], 1, 34, [0.00, 0.00, 0.00], 0.07),  // 4/5: inside, settling; the floor grid is gone, the gem's points surround the camera
+        key(2.20, 3, 0.02, '#0c0e12', '#ffb27a', 0.00, '#ff7a2a', [0.30, 0.95, -13.4], [0, 0.7, -40], 1, 34, [0.00, 0.00, 0.00], 0.07)   // 5/5: settled inside the gem: the page's backdrop
+      ];
+
+      // ---- formations: every point has a home in each of the four shapes ----
+      var N = 3000, GRID_Y = -2.2, STEP = 1.5, R = Math.random;
+      var V = [[0, 1, 0], [1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 0, -1], [0, -1, 0]];          // octahedron (the CoreStall gem)
+      var F = [[0, 2, 1], [0, 1, 4], [0, 4, 3], [0, 3, 2], [5, 1, 2], [5, 4, 1], [5, 3, 4], [5, 2, 3]];
+      var E = [[0, 1], [0, 2], [0, 3], [0, 4], [5, 1], [5, 2], [5, 3], [5, 4], [1, 2], [2, 3], [3, 4], [4, 1]];
+      function gemPoint(out, b, r, cx, cy, cz) {
+        var x, y, z;
+        if (R() < 0.8) {                                   // a point on a facet
+          var f = F[(R() * 8) | 0], u = R(), v = R();
+          if (u + v > 1) { u = 1 - u; v = 1 - v; }
+          var w = 1 - u - v, a = V[f[0]], c = V[f[1]], d = V[f[2]];
+          x = a[0] * w + c[0] * u + d[0] * v; y = a[1] * w + c[1] * u + d[1] * v; z = a[2] * w + c[2] * u + d[2] * v;
+        } else {                                           // a point on an edge (keeps the silhouette crisp)
+          var e = E[(R() * 12) | 0], t = R(), p0 = V[e[0]], p1 = V[e[1]];
+          x = p0[0] + (p1[0] - p0[0]) * t; y = p0[1] + (p1[1] - p0[1]) * t; z = p0[2] + (p1[2] - p0[2]) * t;
+        }
+        out[b] = cx + x * r; out[b + 1] = cy + y * r; out[b + 2] = cz + z * r;
+      }
+      var noise = new Float32Array(N * 3), sigil = new Float32Array(N * 3), tunnel = new Float32Array(N * 3), horizon = new Float32Array(N * 3);
+      var PH = new Float32Array(N), FR = new Float32Array(N), BR = new Float32Array(N), EM = new Float32Array(N);
+      for (var i = 0; i < N; i++) {
+        var b = i * 3;
+        // 0 noise: a loose sphere of static (doubles as the star field behind the pass)
+        var uz = R() * 2 - 1, th = R() * Math.PI * 2, rr = 10 * Math.cbrt(R()), k = Math.sqrt(1 - uz * uz);
+        noise[b] = k * Math.cos(th) * rr; noise[b + 1] = uz * rr * 0.8; noise[b + 2] = k * Math.sin(th) * rr;
+        // 1 sigil: the gem, its edges and a halo ring (the hero's sigil, in points)
+        if (R() < 0.84) gemPoint(sigil, b, 2.4, 0, 0, 0);
+        else { var ra = R() * Math.PI * 2, rad = 3.7 + (R() - 0.5) * 0.1; sigil[b] = Math.cos(ra) * rad; sigil[b + 1] = (R() - 0.5) * 0.08; sigil[b + 2] = Math.sin(ra) * rad; }
+        // 2 tunnel: a tube around the z axis the camera flies down
+        var ta = R() * Math.PI * 2, tr = 2.5 + Math.pow(R(), 0.8) * 3.3;
+        tunnel[b] = Math.cos(ta) * tr; tunnel[b + 1] = Math.sin(ta) * tr; tunnel[b + 2] = -125 + R() * 135;   // thin and long: the camera flies 106 units down it
+        // 3 horizon: dotted grid lines on the floor, plus the gem rising as a sun
+        if (R() < 0.7) {
+          var j = (R() - 0.5) * 0.06;
+          if (R() < 0.5) { horizon[b] = -27 + R() * 54; horizon[b + 2] = Math.round((-54 + R() * 63) / STEP) * STEP + j; }
+          else { horizon[b] = Math.round((-27 + R() * 54) / STEP) * STEP + j; horizon[b + 2] = -54 + R() * 63; }
+          horizon[b + 1] = GRID_Y;
+        } else gemPoint(horizon, b, 2.6, 0, 0.9, -12);
+        PH[i] = R() * Math.PI * 2; FR[i] = 0.6 + R() * 1.4; BR[i] = 0.55 + R() * 0.45; EM[i] = R() < 0.12 ? 1 : 0;
+      }
+      var FORMS = [noise, sigil, tunnel, horizon];
+
+      // ---- point cloud ----
+      var pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
+      var pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      pGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      var spriteCanvas = document.createElement('canvas'); spriteCanvas.width = spriteCanvas.height = 64;
+      var sg = spriteCanvas.getContext('2d'), grd = sg.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.35, 'rgba(255,255,255,0.55)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
+      sg.fillStyle = grd; sg.fillRect(0, 0, 64, 64);
+      var pMat = new THREE.PointsMaterial({
+        size: 0.16, map: new THREE.CanvasTexture(spriteCanvas), vertexColors: true, transparent: true,
+        depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true
+      });
+      var points = new THREE.Points(pGeo, pMat);
+      points.frustumCulled = false;                         // positions change every frame
+      scene.add(points);
+
+      // ---- motion trails: two ghosts of the cloud at the last two frames' positions ----------------------------
+      // A fast scroll moves every point a long way between two frames, which reads as a jump between stills. The ghosts
+      // are faded in with the story's speed, so a fast scroll leaves each point a short streak the eye can follow, and
+      // a slow one, where they sit under the points, looks exactly as it did.
+      var TRAIL_N = reduce.matches ? 0 : 2, ghosts = [], trailPos = [], trailLastP = 0;
+      for (var g = 0; g < TRAIL_N; g++) {
+        var tg = new THREE.BufferGeometry();
+        tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+        tg.setAttribute('color', pGeo.getAttribute('color'));                // one colour buffer shared by all three
+        var tm = pMat.clone(); tm.opacity = 0;
+        var tp = new THREE.Points(tg, tm); tp.frustumCulled = false; tp.visible = false;
+        scene.add(tp); ghosts.push(tp); trailPos.push(tg.attributes.position.array);
+      }
+
+      // ---- wireframe floor ----
+      var gp = [];
+      for (var ix = -18; ix <= 18; ix++) { var gx = ix * STEP; gp.push(gx, GRID_Y, -54, gx, GRID_Y, 9); }
+      for (var iz = -36; iz <= 6; iz++) { var gz = iz * STEP; gp.push(-27, GRID_Y, gz, 27, GRID_Y, gz); }
+      var gridGeo = new THREE.BufferGeometry();
+      gridGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(gp), 3));
+      var grid = new THREE.LineSegments(gridGeo, new THREE.LineBasicMaterial({
+        color: 0x27324a, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending
+      }));
+      grid.frustumCulled = false;
+      scene.add(grid);
+
+      // ---- interaction: the cursor is a small soft push (about the pointer's own size, stronger when it moves);
+      //      the points it displaces spring straight back, so nothing is captured and nothing follows the cursor.
+      //      A click or tap drops an anchor in place: a shockwave, then the points in range gather into orbit
+      //      rings around that spot for a few seconds and disperse. Every point springs back to its place in the
+      //      formation, so the diamond still comes up ----
+      var vel = new Float32Array(N * 3), dsp = new Float32Array(N * 3);         // excursion from the target, and its velocity
+      var K = 42, D = 7.5, KP = 10, KP_V = 0.25, DC = 4, KA = 90, DA = 7;      // return spring / cursor push (at rest, and per px/s of pointer speed) / anchor orbit
+      var W = 1, H = 1, RING_R = 1.5, MAX_ANCHORS = 6, ANCHOR_S = 5, SWAY_W = [0.5, 0.45, 0.4];   // sway frequencies (rad/s)
+      var cursor = { x: 0, y: 0, on: false, speed: 0 }, curPX = 0, curPY = 0;   // pointer speed (px/s) is smoothed per frame in sceneStep
+      var anchors = [], pulses = [], press = null;
+      var vp = new THREE.Matrix4(), v4 = new THREE.Vector4(), v3 = new THREE.Vector3();
+      var camRight = new THREE.Vector3(), camUp = new THREE.Vector3(), camFwd = new THREE.Vector3();
+      var rotM = new THREE.Matrix4(), eul = new THREE.Euler();
+      var ringGeo = new THREE.RingGeometry(0.96, 1, 64);
+      var ringColor = function () { return wasLight ? 0x1d2733 : 0x8fc9a3; };
+      function ringMesh(p, color, opacity) {
+        var mesh = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: opacity, side: THREE.DoubleSide, depthWrite: false }));
+        mesh.position.copy(p); mesh.quaternion.copy(camera.quaternion);
+        scene.add(mesh);
+        return mesh;
+      }
+      function sceneDepth() { return Math.max(2, camera.position.distanceTo(look)); }
+      function pointAt(px, py, depth) {                     // the world point under a pixel, at the scene's depth
+        v3.set((px / W) * 2 - 1, -(py / H) * 2 + 1, 0.5).unproject(camera).sub(camera.position).normalize();
+        return camera.position.clone().add(v3.clone().multiplyScalar(depth));
+      }
+      function addAnchor(px, py) {
+        var p = pointAt(px, py, sceneDepth());
+        var an = { p: p, t0: time, dur: ANCHOR_S, radius: 4.5, seed: Math.random() * 6.283, env: 0, ring: ringMesh(p, ringColor(), 0) };
+        anchors.push(an);
+        if (anchors.length > MAX_ANCHORS) { var old = anchors.shift(); scene.remove(old.ring); old.ring.material.dispose(); }
+        pulses.push({ mesh: ringMesh(p, wasLight ? 0x1d2733 : 0xa6f0c3, 0.85), t0: time });
+        for (var i = 0; i < N; i++) {                         // a short outward kick; the orbit takes over from there
+          var b = i * 3, dx = pos[b] - p.x, dy = pos[b + 1] - p.y, dz = pos[b + 2] - p.z;
+          var d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+          if (d < 4.5) { var f = (1 - d / 4.5) * 7 / d; vel[b] += dx * f; vel[b + 1] += dy * f; vel[b + 2] += dz * f; }
+        }
+        return an;
+      }
+      function inCanvas(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+      canvas.addEventListener('pointermove', function (e) {
+        var c = inCanvas(e); cursor.x = c.x; cursor.y = c.y; cursor.on = true;
+        if (press && Math.hypot(c.x - press.x, c.y - press.y) > 10) press.moved = true;   // a finger that moved is a scroll, not a tap
+      });
+      canvas.addEventListener('pointerdown', function (e) {
+        var c = inCanvas(e); cursor.x = c.x; cursor.y = c.y; cursor.on = true; curPX = c.x; curPY = c.y;
+        press = { x: c.x, y: c.y, moved: false, anchored: false };
+        if (e.pointerType === 'mouse') { addAnchor(c.x, c.y); press.anchored = true; }   // a mouse press is a click; a finger may be a scroll
+      });
+      canvas.addEventListener('pointerup', function () {
+        if (press && !press.moved && !press.anchored) addAnchor(press.x, press.y);      // a tap
+        press = null;
+      });
+      function releasePress() { press = null; cursor.on = false; }
+      canvas.addEventListener('pointerleave', releasePress);
+      canvas.addEventListener('pointercancel', releasePress);
+      window.__introAnchors = function () { return anchors.length; };                 // handy in the console
+      window.__introExcursion = function () { var m = 0; for (var i = 0; i < dsp.length; i += 3) { var e = Math.sqrt(dsp[i] * dsp[i] + dsp[i + 1] * dsp[i + 1] + dsp[i + 2] * dsp[i + 2]); if (e > m) m = e; } return m; };
+
+      // ---- the loop ----
+      var bg = new THREE.Color(), pt = new THREE.Color(), look = new THREE.Vector3(), EMB = new THREE.Color('#ff7a2a');
+      var running = false, inView = false, raf = 0, last = 0, time = 0, pS = 0, wasLight = false;
+      var awakeUntil = 0, trailsWereVisible = false;
+      function wakeScene(interaction) {
+        if (interaction) awakeUntil = performance.now() + 1400;
+        if (running && !raf && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }
+      }
+
+      function resize() {
+        var w = (after ? window.innerWidth : hero.clientWidth) || 1, h = (after ? window.innerHeight : hero.clientHeight) || 1;
+        W = w; H = h;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
+      // the pass breaks into particles that land on the cloud: the card script asks where given points of the cloud are
+      // right now (css px inside the hero), how large they are drawn and in what colour
+      var pv = new THREE.Vector3(), pd = new THREE.Vector3();
+      window.__introCount = function () { return N; };
+      window.__introProject = function (idx, out) {
+        if (!running || !out || !idx) return false;
+        var base = pMat.size * H * 0.5;                              // three draws a point at size * (H / 2) / depth px
+        for (var k = 0; k < idx.length; k++) {
+          var b = idx[k] * 3, o = k * 6;
+          pd.set(pos[b], pos[b + 1], pos[b + 2]); var depth = -pd.applyMatrix4(camera.matrixWorldInverse).z;
+          pv.set(pos[b], pos[b + 1], pos[b + 2]).project(camera);
+          out[o] = (pv.x + 1) * 0.5 * W; out[o + 1] = (1 - pv.y) * 0.5 * H;
+          out[o + 2] = depth > 0.1 ? Math.min(90, Math.max(1, base / depth)) : 0;   // 0: behind the camera, no target
+          out[o + 3] = col[b]; out[o + 4] = col[b + 1]; out[o + 5] = col[b + 2];
+        }
+        return true;
+      };
+      function frame(now) {
+        raf = 0;
+        if (!running) return;
+        var dt = Math.min(0.05, (now - last) / 1000) || 1 / 60; last = now; time += dt;
+        var P = progressFull();
+        setAfter(P >= 1);
+        pS += (P - pS) * (1 - Math.exp(-dt * 16));
+        if (Math.abs(P - pS) < 0.0005) pS = P;
+        paintUI(Math.min(1, pS));
+        if (after && now > awakeUntil - 700) cursor.on = false; // a resting pointer releases the points before the backdrop sleeps
+        // Once inside the gem, keep the last rendered frame instead of redrawing 3,000 points under the library.
+        // Scrolling back into the story or interacting with exposed background wakes the same scene immediately.
+        var settled = after && Math.abs(P - pS) < 0.0005 && now > awakeUntil && !anchors.length && !pulses.length;
+        if (settled) trailLastP = pS;                       // the held frame must not retain the last movement's ghost trails
+        if (seen.gl > 0.002) sceneStep(pS, dt);             // the cloud is invisible behind the pass: skip the work
+        if (running && !settled) raf = requestAnimationFrame(frame);
+      }
+      function sceneStep(pS, dt) {
+        // which two keyframes are we between, and how far
+        var i = 0; while (i < KEYS.length - 2 && pS >= KEYS[i + 1].p) i++;
+        var A = KEYS[i], B = KEYS[i + 1];
+        var t = Math.min(1, Math.max(0, (pS - A.p) / (B.p - A.p)));
+        var ts = smooth(t);                                  // eased: camera, fog, wobble
+        var tc = Math.pow(t, 1.7);                           // colours hold a little, then ease across (softer mood swings)
+        var m = A.f === B.f ? 0 : smooth((t - 0.4) / 0.6);  // formations morph in the last 60% of a segment
+
+        // mood
+        bg.copy(A.bg).lerp(B.bg, tc);
+        renderer.setClearColor(bg, 1);
+        scene.fog.color.copy(bg);
+        scene.fog.near = lerp(A.fn, B.fn, ts); scene.fog.far = lerp(A.ff, B.ff, ts);
+        var light = (bg.r * 0.299 + bg.g * 0.587 + bg.b * 0.114) > 0.5;
+        if (light !== seen.light) { seen.light = light; hero.classList.toggle('is-light', light); }
+        if (light !== wasLight) {                            // additive glows on dark, solid dots on white
+          pMat.blending = light ? THREE.NormalBlending : THREE.AdditiveBlending; pMat.needsUpdate = true; wasLight = light;
+          for (var g = 0; g < ghosts.length; g++) { ghosts[g].material.blending = pMat.blending; ghosts[g].material.needsUpdate = true; }   // the trails keep in step
+        }
+
+        // camera first: the interaction projects points through it
+        camera.position.set(
+          lerp(A.pos[0], B.pos[0], ts) + Math.sin(time * 0.4) * 0.12,
+          lerp(A.pos[1], B.pos[1], ts) + Math.cos(time * 0.31) * 0.08,
+          lerp(A.pos[2], B.pos[2], ts)
+        );
+        look.set(lerp(A.look[0], B.look[0], ts), lerp(A.look[1], B.look[1], ts), lerp(A.look[2], B.look[2], ts));
+        camera.lookAt(look);
+        var psz = lerp(A.ps, B.ps, ts);                        // the points shrink as the camera goes inside the gem
+        if (psz !== pMat.size) { pMat.size = psz; for (var gz = 0; gz < ghosts.length; gz++) ghosts[gz].material.size = psz; }
+        camera.updateMatrixWorld();
+        vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+        camRight.setFromMatrixColumn(camera.matrixWorld, 0);
+        camUp.setFromMatrixColumn(camera.matrixWorld, 1);
+        camFwd.setFromMatrixColumn(camera.matrixWorld, 2).negate();
+        var tanHalf = Math.tan(camera.fov * Math.PI / 360);
+
+        // the slow sway, baked into the targets so every position stays in world space. Each key's spin is the peak
+        // speed of a bounded swing (amplitude = spin / frequency), so the tunnel stays on the camera axis and the floor stays level
+        eul.set(lerp(A.spin[0], B.spin[0], ts) / SWAY_W[0] * Math.sin(time * SWAY_W[0]),
+                lerp(A.spin[1], B.spin[1], ts) / SWAY_W[1] * Math.sin(time * SWAY_W[1] + 1.7),
+                lerp(A.spin[2], B.spin[2], ts) / SWAY_W[2] * Math.sin(time * SWAY_W[2] + 3.1));
+        rotM.makeRotationFromEuler(eul);
+        var E0 = rotM.elements, e0 = E0[0], e1 = E0[1], e2 = E0[2], e4 = E0[4], e5 = E0[5], e6 = E0[6], e8 = E0[8], e9 = E0[9], e10 = E0[10];
+
+        // anchors and pulses: life, envelope, rings that face the camera
+        var q, an, life;
+        for (q = anchors.length - 1; q >= 0; q--) {
+          an = anchors[q]; life = (time - an.t0) / an.dur;
+          if (life >= 1) { scene.remove(an.ring); an.ring.material.dispose(); anchors.splice(q, 1); continue; }
+          an.env = Math.sin(Math.pow(Math.min(1, life), 0.45) * Math.PI);   // quick attack, long release
+          an.ring.material.opacity = 0.08 + 0.32 * an.env;
+          an.ring.quaternion.copy(camera.quaternion);
+          an.ring.scale.setScalar(RING_R * (1 + 0.05 * Math.sin(time * 3 + an.seed)));
+        }
+        for (q = pulses.length - 1; q >= 0; q--) {
+          var pu = pulses[q], lp = (time - pu.t0) / 0.7;
+          if (lp >= 1) { scene.remove(pu.mesh); pu.mesh.material.dispose(); pulses.splice(q, 1); continue; }
+          pu.mesh.scale.setScalar(0.4 + lp * 3.2);
+          pu.mesh.material.opacity = Math.pow(1 - lp, 1.5) * 0.85;
+          pu.mesh.quaternion.copy(camera.quaternion);
+        }
+
+        // points
+        var FA = FORMS[A.f], FB = FORMS[B.f], w = lerp(A.w, B.w, ts);
+        pt.copy(A.pt).lerp(B.pt, tc);
+        var hasCursor = cursor.on, RC = Math.max(28, Math.min(W, H) * 0.055), nA = anchors.length;   // the push reaches about the pointer's own size
+        var mdx = cursor.x - curPX, mdy = cursor.y - curPY; curPX = cursor.x; curPY = cursor.y;
+        var cs = hasCursor ? Math.min(1500, Math.sqrt(mdx * mdx + mdy * mdy) / dt) : 0;
+        cursor.speed += (cs - cursor.speed) * (1 - Math.exp(-dt * 10));          // smoothed pointer speed, px/s
+        var push = KP + KP_V * cursor.speed;                                       // a moving pointer shoves harder than a resting one
+        var cpx = camera.position.x, cpy = camera.position.y, cpz = camera.position.z;
+        var trailA = Math.min(0.6, Math.abs(pS - trailLastP) * 150), trailsVisible = trailA > 0.004;
+        trailLastP = pS;
+        if (TRAIL_N && trailsVisible) {
+          if (TRAIL_N > 1) trailPos[1].set(trailsWereVisible ? trailPos[0] : pos);
+          trailPos[0].set(pos);
+        }
+        trailsWereVisible = trailsVisible;
+        for (var k = 0; k < N; k++) {
+          var b = k * 3, ph = PH[k], fr = FR[k], br = BR[k], em = EM[k];
+          var ax = FA[b], ay = FA[b + 1], az = FA[b + 2];
+          // formation target (morph + wobble), then the tumble
+          var x0 = ax + (FB[b] - ax) * m       + Math.sin(time * fr + ph) * w;
+          var y0 = ay + (FB[b + 1] - ay) * m   + Math.sin(time * fr * 0.83 + ph * 2.1) * w;
+          var z0 = az + (FB[b + 2] - az) * m   + Math.cos(time * fr * 0.71 + ph * 0.7) * w;
+          var tx = e0 * x0 + e4 * y0 + e8 * z0, ty = e1 * x0 + e5 * y0 + e9 * z0, tz = e2 * x0 + e6 * y0 + e10 * z0;
+          // the point's excursion from its target, and its velocity
+          var ox = dsp[b], oy = dsp[b + 1], oz = dsp[b + 2], vx = vel[b], vy = vel[b + 1], vz = vel[b + 2];
+          var accx = -ox * K - vx * D, accy = -oy * K - vy * D, accz = -oz * K - vz * D;
+          var px = tx + ox, py = ty + oy, pz = tz + oz;
+          // the cursor: a soft push right around the pointer, in the camera plane; the displaced points spring
+          // straight back, so nothing is captured and nothing follows the cursor
+          if (hasCursor) {
+            v4.set(px, py, pz, 1).applyMatrix4(vp);
+            if (v4.w > 0.1) {
+              var sx = (v4.x / v4.w * 0.5 + 0.5) * W, sy = (-v4.y / v4.w * 0.5 + 0.5) * H;
+              var dx = sx - cursor.x, dy = sy - cursor.y, d = Math.sqrt(dx * dx + dy * dy);
+              if (d < RC && d > 0.5) {
+                var inf = 1 - d / RC; inf = inf * inf * (3 - 2 * inf);   // nothing at the edge, full under the pointer
+                var f = push * inf / d;
+                accx += (camRight.x * dx + camUp.x * dy) * f - vx * DC * inf;
+                accy += (camRight.y * dx + camUp.y * dy) * f - vy * DC * inf;
+                accz += (camRight.z * dx + camUp.z * dy) * f - vz * DC * inf;
+              }
+            }
+          }
+          // anchors: points in range are arranged into rings around the click point
+          for (var r = 0; r < nA; r++) {
+            var an2 = anchors[r];
+            var rx = px - an2.p.x, ry = py - an2.p.y, rz = pz - an2.p.z;
+            var dd = Math.sqrt(rx * rx + ry * ry + rz * rz);
+            if (dd > an2.radius) continue;
+            var infl = an2.env * (1 - dd / an2.radius);
+            var rOrb = 0.8 + (k % 5) * 0.35;
+            var ang2 = an2.seed + k * 0.37 + time * (1.1 + (k % 3) * 0.35) * (k % 2 ? 1 : -1);
+            var cx = Math.cos(ang2) * rOrb, cy = Math.sin(ang2) * rOrb, cz = Math.sin(ang2 * 0.6 + k) * 0.35;
+            accx += ((an2.p.x + camRight.x * cx + camUp.x * cy + camFwd.x * cz) - px) * KA * infl - vx * DA * infl;
+            accy += ((an2.p.y + camRight.y * cx + camUp.y * cy + camFwd.y * cz) - py) * KA * infl - vy * DA * infl;
+            accz += ((an2.p.z + camRight.z * cx + camUp.z * cy + camFwd.z * cz) - pz) * KA * infl - vz * DA * infl;
+          }
+          vx += accx * dt; vy += accy * dt; vz += accz * dt;
+          ox += vx * dt; oy += vy * dt; oz += vz * dt;
+          var om = Math.sqrt(ox * ox + oy * oy + oz * oz);
+          if (om > 9) { var f = 9 / om; ox *= f; oy *= f; oz *= f; vx *= 0.5; vy *= 0.5; vz *= 0.5; }
+          dsp[b] = ox; dsp[b + 1] = oy; dsp[b + 2] = oz; vel[b] = vx; vel[b + 1] = vy; vel[b + 2] = vz;
+          pos[b] = tx + ox; pos[b + 1] = ty + oy; pos[b + 2] = tz + oz;
+          col[b]     = (pt.r + (EMB.r - pt.r) * em) * br;
+          col[b + 1] = (pt.g + (EMB.g - pt.g) * em) * br;
+          col[b + 2] = (pt.b + (EMB.b - pt.b) * em) * br;
+        }
+        pGeo.attributes.position.needsUpdate = true;
+        pGeo.attributes.color.needsUpdate = true;
+        if (TRAIL_N) {
+          for (var g = 0; g < TRAIL_N; g++) {
+            ghosts[g].visible = trailsVisible;             // opacity zero still issues a draw call; invisible does not
+            if (trailsVisible) ghosts[g].geometry.attributes.position.needsUpdate = true;
+            ghosts[g].material.opacity = trailsVisible ? trailA * (g === 0 ? 1 : 0.45) : 0;
+          }
+        }
+
+        // floor
+        grid.material.opacity = lerp(A.g, B.g, ts) * 0.9;
+        grid.material.color.copy(A.gc).lerp(B.gc, tc);
+        grid.visible = grid.material.opacity > 0.002;
+
+        renderer.render(scene, camera);
+      }
+      // The hand-over: once the track is through (P = 1) the hero un-sticks and scrolls away, and the same canvas
+      // becomes a fixed backdrop under the whole page. Same element, same frame, same size: nothing jumps.
+      var after = false, heroBg = hero.querySelector('.hero-bg');
+      function setAfter(on) {
+        if (on === after) return;
+        after = on;
+        if (on) { document.body.appendChild(canvas); canvas.classList.add('is-backdrop'); press = null; cursor.on = false; }
+        else { heroBg.insertBefore(canvas, heroBg.querySelector('#spaceCanvas')); canvas.classList.remove('is-backdrop'); }
+        resize();
+        setRunning(!document.hidden && (on || inView));
+      }
+      // as a backdrop the canvas has pointer-events: none, so it feels the pointer through the window instead
+      window.addEventListener('pointermove', function (e) {
+        if (!after) return;
+        if (e.target && e.target.closest && e.target.closest('#media, header, button, a, .cart-drawer')) {
+          if (cursor.on) { cursor.on = false; wakeScene(true); }
+          return; // no invisible pointer simulation beneath opaque UI
+        }
+        cursor.x = e.clientX; cursor.y = e.clientY; cursor.on = true; wakeScene(true);
+      }, { passive: true });
+      document.documentElement.addEventListener('mouseleave', function () { if (after) { cursor.on = false; wakeScene(true); } });
+      window.addEventListener('scroll', function () {
+        if (!after || progressFull() < 2.2 || pS < 2.1995) wakeScene(false);
+      }, { passive: true });
+      function setRunning(on) {
+        if (on && !running) { running = true; last = performance.now(); raf = requestAnimationFrame(frame); }
+        else if (!on) { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
+      }
+
+      resize(); measure(); pS = progress();
+      window.addEventListener('resize', function () { resize(); measure(); wakeScene(true); });
+      window.addEventListener('load', measure);
+      if ('ResizeObserver' in window) {
+        var mq = 0;
+        new ResizeObserver(function () { cancelAnimationFrame(mq); mq = requestAnimationFrame(measure); }).observe(document.body);
+        new ResizeObserver(resize).observe(hero);
+      }
+      setTimeout(measure, 600); setTimeout(measure, 2000);  // late images / fonts shift the track
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) { inView = en.isIntersecting; setRunning((inView || after) && !document.hidden); });
+        }, { rootMargin: '120px 0px' }).observe(track);
+      } else { inView = true; setRunning(true); }               // no observer: assume the track is in view
+      document.addEventListener('visibilitychange', function () { setRunning((inView || after) && !document.hidden); });
+      paintUI(progress());
+    })();
   })();
   </script>
 </body>
