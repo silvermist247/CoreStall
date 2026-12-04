@@ -513,13 +513,30 @@
         }
       }
 
-      for (var fi = 0; fi < 32000; fi++) {
+      // Dense sculpted forest floor: 36,000 rich near-trail & lakeside earth/moss points + 22,000 outer valley hillsides
+      for (var fi = 0; fi < 58000; fi++) {
+        var nearBand = fi < 36000;
         var jz = -60 + hash(1, fi, 1) * 2140, sideF = fi % 2 === 0 ? -1 : 1;
-        var distF = Math.pow(hash(1, fi, 2), 1.45) * 900;
-        var jx = pathX(jz) + sideF * distF + (hash(1, fi, 3) - 0.5) * 14, jy = terrainHeight(jx, jz);
-        if (jy < TARN_Y - 0.6 && Math.hypot(jx - TARN_X, jz - TARN_Z) < TARN_R + 4) continue;
-        var tone = 0.78 + hash(1, fi, 4) * 0.44, tSlope = clamp(jy / 65, 0, 1);
-        addP(jx, jy, jz, (0.09 + 0.08 * tSlope) * tone, (0.24 + 0.12 * tSlope) * tone, (0.19 + 0.12 * tSlope) * tone, 1.4);
+        var distF = nearBand ? Math.pow(hash(1, fi, 2), 1.35) * 260 : (180 + hash(1, fi, 2) * 720);
+        var jx = pathX(jz) + sideF * distF + (hash(1, fi, 3) - 0.5) * 10, jy = terrainHeight(jx, jz);
+        if (jy < TARN_Y - 0.4 && Math.hypot(jx - TARN_X, jz - TARN_Z) < TARN_R + 4) continue;
+        var tone = 0.78 + hash(1, fi, 4) * 0.48, tSlope = clamp(jy / 65, 0, 1);
+        var onTrail = nearBand && distF < 11.5;
+        if (onTrail) {
+          addP(jx, jy + 0.15, jz, 0.24 * tone, 0.21 * tone, 0.17 * tone, 1.45);
+        } else {
+          addP(jx, jy, jz, (0.10 + 0.10 * tSlope) * tone, (0.27 + 0.13 * tSlope) * tone, (0.20 + 0.12 * tSlope) * tone, 1.48);
+        }
+      }
+      // Extra dense sculpted mossy bank & granite rim ring around The Black Tarn (so the pond rim never looks bare)
+      for (var tb = 0; tb < 6500; tb++) {
+        var bAng = hash(17, tb, 1) * Math.PI * 2;
+        var bDist = TARN_R - 2 + Math.pow(hash(17, tb, 2), 0.72) * 95;
+        var bxT = TARN_X + Math.cos(bAng) * bDist, bzT = TARN_Z + Math.sin(bAng) * bDist;
+        var byT = terrainHeight(bxT, bzT);
+        var bShade = 0.75 + hash(17, tb, 3) * 0.45;
+        var rocky = bDist < TARN_R + 18 && hash(17, tb, 4) < 0.55;
+        addP(bxT, byT, bzT, (rocky ? 0.22 : 0.11) * bShade, (rocky ? 0.24 : 0.30) * bShade, (rocky ? 0.27 : 0.21) * bShade, 1.5);
       }
 
       for (var ti = 0; ti < worldData.trees.length; ti++) {
@@ -587,20 +604,20 @@
         addP(ux, uy, uz, 0.05 + 0.14 * shallow, 0.09 + 0.16 * shallow, 0.13 + 0.12 * shallow, 1.45);
       }
       // Sculpted rocky shoreline boulders, mossy bank stones & lakeside cattail reeds around the rim
-      for (var rk = 0; rk < 26; rk++) {
-        var ra = (rk / 26) * Math.PI * 2 + hash(23, rk, 1) * 0.18;
-        var rrB = TARN_R - 4 + hash(23, rk, 2) * 22;
+      for (var rk = 0; rk < 34; rk++) {
+        var ra = (rk / 34) * Math.PI * 2 + hash(23, rk, 1) * 0.18;
+        var rrB = TARN_R - 6 + hash(23, rk, 2) * 26;
         var rxB = TARN_X + Math.cos(ra) * rrB, rzB = TARN_Z + Math.sin(ra) * rrB;
         if (Math.abs(rxB - pathX(rzB)) < 16) continue;
         var ryB = Math.max(TARN_Y - 1.2, terrainHeight(rxB, rzB));
-        var bRad = 6 + hash(23, rk, 3) * 10, bH = 3.5 + hash(23, rk, 4) * 6.5;
-        for (var bp2 = 0; bp2 < 85; bp2++) {
-          var ba2 = hash(23, rk * 100 + bp2, 1) * Math.PI * 2;
-          var br2 = Math.pow(hash(23, rk * 100 + bp2, 2), 0.55) * bRad;
+        var bRad = 7 + hash(23, rk, 3) * 12, bH = 4.0 + hash(23, rk, 4) * 7.5;
+        for (var bp2 = 0; bp2 < 120; bp2++) {
+          var ba2 = hash(23, rk * 120 + bp2, 1) * Math.PI * 2;
+          var br2 = Math.pow(hash(23, rk * 120 + bp2, 2), 0.55) * bRad;
           var by2 = ryB - 2.0 + (1 - Math.pow(br2 / bRad, 1.6)) * bH;
-          var shB = 0.72 + hash(23, rk * 100 + bp2, 3) * 0.45;
+          var shB = 0.72 + hash(23, rk * 120 + bp2, 3) * 0.45;
           var isMoss = by2 > ryB + bH * 0.38;
-          addP(rxB + Math.cos(ba2) * br2, by2, rzB + Math.sin(ba2) * br2 * 0.85, (isMoss ? 0.12 : 0.24) * shB, (isMoss ? 0.32 : 0.27) * shB, (isMoss ? 0.20 : 0.30) * shB, 1.5);
+          addP(rxB + Math.cos(ba2) * br2, by2, rzB + Math.sin(ba2) * br2 * 0.85, (isMoss ? 0.12 : 0.25) * shB, (isMoss ? 0.33 : 0.28) * shB, (isMoss ? 0.21 : 0.31) * shB, 1.52);
         }
         // Lakeside reeds & cattails growing from the wet rim bank
         if (rk % 2 === 0) {
@@ -639,29 +656,31 @@
         if (pd % 4 === 0) addP(pxP + 1.2, TARN_Y + 0.55, pzP - 0.8, 0.88, 0.58, 0.72, 1.7);
       }
 
-      // Submerged Pond Fish (16 fish, 7 points per body, using crisp staticMat IN the water at calm slow speed!)
+      // Submerged 3D Diving Pond Fish (14 fish, 10 volumetric body points each — diving & surfacing in 3D!)
       var fishData = [];
-      for (var fsh = 0; fsh < 16; fsh++) {
+      for (var fsh = 0; fsh < 14; fsh++) {
         fishData.push({
-          cx: TARN_X + (hash(26, fsh, 1) - 0.5) * 76,
-          cz: TARN_Z + (hash(26, fsh, 2) - 0.5) * 76,
+          cx: TARN_X + (hash(26, fsh, 1) - 0.5) * 72,
+          cz: TARN_Z + (hash(26, fsh, 2) - 0.5) * 72,
           rx: 18 + hash(26, fsh, 3) * 28,
           rz: 16 + hash(26, fsh, 4) * 26,
-          depth: 0.9 + hash(26, fsh, 5) * 1.4,
-          speed: 0.08 + hash(26, fsh, 6) * 0.07,
-          phase: hash(26, fsh, 7) * Math.PI * 2,
+          baseDepth: 3.4 + hash(26, fsh, 5) * 3.0,
+          diveAmp: 2.2 + hash(26, fsh, 6) * 2.0,
+          diveFreq: 0.45 + hash(26, fsh, 7) * 0.35,
+          speed: 0.08 + hash(26, fsh, 8) * 0.06,
+          phase: hash(26, fsh, 9) * Math.PI * 2,
           isGold: fsh % 2 === 0
         });
       }
-      var fishPos = new Float32Array(16 * 7 * 3), fishCol = new Float32Array(16 * 7 * 3), fishSz = new Float32Array(16 * 7);
-      for (var fsh2 = 0; fsh2 < 16; fsh2++) {
+      var fishPos = new Float32Array(14 * 10 * 3), fishCol = new Float32Array(14 * 10 * 3), fishSz = new Float32Array(14 * 10);
+      for (var fsh2 = 0; fsh2 < 14; fsh2++) {
         var isG = fishData[fsh2].isGold;
-        for (var seg = 0; seg < 7; seg++) {
-          var idx = (fsh2 * 7 + seg) * 3;
+        for (var seg = 0; seg < 10; seg++) {
+          var idx = (fsh2 * 10 + seg) * 3;
           fishCol[idx] = isG ? 0.86 : 0.58;
           fishCol[idx + 1] = isG ? 0.44 : 0.74;
           fishCol[idx + 2] = isG ? 0.16 : 0.84;
-          fishSz[fsh2 * 7 + seg] = seg < 3 ? 1.85 : (1.7 - (seg - 2) * 0.18);
+          fishSz[fsh2 * 10 + seg] = seg < 5 ? 1.8 : 1.35;
         }
       }
       var fishGeo = new THREE.BufferGeometry();
@@ -672,14 +691,14 @@
       fishPts.renderOrder = 2;
       forestGroup.add(fishPts);
 
-      // Grounded Pond Frogs (10 frogs resting calmly on lily pads, 5 points each using staticMat — NOT glowing fireflies!)
+      // Grounded Pond Frogs (just 3 calm frogs resting quietly on select lily pads!)
       var frogData = [];
-      for (var frg = 0; frg < 10; frg++) {
-        var pA = pads[frg % pads.length], pB = pads[(frg + 1) % pads.length];
-        frogData.push({ ax: pA.x, az: pA.z, bx: pB.x, bz: pB.z, phase: frg * 1.45, rate: 0.11 + (frg % 3) * 0.025 });
+      for (var frg = 0; frg < 3; frg++) {
+        var pA = pads[(frg * 5) % pads.length], pB = pads[(frg * 5 + 1) % pads.length];
+        frogData.push({ ax: pA.x, az: pA.z, bx: pB.x, bz: pB.z, phase: frg * 2.1, rate: 0.08 + frg * 0.015 });
       }
-      var frogPos = new Float32Array(10 * 5 * 3), frogCol = new Float32Array(10 * 5 * 3), frogSz = new Float32Array(10 * 5);
-      for (var frg2 = 0; frg2 < 10; frg2++) {
+      var frogPos = new Float32Array(3 * 5 * 3), frogCol = new Float32Array(3 * 5 * 3), frogSz = new Float32Array(3 * 5);
+      for (var frg2 = 0; frg2 < 3; frg2++) {
         for (var fp2 = 0; fp2 < 5; fp2++) {
           var fIdx = (frg2 * 5 + fp2) * 3;
           frogCol[fIdx] = fp2 === 0 ? 0.34 : 0.24;
@@ -961,17 +980,32 @@
           }
           engine.ffGeo.attributes.position.needsUpdate = true;
 
-          // Update submerged pond fish gliding gently IN the water below TARN_Y
+          // Update 3D diving & surfacing pond fish inside The Black Tarn
           var fArr = engine.fishGeo.attributes.position.array;
           for (var fsh = 0; fsh < engine.fishData.length; fsh++) {
             var fd = engine.fishData[fsh];
-            for (var seg = 0; seg < 7; seg++) {
-              var th = t * fd.speed + fd.phase - seg * 0.045;
-              var idx = (fsh * 7 + seg) * 3;
-              var sway = Math.sin(t * 2.4 + fd.phase - seg * 0.7) * (seg * 0.18);
-              fArr[idx] = fd.cx + Math.cos(th) * fd.rx + sway;
-              fArr[idx + 1] = TARN_Y - fd.depth;
-              fArr[idx + 2] = fd.cz + Math.sin(th) * fd.rz;
+            var th = t * fd.speed + fd.phase;
+            var fxC = fd.cx + Math.cos(th) * fd.rx;
+            var fzC = fd.cz + Math.sin(th) * fd.rz;
+            var fyC = TARN_Y - fd.baseDepth + Math.sin(t * fd.diveFreq + fd.phase) * fd.diveAmp;
+            var vx = -Math.sin(th) * fd.rx * fd.speed;
+            var vz = Math.cos(th) * fd.rz * fd.speed;
+            var vy = Math.cos(t * fd.diveFreq + fd.phase) * fd.diveAmp * fd.diveFreq;
+            var vLen = Math.max(0.01, Math.hypot(vx, vy, vz));
+            var fx = vx / vLen, fy = vy / vLen, fz = vz / vLen;
+            var sx = -fz, sz = fx;
+            var wag = Math.sin(t * 4.2 + fd.phase) * 0.45;
+            // 10 volumetric points per fish: head, upper/lower dorsal, left/right flanks, mid-spine, tail fork
+            var bodyPts = [
+              [1.3, 0.1, 0], [0.5, 0.45, 0], [0.5, -0.35, 0], [0.3, 0.05, 0.55], [0.3, 0.05, -0.55],
+              [-0.4, 0.1, wag * 0.3], [-1.1, 0.0, wag * 0.7], [-1.8, 0.35, wag], [-1.8, -0.35, wag], [-2.2, 0.0, wag * 1.1]
+            ];
+            for (var seg = 0; seg < 10; seg++) {
+              var bp3 = bodyPts[seg];
+              var idx = (fsh * 10 + seg) * 3;
+              fArr[idx] = fxC + fx * bp3[0] + sx * bp3[2];
+              fArr[idx + 1] = fyC + fy * bp3[0] + bp3[1];
+              fArr[idx + 2] = fzC + fz * bp3[0] + sz * bp3[2];
             }
           }
           engine.fishGeo.attributes.position.needsUpdate = true;
