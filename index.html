@@ -5292,13 +5292,11 @@
 
     .product-image-wrap { position: relative; }
 
-    /* ---- phones: the story plays as a vertical film ---- */
+    /* ---- phones: clean overlay copy without gray box over the hero diamond ---- */
     @media (max-width: 700px) {
       .hero .story-copy { left: 50%; right: auto; bottom: auto; top: 50%; max-width: none; height: min(68svh, 600px); width: calc(min(68svh, 600px) * 9 / 16);
         transform: translate(-50%, -50%); padding: 1rem 1.1rem 1.2rem; display: flex; flex-direction: column; justify-content: flex-end;
-        border: 1px solid rgba(216, 201, 163, 0.4); background: rgba(12, 14, 18, 0.45); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-      .hero .story-copy::before, .hero .story-copy::after { content: ""; position: absolute; top: 0; bottom: 0; width: 7px; background: repeating-linear-gradient(to bottom, transparent 0 8px, rgba(233, 226, 210, 0.4) 8px 16px); }
-      .hero .story-copy::before { left: -12px; } .hero .story-copy::after { right: -12px; }
+        border: none; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
       .hero .story-beat { position: absolute; left: 1.1rem; right: 1.1rem; bottom: 1.2rem; width: auto; }
     }
 
@@ -5308,7 +5306,8 @@
       .is-entering .hero-hud-frame, .is-entering .ch { animation: none; }
     }
   </style>
-  <link rel="stylesheet" href="assets/library-factory.css">
+  <link rel="stylesheet" href="assets/library-factory.css?v=realms8">
+  <link rel="stylesheet" href="assets/castle-journey.css?v=realms8">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"CoreStall","alternateName":"Seth Barton / CoreStall","description":"Digital action, wildlife, landscape and drone media. Full-resolution downloads and licensing.","author":{"@type":"Person","name":"Seth Barton"}}</script>
 </head>
 <body>
@@ -5531,7 +5530,7 @@
       </div>
 
       <div class="factory-bar" data-assemble="panel">
-        <span class="factory-status" id="factoryStatus">Scroll to assemble</span>
+        <span class="factory-status" id="factoryStatus">Scroll to summon</span>
         <span class="factory-bar-right"><span id="factoryCount">18 assets</span><span>Original proportions</span></span>
       </div>
 
@@ -6118,6 +6117,48 @@
       </div>
     </footer>
   </div>
+
+  <!-- Temporary Jump-to-Bottom shortcut for landing page -->
+  <button type="button" id="tempJumpBottomBtn">Jump to Bottom &darr;</button>
+
+  <!-- Continue Scrolling Prompt & Post-Footer First-Person Castle Journey -->
+  <div id="castleContinueBar" role="region" aria-label="Continue beyond archive">
+    <span class="castle-continue-tag">[ BEYOND THE ARCHIVE ]</span>
+    <button type="button" id="castleContinueBtn">Continue scrolling &darr;</button>
+  </div>
+  <section id="castleWalkTrack" aria-label="Walk through the nocturnal particle forest">
+    <div id="castleWalkStage">
+      <canvas id="castleWalkCanvas" aria-hidden="true"></canvas>
+      <div class="castle-hud">
+        <span class="castle-hud-chapter" id="castleHudChapter">[ 01 // PINE VALLEY HILLS ]</span>
+        <span class="castle-hud-hint" id="castleHudHint">Climb slowly through the fireflies toward the alpine ridge</span>
+      </div>
+      <div id="cliffChoiceBar" role="dialog" aria-label="Cliff precipice descent choice">
+        <div class="castle-end-card">
+          <span class="castle-end-tag">[ SUMMIT CLIFF PRECIPICE — 70M DROP ]</span>
+          <h2 class="castle-end-title">Choose Your Descent</h2>
+          <p class="castle-end-sub">The summit ridge drops straight toward The Half-Sunken Orrery below. Launch on a paraglider or walk the switchback cliff path.</p>
+          <div class="castle-end-actions">
+            <button type="button" class="castle-end-btn" id="cliffParaglideBtn">Take Paraglider Down</button>
+            <button type="button" class="castle-end-btn is-secondary" id="cliffWalkBtn">Walk the Cliff Path</button>
+          </div>
+        </div>
+      </div>
+      <button type="button" id="cliffSwitchBtn">Switch to Paraglider</button>
+      <div id="castleEndScreen" role="dialog" aria-label="Journey complete">
+        <div class="castle-end-card">
+          <span class="castle-end-tag">[ HORIZON REACHED ]</span>
+          <h2 class="castle-end-title">The Half-Sunken Orrery</h2>
+          <p class="castle-end-sub">From the firefly pine hills through twenty nocturnal particle realms to the brass rings resting in turquoise waves.</p>
+          <div class="castle-end-actions">
+            <button type="button" class="castle-end-btn" id="castleReplayBtn">Walk Again</button>
+            <button type="button" class="castle-end-btn is-secondary" id="castleArchiveBtn">Return to Archive</button>
+          </div>
+        </div>
+      </div>
+      <button type="button" id="castleBackBtn">Back to Archive</button>
+    </div>
+  </section>
 
   
 
@@ -9938,7 +9979,9 @@
   })();
   </script>
 
-  <script src="assets/library-factory.js"></script>
+  <script src="assets/library-factory.js?v=realms8"></script>
+  <script src="assets/forest-realms.js?v=realms8"></script>
+  <script src="assets/castle-journey.js?v=realms8"></script>
 
   <script type="module">
   // =========================================================================
@@ -9966,23 +10009,21 @@
       var root = document.documentElement, originalBehavior = root.style.scrollBehavior;
       root.style.scrollBehavior = 'auto';          // CSS smooth-scroll must not add a second layer of momentum
 
-      // Smaller steps, not scroll snapping: a 100px wheel/trackpad input travels 55px. A short queue keeps
-      // several flicks from accumulating whole screens of unwanted travel. Velocity still eases freely;
-      // there is no acceleration clamp, and normal page scrolling has no separate speed cap.
-      var DAMPING = 6.5, RESPONSE = 42, vel = 0;
-      var INPUT_SCALE = 0.55, LEAD_MIN = 0.26, LEAD_MAX = 0.5, PAGE_DAMPING = 8;
+      // Scroll limits calibrated to total page travel: 5 big scrolls or 10 small scrolls reach the footer
+      // from the landing page while keeping response crisp and immediate.
+      var DAMPING = 13, RESPONSE = 72, vel = 0;
+      var INPUT_SCALE = 2.2, BIG_SCROLLS = 5, SMALL_SCROLLS = 10, PAGE_DAMPING = 16;
       var target = window.scrollY, current = window.scrollY;
       var raf = 0, last = 0, gliding = false, off = false;
-      var rate = 0, rateAt = performance.now(), RATE_LO = 220, RATE_HI = 1900, RATE_TAU = 0.28;
+      var rate = 0, rateAt = performance.now(), RATE_LO = 500, RATE_HI = 1800, RATE_TAU = 0.28;
       function decayInput(now) {
         rate *= Math.exp(-Math.max(0, now - rateAt) / 1000 / RATE_TAU);
         rateAt = now; // events and animation frames share one clock: no double-decaying the same interval
       }
       function intensity() { return Math.min(1, Math.max(0, (rate - RATE_LO) / (RATE_HI - RATE_LO))); }
 
-      // Preserve the flip/hold/dissolve sequence, but give every story beat more viewing time. A stronger
-      // continuous gesture still moves faster than a gentle one; a single flick cannot skip several beats.
-      var CARD_SCREENS = 0.85, STORY_SLOW = 0.5, STORY_FAST = 0.85, SLOW_FROM = 0.12, SLOW_LEN = 0.13, storyTop = -1, storyEnd = 0;
+      // Keep story transitions responsive without syrupy throttling while matching the 5-big / 10-small scroll budget.
+      var CARD_SCREENS = 2.8, STORY_SLOW = 2.6, STORY_FAST = 3.2, SLOW_FROM = 0.12, SLOW_LEN = 0.13, storyTop = -1, storyEnd = 0;
       function measureStory() {
         var t = document.getElementById('introTrack');
         if (!t || t.classList.contains('intro-static')) { storyTop = -1; storyEnd = 0; return; }
@@ -10004,11 +10045,24 @@
 
       function maxScroll() { return Math.max(0, root.scrollHeight - window.innerHeight); }
       function clamp(y) { return Math.max(0, Math.min(maxScroll(), y)); }
-      function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; gliding = false; vel = 0; }
+      var sigilPauseDone = false, mediaPauseDone = false, pauseUntil = 0, pausedResumeTarget = null, activePauseKind = '';
+      function getSigilPauseY() {
+        if (storyTop < 0) return -1;
+        var range = Math.max(0, storyEnd - storyTop - window.innerHeight);
+        return range > 200 ? storyTop + Math.round(range * 0.42) : -1;
+      }
+      function getMediaPauseY() {
+        if (storyTop < 0) return -1;
+        var m = document.getElementById('media');
+        if (!m) return -1;
+        var y = m.getBoundingClientRect().top + window.scrollY - Math.round(window.innerHeight * 0.85);
+        return y > storyTop + 100 && y < maxScroll() - 10 ? y : -1;
+      }
+      function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; gliding = false; vel = 0; pauseUntil = 0; pausedResumeTarget = null; activePauseKind = ''; }
 
       // Deliberate navigation still goes straight to its section, but starts and finishes gently.
       function glideTo(y) {
-        stop(); gliding = true;
+        stop(); gliding = true; sigilPauseDone = true; mediaPauseDone = true;
         var from = window.scrollY, to = clamp(y), dist = Math.abs(to - from);
         var dur = Math.min(1800, Math.max(600, dist * 0.5)), t0 = performance.now();
         current = target = from;
@@ -10023,13 +10077,35 @@
       function tick(now) {
         var dt = Math.min(0.05, Math.max(0, (now - last) / 1000)) || 1 / 60;
         last = now; decayInput(now);
+        if (pauseUntil > 0) {
+          if (now < pauseUntil) { vel = 0; raf = requestAnimationFrame(tick); return; }
+          pauseUntil = 0;
+          if (activePauseKind === 'sigil') sigilPauseDone = true;
+          if (activePauseKind === 'media') {
+            mediaPauseDone = true;
+            if (typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+              window.dispatchEvent(new CustomEvent('corestall:diamond-feed', { detail: { x: window.innerWidth * 0.5, y: window.innerHeight * 0.42 } }));
+            }
+          }
+          activePauseKind = '';
+          if (pausedResumeTarget !== null && pausedResumeTarget > current + 1) {
+            target = clamp(pausedResumeTarget);
+          }
+          pausedResumeTarget = null;
+        }
         var gap = target - current, inside = inStory();
         var want = gap * (inside ? DAMPING : PAGE_DAMPING);
         if (inside) { var vMax = storyCeiling(); want = vMax * Math.tanh(want / vMax); }
         vel += (want - vel) * (1 - Math.exp(-RESPONSE * dt));
         var step = vel * dt;
         if (Math.abs(gap) < 0.5 || (Math.abs(step) >= Math.abs(gap) && (gap > 0) === (step > 0))) {
-          current = target; vel = 0; window.scrollTo(0, current); raf = 0; return;
+          current = target; vel = 0; window.scrollTo(0, current);
+          if (activePauseKind && pausedResumeTarget !== null) {
+            pauseUntil = now + (activePauseKind === 'sigil' ? 800 : 1000);
+            raf = requestAnimationFrame(tick);
+            return;
+          }
+          raf = 0; return;
         }
         current += step;
         window.scrollTo(0, current);
@@ -10060,11 +10136,48 @@
         if (inScrollableArea(t, dy, dx)) return;
         e.preventDefault();
         if (gliding) { stop(); target = current = window.scrollY; }
+        var now = performance.now();
+        // Scrolling up during a diamond pause cancels the hold immediately.
+        if (pauseUntil > 0 && dy < 0) {
+          pauseUntil = 0; pausedResumeTarget = null;
+          if (activePauseKind === 'sigil') sigilPauseDone = true;
+          if (activePauseKind === 'media') mediaPauseDone = true;
+          activePauseKind = '';
+        }
         // A new direction cancels queued travel instead of making the visitor fight the previous flick.
         if (dy * (target - current) < 0 || dy * vel < 0) { target = current; vel = 0; rate = 0; }
-        decayInput(performance.now()); rate += Math.abs(dy);
-        var lead = window.innerHeight * (LEAD_MIN + (LEAD_MAX - LEAD_MIN) * intensity());
-        target = clamp(Math.max(current - lead, Math.min(current + lead, target + dy * INPUT_SCALE)));
+        decayInput(now); rate += Math.abs(dy);
+        var max = maxScroll(), leadMin = max / SMALL_SCROLLS, leadMax = max / BIG_SCROLLS;
+        var lead = leadMin + (leadMax - leadMin) * intensity();
+        var walkTrack = document.getElementById('castleWalkTrack');
+        if (walkTrack && walkTrack.classList && walkTrack.classList.contains('is-unlocked')) {
+          if (current >= walkTrack.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.5) {
+            lead = Math.min(lead, window.innerHeight * 0.45);
+          }
+        } else if (dy > 0 && max > 0 && current >= max - 24) {
+          if (typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+            window.dispatchEvent(new CustomEvent('corestall:footer-overscroll'));
+          }
+        }
+        var sy = getSigilPauseY(), my = getMediaPauseY();
+        if (sy > 0 && current < sy - window.innerHeight * 0.5) sigilPauseDone = false;
+        if (my > 0 && current < my - window.innerHeight * 0.5) mediaPauseDone = false;
+        if (pauseUntil > now && dy > 0) {
+          pausedResumeTarget = clamp(Math.min(current + lead, (pausedResumeTarget != null ? pausedResumeTarget : current) + dy * INPUT_SCALE));
+          follow(); return;
+        }
+        var nextTarget = clamp(Math.max(current - lead, Math.min(current + lead, target + dy * INPUT_SCALE)));
+        if (!sigilPauseDone && sy > 0 && dy > 0 && current < sy - 2 && nextTarget >= sy) {
+          target = sy;
+          activePauseKind = 'sigil';
+          pausedResumeTarget = nextTarget;
+        } else if (!mediaPauseDone && my > 0 && dy > 0 && current < my - 2 && nextTarget >= my) {
+          target = my;
+          activePauseKind = 'media';
+          pausedResumeTarget = nextTarget;
+        } else {
+          target = nextTarget;
+        }
         follow();
       }, { passive: false });
 
@@ -10117,7 +10230,7 @@
     // each span. The card keeps the distance it had (0..0.40 in 128vh); the sigil hold (0.52..0.62) and the white
     // rush (0.68..0.80) get 160vh each, five and four times what they had. The sum is the track's range (670vh - 100vh).
     var SEG_P = [0, 0.40, 0.52, 0.62, 0.68, 0.80, 0.90, 1];
-    var SEG_W = [128, 38, 160, 19, 160, 33, 33];
+    var SEG_W = [128, 38, 155, 19, 115, 72, 44];
     var SEG_U = [0]; (function () { var t = 0, tot = SEG_W.reduce(function (a, b) { return a + b; }, 0); for (var i = 0; i < SEG_W.length; i++) { t += SEG_W[i]; SEG_U.push(t / tot); } })();
     function progress() {
       var u = (window.scrollY - trackTop) / trackRange;
@@ -10128,10 +10241,14 @@
     // Past the track the scene keeps running as the page's backdrop (the canvas moves to <body>, see setAfter).
     // The first TAIL_SCREENS (1.2) screens are the dive into the gem: the camera approaches down the axis, passes
     // through the front facet and settles inside, 1 -> 2.2 on the keyframe timeline; after that it holds.
-    var TAIL_SCREENS = 1.2;
+    // Hold just outside the orange diamond while the categories tabs enter view, then dive through 1.08 -> 2.2.
+    var DIAMOND_HOLD_SCREENS = 0.55, TAIL_SCREENS = 1.2;
     function progressFull() {
       var P = progress(); if (P < 1) return P;
-      return 1 + 1.2 * Math.min(1, Math.max(0, (window.scrollY - trackTop - trackRange) / Math.max(1, window.innerHeight * TAIL_SCREENS)));
+      var over = Math.max(0, window.scrollY - trackTop - trackRange);
+      var hold = window.innerHeight * DIAMOND_HOLD_SCREENS;
+      if (over <= hold) return 1 + 0.08 * (over / Math.max(1, hold));
+      return 1.08 + 1.12 * Math.min(1, (over - hold) / Math.max(1, window.innerHeight * TAIL_SCREENS));
     }
 
     function typeTag(el) {
@@ -10207,12 +10324,12 @@
     // ---- 3. the scene: a point cloud the scroll morphs through four formations ------
     (async function initScene() {
       var THREE = null;
-      try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js'); }
+      try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js'); window.__corestallTHREE = THREE; }
       catch (err) { goStatic(); return; }
       var renderer;
       try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, alpha: false, powerPreference: 'high-performance' }); }   // point sprites carry their own soft alpha: MSAA would only cost fill rate
       catch (err) { goStatic(); return; }
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
 
       var scene = new THREE.Scene();
       scene.fog = new THREE.Fog(0x0c0e12, 6, 34);
@@ -10230,11 +10347,11 @@
         key(0.40, 0, 0.30, '#0c0e12', '#9cc7ff', 0.40, '#2c3a55', [0, 1.2,  10.2], [0, 0,  0],    6, 34, [0.05, 0.14, 0.02]),
         key(0.52, 1, 0.05, '#101827', '#a6f0c3', 0.55, '#35584a', [0, 0.7,   7.6], [0, 0,  0],    7, 30, [0.05, 0.40, 0.00]),  // the sigil
         key(0.62, 1, 0.05, '#101827', '#a6f0c3', 0.55, '#35584a', [0, 0.5,   7.0], [0, 0, -2],   7, 30, [0.05, 0.52, 0.00]),
-        key(0.68, 2, 0.08, '#eef3f8', '#1d2733', 0.00, '#1d2733', [0, 0.0,   6.0], [0, 0, -24],   4, 70, [0.00, 0.00, 0.18]),  // the shutter: white
-        key(0.80, 2, 0.08, '#eef3f8', '#1d2733', 0.00, '#1d2733', [0, 0.0, -100.0], [0, 0, -126], 4, 70, [0.00, 0.00, 0.14]),  // the rush: 106 units down the tube
-        key(0.85, 2, 0.04, '#0e0b0c', '#ff9a4d', 0.75, '#8a3f12', [0, 0.0, -104.0], [0, 0, -130], 0.5, 3, [0.00, 0.00, 0.05]),  // the shutter closes: dark, the fog swallows the tube
-        key(0.90, 3, 0.03, '#0e0b0c', '#ff9a4d', 0.75, '#8a3f12', [0, 2.0,   7.5], [0, 0.2, -12], 8, 60, [0.00, 0.00, 0.00]),  // golden hour
-        key(1.00, 3, 0.03, '#0c0e12', '#ffb27a', 0.90, '#ff7a2a', [0, 1.8,   7.0], [0, 0.2, -12], 8, 60, [0.00, 0.00, 0.00]),
+        key(0.68, 2, 0.08, '#eef3f8', '#1d2733', 0.00, '#1d2733', [0, 0.0,   6.0], [0, 0.0,  -24], 4, 70, [0.00, 0.00, 0.18]),  // the shutter: white
+        key(0.80, 2, 0.06, '#eef3f8', '#1d2733', 0.00, '#1d2733', [0, 0.0, -42.0], [0, 0.0,  -68], 4, 70, [0.00, 0.00, 0.12]),  // white rush
+        key(0.85, 3, 0.04, '#5a585e', '#ffd4b0', 0.30, '#a65a2c', [0, 1.0, -16.0], [0, 0.1,  -36], 5, 56, [0.00, 0.00, 0.04]),  // smooth twilight dissolve out of white
+        key(0.90, 3, 0.03, '#131013', '#ffa25c', 0.72, '#c85a1c', [0, 1.8,   3.0], [0, 0.2,  -12], 7, 58, [0.00, 0.00, 0.00]),  // warm emergence onto the orange diamond
+        key(1.00, 3, 0.03, '#0c0e12', '#ffb27a', 0.90, '#ff7a2a', [0, 1.8,   7.0], [0, 0.2,  -12], 8, 60, [0.00, 0.00, 0.00]),
         key(1.10, 3, 0.03, '#0c0e12', '#ffb27a', 0.90, '#ff7a2a', [0, 1.5,   2.0], [0, 0.9, -12], 5, 48, [0.00, 0.00, 0.00], 0.16),  // the dive, 1/5: the approach, the facets fill the view
         key(1.22, 3, 0.03, '#0c0e12', '#ffb27a', 0.70, '#ff7a2a', [0, 1.1,  -7.5], [0, 0.9, -12], 5, 48, [0.00, 0.00, 0.00], 0.13),  // 2/5: near the front facet, the floor grid fades
         key(1.34, 3, 0.03, '#0c0e12', '#ffb27a', 0.30, '#ff7a2a', [0, 0.95, -10.2], [0, 0.9, -13], 1, 40, [0.00, 0.00, 0.00], 0.09),  // 3/5: through the facet, the gem's points pass close
@@ -10425,7 +10542,7 @@
         var dt = Math.min(0.05, (now - last) / 1000) || 1 / 60; last = now; time += dt;
         var P = progressFull();
         setAfter(P >= 1);
-        pS += (P - pS) * (1 - Math.exp(-dt * 16));
+        pS += (P - pS) * (1 - Math.exp(-dt * 36));
         if (Math.abs(P - pS) < 0.0005) pS = P;
         paintUI(Math.min(1, pS));
         if (after && now > awakeUntil - 700) cursor.on = false; // a resting pointer releases the points before the backdrop sleeps
@@ -10442,8 +10559,8 @@
         var A = KEYS[i], B = KEYS[i + 1];
         var t = Math.min(1, Math.max(0, (pS - A.p) / (B.p - A.p)));
         var ts = smooth(t);                                  // eased: camera, fog, wobble
-        var tc = Math.pow(t, 1.7);                           // colours hold a little, then ease across (softer mood swings)
-        var m = A.f === B.f ? 0 : smooth((t - 0.4) / 0.6);  // formations morph in the last 60% of a segment
+        var tc = ts;                                         // symmetric smooth color & fog cross-fade
+        var m = A.f === B.f ? 0 : smooth(t);                 // smooth full-span formation morph
 
         // mood
         bg.copy(A.bg).lerp(B.bg, tc);
