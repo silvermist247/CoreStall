@@ -1,4 +1,30 @@
 /* Post-footer Continue Scrolling prompt and first-person pixel-forest -> castle stairs journey */
+#tempJumpBottomBtn {
+  position: fixed;
+  left: 24px;
+  bottom: 24px;
+  z-index: 48;
+  border: 1px solid #8fc9a3;
+  border-radius: 6px;
+  padding: 10px 16px;
+  background: #0f7f75;
+  color: #ffffff;
+  font: 600 11px/1.2 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  transition: opacity 0.25s ease, background-color 0.18s ease, border-color 0.18s ease;
+}
+#tempJumpBottomBtn:hover {
+  background: #14998d;
+  border-color: #ffb27a;
+}
+#tempJumpBottomBtn.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
 #castleContinueBar {
   position: fixed;
   left: 50%;

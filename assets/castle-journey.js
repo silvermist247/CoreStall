@@ -193,6 +193,7 @@
     var paraglideBtn = doc.getElementById('cliffParaglideBtn');
     var walkPathBtn = doc.getElementById('cliffWalkBtn');
     var switchBtn = doc.getElementById('cliffSwitchBtn');
+    var jumpBottomBtn = doc.getElementById('tempJumpBottomBtn');
     if (!bar || !btn || !track || !stage || !canvas) return;
 
     var vw = win.innerWidth, vh = win.innerHeight;
@@ -239,11 +240,13 @@
       if (unlocked || promptShown) return;
       promptShown = true;
       bar.classList.add('is-visible');
+      if (jumpBottomBtn) jumpBottomBtn.classList.add('is-hidden');
     }
     function hidePrompt() {
       if (!promptShown) return;
       promptShown = false;
       bar.classList.remove('is-visible');
+      if (!unlocked && jumpBottomBtn) jumpBottomBtn.classList.remove('is-hidden');
     }
     function unlockWalk() {
       if (unlocked) return;
@@ -276,6 +279,11 @@
     }
 
     btn.addEventListener('click', unlockWalk);
+    jumpBottomBtn && jumpBottomBtn.addEventListener('click', function () {
+      var max = Math.max(0, doc.documentElement.scrollHeight - win.innerHeight);
+      win.scrollTo({ top: max, behavior: 'auto' });
+      showPrompt();
+    });
     paraglideBtn && paraglideBtn.addEventListener('click', function () { chooseDescent('paraglide'); });
     walkPathBtn && walkPathBtn.addEventListener('click', function () { chooseDescent('walk'); });
     switchBtn && switchBtn.addEventListener('click', function () {
@@ -774,6 +782,7 @@
       var vis = clamp((-rect.top + vh * 0.5) / (vh * 0.6), 0, 1);
       stage.classList.toggle('is-active', vis > 0.01);
       stage.style.opacity = vis.toFixed(3);
+      if (jumpBottomBtn) jumpBottomBtn.classList.toggle('is-hidden', vis > 0.01);
       if (vis <= 0.01) {
         updateAudio({ p: 0, act: 1, realmIdx: -1 }, false);
         return;
