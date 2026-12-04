@@ -24,7 +24,7 @@
   var TARN_X = -68;
   var TARN_Z = 920;
   var TARN_R = 135;
-  var TARN_Y = 4.2;
+  var TARN_Y = 3.2;
   var CLIFF_TOP_Y = 78.0;
 
   function pathX(z, mode) {
@@ -77,10 +77,15 @@
     var h = Math.max(gentleTrailBed, rolling);
 
     var distTarn = Math.hypot(x - TARN_X, z - TARN_Z);
-    if (distTarn < TARN_R + 48) {
-      var basinBlend = 1 - smooth((distTarn - (TARN_R - 20)) / 68);
-      var bedY = -14 + Math.sin(distTarn * 0.04) * 2;
-      h = h * (1 - basinBlend) + bedY * basinBlend;
+    if (distTarn < TARN_R + 58) {
+      var rimBell = Math.exp(-Math.pow((distTarn - (TARN_R + 16)) / 24, 2)) * (1 - smooth((trailDist < 24 ? (24 - trailDist) / 24 : 0))) * 7.5;
+      h += rimBell;
+      if (distTarn < TARN_R + 24) {
+        var normR = clamp(distTarn / TARN_R, 0, 1);
+        var bowlDepth = -18.5 + Math.pow(normR, 1.7) * 24.5;
+        var bowlBlend = 1 - smooth((distTarn - (TARN_R - 4)) / 28);
+        h = h * (1 - bowlBlend) + bowlDepth * bowlBlend;
+      }
     }
     if (z > 1760) {
       var taper = smooth((z - 1760) / 260);
@@ -573,88 +578,122 @@
         }
       }
 
-      // Black Tarn mirror pond + lily pads for the animated frogs!
-      for (var tp = 0; tp < 5600; tp++) {
+      // Black Tarn sunken pond: visible deep underwater basin floor, rocky shoreline boulders, reeds, & calm water surface
+      for (var ub = 0; ub < 4000; ub++) {
+        var ua = hash(21, ub, 1) * Math.PI * 2, ur = Math.sqrt(hash(21, ub, 2)) * (TARN_R - 1);
+        var ux = TARN_X + Math.cos(ua) * ur, uz = TARN_Z + Math.sin(ua) * ur;
+        var uy = terrainHeight(ux, uz);
+        var shallow = clamp((uy + 18) / 22, 0, 1);
+        addP(ux, uy, uz, 0.05 + 0.14 * shallow, 0.09 + 0.16 * shallow, 0.13 + 0.12 * shallow, 1.45);
+      }
+      // Sculpted rocky shoreline boulders, mossy bank stones & lakeside cattail reeds around the rim
+      for (var rk = 0; rk < 26; rk++) {
+        var ra = (rk / 26) * Math.PI * 2 + hash(23, rk, 1) * 0.18;
+        var rrB = TARN_R - 4 + hash(23, rk, 2) * 22;
+        var rxB = TARN_X + Math.cos(ra) * rrB, rzB = TARN_Z + Math.sin(ra) * rrB;
+        if (Math.abs(rxB - pathX(rzB)) < 16) continue;
+        var ryB = Math.max(TARN_Y - 1.2, terrainHeight(rxB, rzB));
+        var bRad = 6 + hash(23, rk, 3) * 10, bH = 3.5 + hash(23, rk, 4) * 6.5;
+        for (var bp2 = 0; bp2 < 85; bp2++) {
+          var ba2 = hash(23, rk * 100 + bp2, 1) * Math.PI * 2;
+          var br2 = Math.pow(hash(23, rk * 100 + bp2, 2), 0.55) * bRad;
+          var by2 = ryB - 2.0 + (1 - Math.pow(br2 / bRad, 1.6)) * bH;
+          var shB = 0.72 + hash(23, rk * 100 + bp2, 3) * 0.45;
+          var isMoss = by2 > ryB + bH * 0.38;
+          addP(rxB + Math.cos(ba2) * br2, by2, rzB + Math.sin(ba2) * br2 * 0.85, (isMoss ? 0.12 : 0.24) * shB, (isMoss ? 0.32 : 0.27) * shB, (isMoss ? 0.20 : 0.30) * shB, 1.5);
+        }
+        // Lakeside reeds & cattails growing from the wet rim bank
+        if (rk % 2 === 0) {
+          for (var rdT = 0; rdT < 8; rdT++) {
+            var rdx = rxB + (hash(24, rk * 10 + rdT, 1) - 0.5) * 9;
+            var rdz = rzB + (hash(24, rk * 10 + rdT, 2) - 0.5) * 9;
+            var rdh = 4.5 + hash(24, rk * 10 + rdT, 3) * 5.0;
+            for (var rds = 0; rds < 6; rds++) {
+              var uRd = rds / 5;
+              wdPos.push(rdx, TARN_Y - 0.5 + uRd * rdh, rdz);
+              wdCol.push(0.16, 0.42, 0.24); wdAmp.push(0.35 * uRd); wdPhase.push(rk + rdT * 0.4);
+            }
+            addP(rdx, TARN_Y - 0.5 + rdh, rdz, 0.36, 0.20, 0.10, 1.6);
+          }
+        }
+      }
+      // Calm pond surface + subtle natural shoreline edge shimmer (no hard concentric dotted rings!)
+      for (var tp = 0; tp < 5400; tp++) {
         var ta = hash(22, tp, 1) * Math.PI * 2, trR = Math.sqrt(hash(22, tp, 2)) * TARN_R;
         var wxT = TARN_X + Math.cos(ta) * trR, wzT = TARN_Z + Math.sin(ta) * trR, phT = hash(22, tp, 4) * 6.283;
         dwPos.push(wxT, TARN_Y, wzT); dwCol.push(0.03, 0.08, 0.13); dwPhase.push(phT);
-        if (tp % 14 === 0) {
-          wtPos.push(wxT, TARN_Y + 0.14, wzT); wtCol.push(0.50, 0.80, 0.88); wtPhase.push(phT); wtKind.push(0);
+        if (tp % 18 === 0 || (trR > TARN_R - 5 && tp % 5 === 0)) {
+          wtPos.push(wxT, TARN_Y + 0.12, wzT); wtCol.push(0.46, 0.76, 0.86); wtPhase.push(phT); wtKind.push(0);
         }
       }
-      for (var rn = 1; rn <= 5; rn++) {
-        var rRad = rn * 18;
-        for (var rp = 0; rp < 56; rp++) {
-          var ra = (rp / 56) * Math.PI * 2;
-          wtPos.push(TARN_X + Math.cos(ra) * rRad, TARN_Y + 0.22, TARN_Z + Math.sin(ra) * rRad);
-          wtCol.push(0.46, 0.78, 0.88); wtPhase.push(rn * 1.2 + rp * 0.1); wtKind.push(1);
-        }
-      }
-      // Circular lily pads scattered across The Black Tarn
+      // Lush circular lily pads + shore rock perches for frogs
       var pads = [];
-      for (var pd = 0; pd < 14; pd++) {
-        var pa = (pd / 14) * Math.PI * 2 + 0.3, prP = 26 + (pd % 3) * 26;
+      for (var pd = 0; pd < 16; pd++) {
+        var pa = (pd / 16) * Math.PI * 2 + 0.25, prP = 28 + (pd % 4) * 22;
         var pxP = TARN_X + Math.cos(pa) * prP, pzP = TARN_Z + Math.sin(pa) * prP;
         pads.push({ x: pxP, z: pzP });
-        for (var pp = 0; pp < 24; pp++) {
-          var pAng = hash(25, pd * 30 + pp, 1) * Math.PI * 2, pRad = Math.sqrt(hash(25, pd * 30 + pp, 2)) * 4.5;
-          addP(pxP + Math.cos(pAng) * pRad, TARN_Y + 0.32, pzP + Math.sin(pAng) * pRad, 0.14, 0.48, 0.28, 1.5);
+        for (var pp = 0; pp < 42; pp++) {
+          var pAng = hash(25, pd * 50 + pp, 1) * Math.PI * 2, pRad = Math.sqrt(hash(25, pd * 50 + pp, 2)) * 4.8;
+          addP(pxP + Math.cos(pAng) * pRad, TARN_Y + 0.26, pzP + Math.sin(pAng) * pRad, 0.14, 0.48, 0.26, 1.55);
         }
+        if (pd % 4 === 0) addP(pxP + 1.2, TARN_Y + 0.55, pzP - 0.8, 0.88, 0.58, 0.72, 1.7);
       }
 
-      // Animated Pond Fish (18 koi/fish, 4 points each = 72 points) & Hopping Frogs (10 frogs, 3 points each = 30 points)
+      // Submerged Pond Fish (16 fish, 7 points per body, using crisp staticMat IN the water at calm slow speed!)
       var fishData = [];
-      for (var fsh = 0; fsh < 18; fsh++) {
+      for (var fsh = 0; fsh < 16; fsh++) {
         fishData.push({
-          cx: TARN_X + (hash(26, fsh, 1) - 0.5) * 90,
-          cz: TARN_Z + (hash(26, fsh, 2) - 0.5) * 90,
-          rx: 14 + hash(26, fsh, 3) * 26,
-          rz: 12 + hash(26, fsh, 4) * 24,
-          speed: 0.45 + hash(26, fsh, 5) * 0.45,
-          phase: hash(26, fsh, 6) * Math.PI * 2,
+          cx: TARN_X + (hash(26, fsh, 1) - 0.5) * 76,
+          cz: TARN_Z + (hash(26, fsh, 2) - 0.5) * 76,
+          rx: 18 + hash(26, fsh, 3) * 28,
+          rz: 16 + hash(26, fsh, 4) * 26,
+          depth: 0.9 + hash(26, fsh, 5) * 1.4,
+          speed: 0.08 + hash(26, fsh, 6) * 0.07,
+          phase: hash(26, fsh, 7) * Math.PI * 2,
           isGold: fsh % 2 === 0
         });
       }
-      var fishPos = new Float32Array(18 * 4 * 3), fishCol = new Float32Array(18 * 4 * 3), fishSz = new Float32Array(18 * 4);
-      for (var fsh2 = 0; fsh2 < 18; fsh2++) {
+      var fishPos = new Float32Array(16 * 7 * 3), fishCol = new Float32Array(16 * 7 * 3), fishSz = new Float32Array(16 * 7);
+      for (var fsh2 = 0; fsh2 < 16; fsh2++) {
         var isG = fishData[fsh2].isGold;
-        for (var seg = 0; seg < 4; seg++) {
-          var idx = (fsh2 * 4 + seg) * 3;
-          fishCol[idx] = isG ? 0.98 : 0.62;
-          fishCol[idx + 1] = isG ? 0.62 : 0.94;
-          fishCol[idx + 2] = isG ? 0.22 : 0.98;
-          fishSz[fsh2 * 4 + seg] = 2.6 - seg * 0.45;
+        for (var seg = 0; seg < 7; seg++) {
+          var idx = (fsh2 * 7 + seg) * 3;
+          fishCol[idx] = isG ? 0.86 : 0.58;
+          fishCol[idx + 1] = isG ? 0.44 : 0.74;
+          fishCol[idx + 2] = isG ? 0.16 : 0.84;
+          fishSz[fsh2 * 7 + seg] = seg < 3 ? 1.85 : (1.7 - (seg - 2) * 0.18);
         }
       }
       var fishGeo = new THREE.BufferGeometry();
       fishGeo.setAttribute('position', new THREE.BufferAttribute(fishPos, 3));
       fishGeo.setAttribute('color', new THREE.BufferAttribute(fishCol, 3));
       fishGeo.setAttribute('aSize', new THREE.BufferAttribute(fishSz, 1));
-      var fishPts = new THREE.Points(fishGeo, shaders.glowMat);
-      fishPts.renderOrder = 3;
+      var fishPts = new THREE.Points(fishGeo, shaders.staticMat);
+      fishPts.renderOrder = 2;
       forestGroup.add(fishPts);
 
+      // Grounded Pond Frogs (10 frogs resting calmly on lily pads, 5 points each using staticMat — NOT glowing fireflies!)
       var frogData = [];
       for (var frg = 0; frg < 10; frg++) {
-        var pA = pads[frg % pads.length], pB = pads[(frg + 3) % pads.length];
-        frogData.push({ ax: pA.x, az: pA.z, bx: pB.x, bz: pB.z, phase: frg * 0.72, rate: 0.34 + (frg % 3) * 0.08 });
+        var pA = pads[frg % pads.length], pB = pads[(frg + 1) % pads.length];
+        frogData.push({ ax: pA.x, az: pA.z, bx: pB.x, bz: pB.z, phase: frg * 1.45, rate: 0.11 + (frg % 3) * 0.025 });
       }
-      var frogPos = new Float32Array(10 * 3 * 3), frogCol = new Float32Array(10 * 3 * 3), frogSz = new Float32Array(10 * 3);
+      var frogPos = new Float32Array(10 * 5 * 3), frogCol = new Float32Array(10 * 5 * 3), frogSz = new Float32Array(10 * 5);
       for (var frg2 = 0; frg2 < 10; frg2++) {
-        for (var fp2 = 0; fp2 < 3; fp2++) {
-          var fIdx = (frg2 * 3 + fp2) * 3;
-          frogCol[fIdx] = fp2 === 0 ? 0.56 : 0.42;
-          frogCol[fIdx + 1] = 0.98;
-          frogCol[fIdx + 2] = 0.46;
-          frogSz[frg2 * 3 + fp2] = fp2 === 0 ? 3.2 : 2.2;
+        for (var fp2 = 0; fp2 < 5; fp2++) {
+          var fIdx = (frg2 * 5 + fp2) * 3;
+          frogCol[fIdx] = fp2 === 0 ? 0.34 : 0.24;
+          frogCol[fIdx + 1] = fp2 === 0 ? 0.74 : 0.58;
+          frogCol[fIdx + 2] = 0.22;
+          frogSz[frg2 * 5 + fp2] = fp2 === 0 ? 2.0 : 1.5;
         }
       }
       var frogGeo = new THREE.BufferGeometry();
       frogGeo.setAttribute('position', new THREE.BufferAttribute(frogPos, 3));
       frogGeo.setAttribute('color', new THREE.BufferAttribute(frogCol, 3));
       frogGeo.setAttribute('aSize', new THREE.BufferAttribute(frogSz, 1));
-      var frogPts = new THREE.Points(frogGeo, shaders.glowMat);
-      frogPts.renderOrder = 3;
+      var frogPts = new THREE.Points(frogGeo, shaders.staticMat);
+      frogPts.renderOrder = 2;
       forestGroup.add(frogPts);
 
       var ffGeo = new THREE.BufferGeometry();
@@ -733,16 +772,14 @@
           dGPos.push(sx + 6.5, sy + 5.5, sz); dGCol.push(0.98, 0.80, 0.48); dGSize.push(2.8);
         }
       }
+      // Dry rocky alpine valley floor beneath the cliff descent (no continuous under-path river)
       for (var vr = 0; vr < 450; vr++) {
         var rzD = CLIFF_EDGE_Z + 120 + (vr / 449) * (DESCENT_END_Z - CLIFF_EDGE_Z - 120);
-        var rxD = pathX(rzD) + Math.sin(rzD * 0.005) * 35;
-        for (var rix = -9; rix <= 9; rix++) {
-          var pxD = rxD + rix * 3.8 + (hash(33, vr * 20 + rix, 1) - 0.5) * 3;
-          var phD = hash(33, vr * 20 + rix, 2) * 6.28;
-          dDWPos.push(pxD, 6.0, rzD); dDWCol.push(0.03, 0.09, 0.15); dDWPh.push(phD);
-          if (Math.abs(rix) < 6 && vr % 3 === 0) {
-            dWPos.push(pxD, 6.18, rzD); dWCol.push(0.48, 0.84, 0.94); dWPh.push(phD); dWK.push(2);
-          }
+        var rxD = pathX(rzD);
+        for (var rix = -12; rix <= 12; rix++) {
+          var pxD = rxD + rix * 14 + (hash(33, vr * 26 + rix, 1) - 0.5) * 8;
+          dPos.push(pxD, 4.8 + Math.sin(pxD * 0.02 + rzD * 0.01) * 2.2, rzD);
+          dCol.push(0.11, 0.16, 0.20); dSize.push(1.45);
         }
       }
       for (var dm = 0; dm < 6; dm++) {
@@ -924,35 +961,40 @@
           }
           engine.ffGeo.attributes.position.needsUpdate = true;
 
-          // Update animated swimming pond fish in The Black Tarn
+          // Update submerged pond fish gliding gently IN the water below TARN_Y
           var fArr = engine.fishGeo.attributes.position.array;
           for (var fsh = 0; fsh < engine.fishData.length; fsh++) {
             var fd = engine.fishData[fsh];
-            for (var seg = 0; seg < 4; seg++) {
-              var th = t * fd.speed + fd.phase - seg * 0.12;
-              var idx = (fsh * 4 + seg) * 3;
-              fArr[idx] = fd.cx + Math.cos(th) * fd.rx;
-              fArr[idx + 1] = TARN_Y + 0.05 + Math.sin(t * 2.0 + seg) * 0.15;
-              fArr[idx + 2] = fd.cz + Math.sin(th * 2.0) * fd.rz * 0.55;
+            for (var seg = 0; seg < 7; seg++) {
+              var th = t * fd.speed + fd.phase - seg * 0.045;
+              var idx = (fsh * 7 + seg) * 3;
+              var sway = Math.sin(t * 2.4 + fd.phase - seg * 0.7) * (seg * 0.18);
+              fArr[idx] = fd.cx + Math.cos(th) * fd.rx + sway;
+              fArr[idx + 1] = TARN_Y - fd.depth;
+              fArr[idx + 2] = fd.cz + Math.sin(th) * fd.rz;
             }
           }
           engine.fishGeo.attributes.position.needsUpdate = true;
 
-          // Update animated hopping frogs across lily pads on The Black Tarn
+          // Update grounded frogs: rest calmly on lily pads 80% of the time, short low hop 20% of the time!
           var gArr = engine.frogGeo.attributes.position.array;
           for (var frg = 0; frg < engine.frogData.length; frg++) {
             var gd = engine.frogData[frg];
             var cyc = (t * gd.rate + gd.phase) % 2.0;
-            var hopU = cyc < 1.0 ? cyc : (2.0 - cyc);
-            var hopping = Math.sin(clamp((hopU - 0.15) / 0.7, 0, 1) * Math.PI);
-            var fxP = gd.ax + (gd.bx - gd.ax) * smooth(hopU);
-            var fzP = gd.az + (gd.bz - gd.az) * smooth(hopU);
-            var fyP = TARN_Y + 0.65 + hopping * 4.2;
-            for (var fp2 = 0; fp2 < 3; fp2++) {
-              var gIdx = (frg * 3 + fp2) * 3;
-              gArr[gIdx] = fxP + (fp2 - 1) * 0.6;
-              gArr[gIdx + 1] = fyP + (fp2 === 0 ? 0.45 : 0);
-              gArr[gIdx + 2] = fzP + (fp2 === 0 ? 0.5 : -0.4);
+            var segDir = cyc < 1.0;
+            var uSeg = segDir ? cyc : (cyc - 1.0);
+            var hopU = clamp((uSeg - 0.80) / 0.20, 0, 1);
+            var startX = segDir ? gd.ax : gd.bx, startZ = segDir ? gd.az : gd.bz;
+            var endX = segDir ? gd.bx : gd.ax, endZ = segDir ? gd.bz : gd.az;
+            var fxP = startX + (endX - startX) * smooth(hopU);
+            var fzP = startZ + (endZ - startZ) * smooth(hopU);
+            var fyP = TARN_Y + 0.42 + Math.sin(hopU * Math.PI) * 1.35;
+            var offs = [[0, 0.25, 0.3], [-0.45, 0, -0.35], [0.45, 0, -0.35], [-0.28, 0.05, 0.25], [0.28, 0.05, 0.25]];
+            for (var fp2 = 0; fp2 < 5; fp2++) {
+              var gIdx = (frg * 5 + fp2) * 3;
+              gArr[gIdx] = fxP + offs[fp2][0];
+              gArr[gIdx + 1] = fyP + offs[fp2][1];
+              gArr[gIdx + 2] = fzP + offs[fp2][2];
             }
           }
           engine.frogGeo.attributes.position.needsUpdate = true;
