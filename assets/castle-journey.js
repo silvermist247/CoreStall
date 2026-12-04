@@ -1,5 +1,6 @@
-/* Three.js WebGL Forest, Sheer Cliff Precipice Choice (Paraglider vs Switchback Cliff Path),
-   Colossal Alpine Mountain Scale, & 20 Monumental Nocturnal/Water Realms. */
+/* Three.js WebGL Forest (with Fantasy Lanterns, Deep Tree Fireflies, Animated Pond Fish & Frogs),
+   Starry Sky Dome, 20 Monumental Nocturnal/Water Realms, & Finale Cliff Precipice Choice
+   (Paraglider vs Switchback Cliff Path) descending to The Half-Sunken Orrery. */
 (function (root, make) {
   'use strict';
   var api = make(root);
@@ -16,76 +17,76 @@
   };
 
   var FOREST_END_Z = 2000;
-  var DESCENT_END_Z = 3800;
-  var TOTAL_END_Z = 3800 + 20 * 620; // 16200
+  var CLIMB_START_Z = 16280; // Realms 17..18 ascend gently to the summit precipice
+  var CLIFF_EDGE_Z = 17960;  // End of Realm 18 -> Sheer Cliff Precipice!
+  var DESCENT_END_Z = 19760; // End of Paraglide / Switchback descent -> Realm 19 (Half-Sunken Orrery)
+  var TOTAL_END_Z = 20600;
   var TARN_X = -68;
   var TARN_Z = 920;
   var TARN_R = 135;
-  var TARN_Y = 38.0;
-  var CLIFF_TOP_Y = 96.0;
+  var TARN_Y = 4.2;
+  var CLIFF_TOP_Y = 78.0;
 
   function pathX(z, mode) {
     if (z <= FOREST_END_Z) {
       var u = clamp(z / FOREST_END_Z, 0, 1);
       return (Math.sin(u * Math.PI * 1.45) * -175 - (1 - smooth(u / 0.48)) * 125) * (1 - smooth((u - 0.85) / 0.15));
     }
-    if (z <= DESCENT_END_Z) {
-      var ud = clamp((z - FOREST_END_Z) / (DESCENT_END_Z - FOREST_END_Z), 0, 1);
+    if (z > CLIFF_EDGE_Z && z <= DESCENT_END_Z) {
+      var baseEdgeX = Math.sin((CLIFF_EDGE_Z - FOREST_END_Z) * 0.0020) * 80;
+      var baseLandX = Math.sin((DESCENT_END_Z - FOREST_END_Z) * 0.0020) * 80;
+      var ud = clamp((z - CLIFF_EDGE_Z) / (DESCENT_END_Z - CLIFF_EDGE_Z), 0, 1);
       var env = Math.sin(ud * Math.PI);
-      if (mode === 'paraglide') {
-        return Math.sin(ud * Math.PI * 1.5) * 95 * env;
-      }
-      // Carved switchback trail along the cliff wall (3 smooth sweeping switchbacks)
-      return Math.sin(ud * Math.PI * 3.0) * 82 * env;
+      var midX = baseEdgeX * (1 - ud) + baseLandX * ud;
+      if (mode === 'paraglide') return midX + Math.sin(ud * Math.PI * 1.5) * 96 * env;
+      return midX + Math.sin(ud * Math.PI * 3.0) * 84 * env;
     }
-    var rZ = z - DESCENT_END_Z;
-    return Math.sin(rZ * 0.0022) * 80;
-  }
-
-  function ridgeRise(z) {
-    return 8.0 + (CLIFF_TOP_Y - 8.0) * smooth(clamp(z / FOREST_END_Z, 0, 1));
+    var rZ = z - FOREST_END_Z;
+    return Math.sin(rZ * 0.0020) * 80;
   }
 
   function walkDeckY(z, mode) {
     if (z <= FOREST_END_Z) {
-      return ridgeRise(z);
+      var blendOut = smooth((z - 1700) / 300);
+      var fY = Math.max(TARN_Y + 2.4, terrainHeight(pathX(z), z));
+      return fY * (1 - blendOut) + 8.5 * blendOut;
     }
-    if (z <= DESCENT_END_Z) {
-      var ud = clamp((z - FOREST_END_Z) / (DESCENT_END_Z - FOREST_END_Z), 0, 1);
+    if (z > CLIMB_START_Z && z <= CLIFF_EDGE_Z) {
+      var uc = clamp((z - CLIMB_START_Z) / (CLIFF_EDGE_Z - CLIMB_START_Z), 0, 1);
+      return 8.5 + (CLIFF_TOP_Y - 8.5) * smooth(uc);
+    }
+    if (z > CLIFF_EDGE_Z && z <= DESCENT_END_Z) {
+      var ud = clamp((z - CLIFF_EDGE_Z) / (DESCENT_END_Z - CLIFF_EDGE_Z), 0, 1);
       var descend = CLIFF_TOP_Y * (1 - smooth(ud)) + 8.5 * smooth(ud);
-      if (mode === 'paraglide') {
-        // Buoyant aerial lift early in launch before settling smoothly down to the valley floor
-        return descend + Math.sin(ud * Math.PI) * 14.0;
-      }
+      if (mode === 'paraglide') return descend + Math.sin(ud * Math.PI) * 14.0;
       return descend;
     }
     var base = 8.5;
-    if (z > 7480 && z < 8180) {
-      var u6 = clamp((z - 7480) / 700, 0, 1);
+    if (z > 7440 && z < 8240) {
+      var u6 = clamp((z - 7440) / 800, 0, 1);
       base += (1 - Math.cos(u6 * Math.PI * 2)) * 2.5;
     }
     return base;
   }
 
   function terrainHeight(x, z) {
-    if (z <= FOREST_END_Z + 40) {
-      var baseR = ridgeRise(clamp(z, 0, FOREST_END_Z));
-      var trailDist = Math.abs(x - pathX(clamp(z, 0, FOREST_END_Z)));
-      var carve = smooth((trailDist - 18) / 105);
-      var rolling = (Math.sin(x * 0.0042 + z * 0.0031) * 34 + Math.cos(x * 0.0068 - z * 0.0048) * 18 + 10) * carve;
-      var h = baseR + rolling;
+    var trailDist = z <= FOREST_END_Z + 80 ? Math.abs(x - pathX(clamp(z, 0, FOREST_END_Z))) : 999;
+    var carve = z <= FOREST_END_Z + 80 ? smooth((trailDist - 18) / 105) : 1;
+    var rolling = (Math.sin(x * 0.0042 + z * 0.0031) * 38 + Math.cos(x * 0.0068 - z * 0.0048) * 20 + 24) * carve;
+    var gentleTrailBed = Math.sin(z * 0.0038) * 6 + 4;
+    var h = Math.max(gentleTrailBed, rolling);
 
-      var distTarn = Math.hypot(x - TARN_X, z - TARN_Z);
-      if (distTarn < TARN_R + 48) {
-        var basinBlend = 1 - smooth((distTarn - (TARN_R - 20)) / 68);
-        var bedY = (TARN_Y - 14) + Math.sin(distTarn * 0.04) * 2;
-        h = h * (1 - basinBlend) + bedY * basinBlend;
-      }
-      return h;
+    var distTarn = Math.hypot(x - TARN_X, z - TARN_Z);
+    if (distTarn < TARN_R + 48) {
+      var basinBlend = 1 - smooth((distTarn - (TARN_R - 20)) / 68);
+      var bedY = -14 + Math.sin(distTarn * 0.04) * 2;
+      h = h * (1 - basinBlend) + bedY * basinBlend;
     }
-    // Sheer cliff drop right after z = 2000 into the deep valley floor
-    var drop = smooth((z - FOREST_END_Z) / 160);
-    return CLIFF_TOP_Y * (1 - drop) + 5.0 * drop;
+    if (z > 1760) {
+      var taper = smooth((z - 1760) / 260);
+      h = h * (1 - taper) + 5.0 * taper;
+    }
+    return h;
   }
 
   function cameraState(p, mode) {
@@ -99,39 +100,47 @@
     var lookY = walkDeckY(az, mode) + 13.5;
     var lookZ = az;
 
-    if (camZ > 640 && camZ < 1240) {
-      var tarnGlance = Math.sin(clamp((camZ - 640) / 600, 0, 1) * Math.PI) * 0.30;
+    // Strong pan over toward The Black Tarn pond, swimming fish, lily pads, and hopping frogs
+    if (camZ > 560 && camZ < 1280) {
+      var tarnGlance = Math.sin(clamp((camZ - 560) / 720, 0, 1) * Math.PI) * 0.65;
       lookX = lookX * (1 - tarnGlance) + TARN_X * tarnGlance;
-      lookY = lookY * (1 - tarnGlance) + (TARN_Y + 8) * tarnGlance;
+      lookY = lookY * (1 - tarnGlance) + (TARN_Y + 6) * tarnGlance;
       lookZ = lookZ * (1 - tarnGlance) + TARN_Z * tarnGlance;
     }
 
-    // At the Cliff Precipice (z 1880..2080), look slightly out and down over the vast canyon river
-    if (camZ > 1860 && camZ < 2140) {
-      var edgePeek = Math.sin(clamp((camZ - 1860) / 280, 0, 1) * Math.PI);
+    // At the Finale Cliff Precipice (z 17820..18100), look out & down toward The Half-Sunken Orrery below
+    if (camZ > 17820 && camZ < 18120) {
+      var edgePeek = Math.sin(clamp((camZ - 17820) / 300, 0, 1) * Math.PI);
       lookY -= edgePeek * 18;
     }
 
-    var realmIdx = camZ < DESCENT_END_Z ? -1 : clamp(Math.floor((camZ - DESCENT_END_Z) / 620), 0, 19);
+    var realmIdx = -1;
     var act = 1;
-    if (camZ >= DESCENT_END_Z) act = 5 + realmIdx;
-    else if (camZ >= FOREST_END_Z) act = 4;
-    else if (camZ >= 1350) act = 3;
-    else if (camZ >= 640) act = 2;
+    if (camZ < FOREST_END_Z) {
+      act = camZ < 640 ? 1 : (camZ < 1350 ? 2 : 3);
+    } else if (camZ < CLIFF_EDGE_Z) {
+      realmIdx = clamp(Math.floor((camZ - FOREST_END_Z) / 840), 0, 18);
+      act = 4 + realmIdx;
+    } else if (camZ < DESCENT_END_Z) {
+      act = 23;
+    } else {
+      realmIdx = 19;
+      act = 24;
+    }
 
     if (realmIdx >= 0) {
-      var localU = clamp((camZ - (DESCENT_END_Z + realmIdx * 620)) / 620, 0, 1);
+      var b = Realms ? Realms.realmBounds(realmIdx) : { z0: 2000 + realmIdx * 840, z1: 2000 + (realmIdx + 1) * 840 };
+      var localU = clamp((camZ - b.z0) / Math.max(1, b.z1 - b.z0), 0, 1);
       var focus = Math.sin(localU * Math.PI);
       if (realmIdx === 0) { lookX += focus * 18; lookY -= focus * 3; }
       else if (realmIdx === 1) { lookX -= focus * 24; lookY += focus * 16; }
-      else if (realmIdx === 3) { lookY += focus * 28; }
-      else if (realmIdx === 4) { lookY += focus * 18; }
-      else if (realmIdx === 5) { lookX -= focus * 26; lookY += focus * 6; }
-      else if (realmIdx === 6) { lookY -= focus * 4; }
-      else if (realmIdx === 7) { lookX -= focus * 20; lookY -= focus * 3; }
+      else if (realmIdx === 3) { lookY += focus * 30; }
+      else if (realmIdx === 4) { lookY += focus * 14; }
+      else if (realmIdx === 6) { lookY += focus * 16; }
       else if (realmIdx === 11) { lookX += focus * 22; lookY += focus * 14; }
       else if (realmIdx === 13) { lookY += focus * 22; }
-      else if (realmIdx === 14) { lookY += focus * 24; }
+      else if (realmIdx === 14) { lookY += focus * 26; }
+      else if (realmIdx === 15) { lookX -= focus * 24; lookY += focus * 14; }
       else if (realmIdx === 17) { lookY += focus * 28; }
       else if (realmIdx === 19) { lookX += focus * 22; lookY -= focus * 4; }
     }
@@ -152,24 +161,27 @@
       var tx = pathX(z) + side * lane;
       var ty = terrainHeight(tx, z);
       if (Math.hypot(tx - TARN_X, z - TARN_Z) < TARN_R + 10) continue;
-      if (z > FOREST_END_Z - 110 && Math.abs(tx - pathX(FOREST_END_Z)) < 75) continue;
+      if (z > FOREST_END_Z - 90 && Math.abs(tx - pathX(FOREST_END_Z)) < 70) continue;
       trees.push({ x: tx, y: ty, z: z, scale: 0.9 + hash(3, i, 3) * 1.35 });
     }
 
     var flora = [];
     for (var fl = 0; fl < 480; fl++) {
-      var flz = 25 + hash(5, fl, 1) * (FOREST_END_Z - 55);
+      var flz = 25 + hash(5, fl, 1) * (FOREST_END_Z - 40);
       var flSide = fl % 2 === 0 ? -1 : 1;
       var flx = pathX(flz) + flSide * (10 + hash(5, fl, 2) * 44);
       if (Math.hypot(flx - TARN_X, flz - TARN_Z) < TARN_R + 6) continue;
       flora.push({ x: flx, y: terrainHeight(flx, flz), z: flz, isFlower: hash(5, fl, 3) < 0.45, hueKind: hash(5, fl, 4) });
     }
 
+    // 90 fireflies strictly inside forest: half near trail, half deep back among the pine trees for depth!
     var fireflies = [];
     for (var f = 0; f < 90; f++) {
-      var fz = 35 + hash(9, f, 1) * (FOREST_END_Z - 100);
-      var fx = pathX(fz) + (hash(9, f, 2) - 0.5) * 190;
-      var fy = Math.max(TARN_Y + 3, terrainHeight(fx, fz)) + 4 + hash(9, f, 3) * 26;
+      var fz = 35 + hash(9, f, 1) * (FOREST_END_Z - 90);
+      var deep = f >= 45;
+      var fSide = f % 2 === 0 ? -1 : 1;
+      var fx = pathX(fz) + (deep ? fSide * (115 + hash(9, f, 2) * 235) : (hash(9, f, 2) - 0.5) * 145);
+      var fy = Math.max(TARN_Y + 3, terrainHeight(fx, fz)) + 4 + hash(9, f, 3) * (deep ? 38 : 22);
       fireflies.push({ x: fx, y: fy, z: fz, phase: hash(9, f, 4) * Math.PI * 2 });
     }
 
@@ -199,7 +211,7 @@
     var vw = win.innerWidth, vh = win.innerHeight;
     var unlocked = false, promptShown = false, raf = 0, lastSub = '', endShown = false;
     var lookOffsetX = 0, lookOffsetY = 0, targetLookX = 0, targetLookY = 0;
-    var descentMode = null; // null until chosen at cliff precipice -> 'paraglide' | 'walk'
+    var descentMode = null;
     var autoGlideActive = false;
     var engine = null, initStarted = false;
 
@@ -230,7 +242,7 @@
         audioState.gain.gain.setTargetAtTime(0.0001, t, 0.25);
         return;
       }
-      var isWind = st.act === 4 && st.mode === 'paraglide';
+      var isWind = st.act === 23 && st.mode === 'paraglide';
       var isWaterfall = st.realmIdx === 1 || st.realmIdx === 6 || st.realmIdx === 17;
       audioState.filter.frequency.setTargetAtTime(isWind ? 520 : (isWaterfall ? 680 : 320), t, 0.25);
       audioState.gain.gain.setTargetAtTime(isWind ? 0.022 : (isWaterfall ? 0.018 : 0.008), t, 0.25);
@@ -269,10 +281,9 @@
         autoGlideActive = true;
       } else {
         autoGlideActive = false;
-        // Nudge cleanly onto the start of the cliff switchback path
         var r = track.getBoundingClientRect();
         var trackRange = Math.max(1, track.offsetHeight - vh);
-        var startDescentTop = r.top + win.scrollY + (2120 / TOTAL_END_Z) * trackRange;
+        var startDescentTop = r.top + win.scrollY + ((CLIFF_EDGE_Z + 120) / TOTAL_END_Z) * trackRange;
         win.scrollTo({ top: Math.round(startDescentTop), behavior: 'smooth' });
       }
       queue();
@@ -335,7 +346,7 @@
       if (!s) return c;
       var grd = s.createRadialGradient(32, 34, 0, 32, 34, 24);
       grd.addColorStop(0, 'rgba(232, 255, 165, 1)');
-      grd.addColorStop(0.24, 'rgba(182, 255, 120, 0.75)');
+      grd.addColorStop(0.24, 'rgba(182, 255, 120, 0.78)');
       grd.addColorStop(1, 'rgba(120, 220, 140, 0)');
       s.fillStyle = grd;
       s.fillRect(0, 0, 64, 64);
@@ -366,7 +377,7 @@
 
       var scene = new THREE.Scene();
       scene.background = new THREE.Color(0x060b12);
-      scene.fog = new THREE.FogExp2(0x070d15, 0.00074);
+      scene.fog = new THREE.FogExp2(0x070d15, 0.00070);
       var camera = new THREE.PerspectiveCamera(58, vw / Math.max(1, vh), 1.5, 3400);
       var worldData = buildWorldData();
 
@@ -375,8 +386,9 @@
         uPixelRatio: { value: pr },
         uScale: { value: vh * 0.5 },
         uFogColor: { value: new THREE.Color(0x070d15) },
-        uFogDensity: { value: 0.00074 },
-        uSkyAlpha: { value: 0.9 }
+        uFogDensity: { value: 0.00070 },
+        uSkyAlpha: { value: 0.94 },
+        uRainIntensity: { value: 0.15 }
       };
 
       var occMat = new THREE.MeshBasicMaterial({
@@ -386,16 +398,17 @@
 
       var shaders = Realms.createShaders(THREE, sharedUniforms);
 
-      // ---- CAMERA-CENTERED STARFIELD & SKY DOME ----
+      // ---- STARRY NIGHT SKY DOME (2600 crisp stars + Milky Way band!) ----
       var skyPos = [], skyCol = [], skySize = [];
-      for (var si = 0; si < 950; si++) {
+      for (var si = 0; si < 2600; si++) {
         var theta = hash(41, si, 1) * Math.PI * 2;
-        var phi = hash(41, si, 2) * Math.PI * 0.44;
-        var rSky = 1400 + hash(41, si, 3) * 320;
-        skyPos.push(Math.cos(theta) * Math.cos(phi) * rSky, 80 + Math.sin(phi) * rSky, Math.sin(theta) * Math.cos(phi) * rSky);
-        var isWisp = hash(41, si, 4) < 0.25;
-        if (isWisp) { skyCol.push(0.24, 0.42, 0.56); skySize.push(5.5); }
-        else { skyCol.push(0.74, 0.86, 1.0); skySize.push(2.0 + hash(41, si, 5) * 1.4); }
+        var phi = Math.pow(hash(41, si, 2), 0.72) * Math.PI * 0.46;
+        var rSky = 1400 + hash(41, si, 3) * 340;
+        skyPos.push(Math.cos(theta) * Math.cos(phi) * rSky, 60 + Math.sin(phi) * rSky, Math.sin(theta) * Math.cos(phi) * rSky);
+        var kind = hash(41, si, 4);
+        if (kind < 0.16) { skyCol.push(0.28, 0.48, 0.68); skySize.push(4.8); }
+        else if (kind < 0.34) { skyCol.push(0.98, 0.88, 0.70); skySize.push(2.4 + hash(41, si, 5) * 1.4); }
+        else { skyCol.push(0.76, 0.88, 1.0); skySize.push(1.6 + hash(41, si, 5) * 1.6); }
       }
       var skyGeo = new THREE.BufferGeometry();
       skyGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(skyPos), 3));
@@ -408,10 +421,10 @@
           'uniform float uTime; uniform float uPixelRatio; uniform float uScale;',
           'varying vec3 vCol; varying float vSize;',
           'void main(){',
-          '  vec3 p = position; p.x += sin(uTime * 0.05 + position.z * 0.01) * 4.0;',
+          '  vec3 p = position; p.x += sin(uTime * 0.04 + position.z * 0.01) * 3.0;',
           '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
           '  vCol = color; vSize = aSize;',
-          '  gl_PointSize = clamp((aSize * uScale / max(1.0, -mv.z)) * uPixelRatio, 1.0, 5.2);',
+          '  gl_PointSize = clamp((aSize * uScale / max(1.0, -mv.z)) * uPixelRatio, 1.1, 5.4);',
           '  gl_Position = projectionMatrix * mv;',
           '}'
         ].join('\n'),
@@ -420,7 +433,7 @@
           'varying vec3 vCol; varying float vSize;',
           'void main(){',
           '  float d = length(gl_PointCoord - 0.5); if(d > 0.5) discard;',
-          '  float a = smoothstep(0.5, 0.06, d) * (vSize > 3.5 ? 0.20 : 0.72) * uSkyAlpha;',
+          '  float a = smoothstep(0.5, 0.06, d) * (vSize > 3.6 ? 0.24 : 0.86) * uSkyAlpha;',
           '  gl_FragColor = vec4(vCol, a);',
           '}'
         ].join('\n'),
@@ -430,19 +443,15 @@
       skyDome.renderOrder = 0;
       scene.add(skyDome);
 
-      // ---- PARAGLIDER CANOPY & SUSPENSION LINES (visible during paraglide mode!) ----
+      // ---- PARAGLIDER CANOPY & LINES (for the Finale Cliff Descent) ----
       var pgGroup = new THREE.Group();
       var pgPos = [], pgCol = [], pgSize = [];
       for (var arc = 0; arc < 110; arc++) {
         var u = (arc / 109) * 2 - 1;
         for (var ch = 0; ch < 12; ch++) {
           var v = (ch / 11) * 2 - 1;
-          var wx = u * 16;
-          var wy = 11.5 - u * u * 3.8 + (1 - Math.abs(v)) * 0.7;
-          var wz = v * 4.2;
-          pgPos.push(wx, wy, wz);
-          var isEdge = Math.abs(u) > 0.88 || Math.abs(v) > 0.85;
-          if (isEdge) { pgCol.push(0.42, 0.96, 0.86); pgSize.push(2.1); }
+          pgPos.push(u * 16, 11.5 - u * u * 3.8 + (1 - Math.abs(v)) * 0.7, v * 4.2);
+          if (Math.abs(u) > 0.88 || Math.abs(v) > 0.85) { pgCol.push(0.42, 0.96, 0.86); pgSize.push(2.1); }
           else { pgCol.push(0.86, 0.94, 1.0); pgSize.push(1.5); }
         }
       }
@@ -465,7 +474,7 @@
       pgGroup.visible = false;
       scene.add(pgGroup);
 
-      // ---- ZONE 0: CULLED FOREST RIDGE & ALPINE MOUNTAINS (z -60..2080) ----
+      // ---- ZONE 0: FOREST WALK + FANTASY LANTERNS + BLACK TARN POND WITH ANIMATED FISH & FROGS ----
       var forestGroup = new THREE.Group();
       var wPos = [], wCol = [], wSize = [];
       var gPos = [], gCol = [], gSize = [];
@@ -474,56 +483,37 @@
       var wtPos = [], wtCol = [], wtPhase = [], wtKind = [];
 
       function addP(x, y, z, r, g, b, sz) { wPos.push(x, y, z); wCol.push(r, g, b); wSize.push(sz || 1.45); }
-      function addG(x, y, z, r, g, b, sz) { gPos.push(x, y, z); gCol.push(r, g, b); gSize.push(sz || 2.0); }
+      function addG(x, y, z, r, g, b, sz) { gPos.push(x, y, z); gCol.push(r, g, b); gSize.push(sz || 2.2); }
 
       var terrOccGeo = new THREE.PlaneGeometry(2800, 2240, 110, 100);
       terrOccGeo.rotateX(-Math.PI / 2);
       terrOccGeo.translate(0, 0, 1020);
       var tPos = terrOccGeo.attributes.position;
-      for (var vi = 0; vi < tPos.count; vi++) {
-        tPos.setY(vi, terrainHeight(tPos.getX(vi), tPos.getZ(vi)) - 2.2);
-      }
+      for (var vi = 0; vi < tPos.count; vi++) tPos.setY(vi, terrainHeight(tPos.getX(vi), tPos.getZ(vi)) - 2.2);
       var terrOccMesh = new THREE.Mesh(terrOccGeo, occMat);
       terrOccMesh.renderOrder = 0;
       forestGroup.add(terrOccMesh);
 
-      // Colossal Alpine Mountains flanking the Forest ascent (320-440u tall!)
+      // Colossal Alpine Mountains framing the Forest valley (340-460u tall)
       for (var fm = 0; fm < 6; fm++) {
-        var fSide = fm % 2 === 0 ? -1 : 1;
-        var fmz = 220 + fm * 310;
-        var fmx = pathX(fmz) + fSide * (360 + hash(14, fm, 1) * 140);
-        var fmh = 320 + hash(14, fm, 2) * 120;
-        var fmBase = ridgeRise(fmz) - 20;
+        var fSide = fm % 2 === 0 ? -1 : 1, fmz = 220 + fm * 310;
+        var fmx = pathX(fmz) + fSide * (380 + hash(14, fm, 1) * 140), fmh = 340 + hash(14, fm, 2) * 120;
         var mOcc = new THREE.Mesh(new THREE.BoxGeometry(220, fmh * 0.78, 220), occMat);
-        mOcc.position.set(fmx, fmBase + fmh * 0.39, fmz); mOcc.renderOrder = 0; forestGroup.add(mOcc);
+        mOcc.position.set(fmx, fmh * 0.39 - 16, fmz); mOcc.renderOrder = 0; forestGroup.add(mOcc);
         for (var mp = 0; mp < 1600; mp++) {
-          var mu = Math.pow(hash(14, fm * 2000 + mp, 1), 0.82);
-          var ma = hash(14, fm * 2000 + mp, 2) * Math.PI * 2;
+          var mu = Math.pow(hash(14, fm * 2000 + mp, 1), 0.82), ma = hash(14, fm * 2000 + mp, 2) * Math.PI * 2;
           var mr = (0.35 + hash(14, fm * 2000 + mp, 3) * 0.65) * (1 - mu * 0.85) * (0.75 + Math.abs(Math.cos(ma * 2.5 + mu * 2)) * 0.35);
-          var tSnow = smooth((mu - 0.56) / 0.44);
-          var msh = 0.8 + hash(14, fm * 2000 + mp, 4) * 0.4;
-          addP(
-            fmx + Math.cos(ma) * mr * 210,
-            fmBase + mu * fmh,
-            fmz + Math.sin(ma) * mr * 210,
-            (0.10 * (1 - tSnow) + 0.34 * tSnow) * msh,
-            (0.18 * (1 - tSnow) + 0.42 * tSnow) * msh,
-            (0.22 * (1 - tSnow) + 0.52 * tSnow) * msh,
-            1.5 + tSnow * 0.45
-          );
+          var tSnow = smooth((mu - 0.55) / 0.45), msh = 0.8 + hash(14, fm * 2000 + mp, 4) * 0.4;
+          addP(fmx + Math.cos(ma) * mr * 220, -16 + mu * fmh, fmz + Math.sin(ma) * mr * 220, (0.10 * (1 - tSnow) + 0.34 * tSnow) * msh, (0.18 * (1 - tSnow) + 0.42 * tSnow) * msh, (0.22 * (1 - tSnow) + 0.52 * tSnow) * msh, 1.55 + tSnow * 0.45);
         }
       }
 
-      // Organic jittered forest floor rising smoothly up toward the Cliff Precipice
       for (var fi = 0; fi < 32000; fi++) {
-        var jz = -60 + hash(1, fi, 1) * 2060;
-        var sideF = fi % 2 === 0 ? -1 : 1;
+        var jz = -60 + hash(1, fi, 1) * 2140, sideF = fi % 2 === 0 ? -1 : 1;
         var distF = Math.pow(hash(1, fi, 2), 1.45) * 900;
-        var jx = pathX(jz) + sideF * distF + (hash(1, fi, 3) - 0.5) * 14;
-        var jy = terrainHeight(jx, jz);
+        var jx = pathX(jz) + sideF * distF + (hash(1, fi, 3) - 0.5) * 14, jy = terrainHeight(jx, jz);
         if (jy < TARN_Y - 0.6 && Math.hypot(jx - TARN_X, jz - TARN_Z) < TARN_R + 4) continue;
-        var tone = 0.78 + hash(1, fi, 4) * 0.44;
-        var tSlope = clamp((jy - 10) / 110, 0, 1);
+        var tone = 0.78 + hash(1, fi, 4) * 0.44, tSlope = clamp(jy / 65, 0, 1);
         addP(jx, jy, jz, (0.09 + 0.08 * tSlope) * tone, (0.24 + 0.12 * tSlope) * tone, (0.19 + 0.12 * tSlope) * tone, 1.4);
       }
 
@@ -553,26 +543,38 @@
           wdCol.push(0.14, 0.44, 0.30); wdAmp.push(0.30 * (fh / 3.4)); wdPhase.push(fl * 0.4);
         }
         if (fItem.isFlower) {
-          var isWarm = fItem.hueKind > 0.65;
-          var br = isWarm ? [0.95, 0.72, 0.48] : [0.52, 0.94, 0.78];
+          var isWarm = fItem.hueKind > 0.65, br = isWarm ? [0.95, 0.72, 0.48] : [0.52, 0.94, 0.78];
           for (var bp = 0; bp < 5; bp++) {
-            addG(fItem.x + (hash(6, fl * 19 + bp, 4) - 0.5) * 2.0, fItem.y + 3.0 + hash(6, fl * 19 + bp, 5) * 1.2, fItem.z + (hash(6, fl * 19 + bp, 6) - 0.5) * 2.0, br[0], br[1], br[2], 1.7);
+            addG(fItem.x + (hash(6, fl * 19 + bp, 4) - 0.5) * 2.0, fItem.y + 3.0 + hash(6, fl * 19 + bp, 5) * 1.2, fItem.z + (hash(6, fl * 19 + bp, 6) - 0.5) * 2.0, br[0], br[1], br[2], 1.8);
           }
         }
       }
 
-      for (var lz = 240; lz <= FOREST_END_Z - 60; lz += 340) {
-        var lSide = ((lz / 340 | 0) % 2 === 0) ? -1 : 1;
-        var lx = pathX(lz) + lSide * 17, ly = terrainHeight(lx, lz);
+      // BIGGER FANTASY HANGING LANTERNS along the forest trail (curved gnarled shepherd's crook + hanging amber crystal orb!)
+      for (var lz = 220; lz <= FOREST_END_Z - 140; lz += 320) {
+        var lSide = ((lz / 320 | 0) % 2 === 0) ? -1 : 1;
+        var lx = pathX(lz) + lSide * 19, ly = terrainHeight(lx, lz);
         if (Math.hypot(lx - TARN_X, lz - TARN_Z) < TARN_R + 8) continue;
-        for (var ps = 0; ps < 24; ps++) addP(lx, ly + ps * 0.62, lz, 0.32, 0.22, 0.16, 1.4);
-        for (var lb = 0; lb < 14; lb++) {
-          addG(lx - lSide * 1.8 + (hash(7, lz + lb, 1) - 0.5) * 1.4, ly + 13.5 + (hash(7, lz + lb, 2) - 0.5) * 1.4, lz + (hash(7, lz + lb, 3) - 0.5) * 1.4, 0.96, 0.86, 0.58, 2.2);
+        // Curved gnarled wooden crook post
+        for (var ps = 0; ps < 32; ps++) {
+          var pu = ps / 31;
+          var crookX = -lSide * Math.pow(pu, 2.2) * 4.5;
+          var crookY = pu * 22.0 + Math.sin(pu * Math.PI) * 1.2;
+          addP(lx + crookX, ly + crookY, lz, 0.30, 0.20, 0.13, 1.6);
+        }
+        var orbX = lx - lSide * 4.5, orbY = ly + 19.2;
+        // Lantern iron cap & hanging chain
+        addP(orbX, orbY + 2.4, lz, 0.25, 0.28, 0.34, 1.5);
+        addP(orbX, orbY + 1.5, lz, 0.25, 0.28, 0.34, 1.4);
+        // Large luminous warm fantasy lantern crystal orb
+        for (var lb = 0; lb < 26; lb++) {
+          var angL = hash(7, lz + lb, 1) * Math.PI * 2, radL = hash(7, lz + lb, 2) * 1.9;
+          addG(orbX + Math.cos(angL) * radL, orbY + (hash(7, lz + lb, 3) - 0.5) * 2.8, lz + Math.sin(angL) * radL, 1.0, 0.80, 0.42, 4.4);
         }
       }
 
-      // High-valley Black Tarn mirror pond + ripples
-      for (var tp = 0; tp < 5200; tp++) {
+      // Black Tarn mirror pond + lily pads for the animated frogs!
+      for (var tp = 0; tp < 5600; tp++) {
         var ta = hash(22, tp, 1) * Math.PI * 2, trR = Math.sqrt(hash(22, tp, 2)) * TARN_R;
         var wxT = TARN_X + Math.cos(ta) * trR, wzT = TARN_Z + Math.sin(ta) * trR, phT = hash(22, tp, 4) * 6.283;
         dwPos.push(wxT, TARN_Y, wzT); dwCol.push(0.03, 0.08, 0.13); dwPhase.push(phT);
@@ -588,12 +590,72 @@
           wtCol.push(0.46, 0.78, 0.88); wtPhase.push(rn * 1.2 + rp * 0.1); wtKind.push(1);
         }
       }
-
-      // Cliff Precipice stone lip & launch platform markers right at z = 1995
-      for (var cp = -16; cp <= 16; cp++) {
-        addP(cp * 2.2, CLIFF_TOP_Y + 0.5, FOREST_END_Z - 4, 0.34, 0.38, 0.44, 1.5);
-        if (Math.abs(cp) === 12) addG(cp * 2.2, CLIFF_TOP_Y + 6.0, FOREST_END_Z - 4, 0.46, 0.96, 0.82, 2.8);
+      // Circular lily pads scattered across The Black Tarn
+      var pads = [];
+      for (var pd = 0; pd < 14; pd++) {
+        var pa = (pd / 14) * Math.PI * 2 + 0.3, prP = 26 + (pd % 3) * 26;
+        var pxP = TARN_X + Math.cos(pa) * prP, pzP = TARN_Z + Math.sin(pa) * prP;
+        pads.push({ x: pxP, z: pzP });
+        for (var pp = 0; pp < 24; pp++) {
+          var pAng = hash(25, pd * 30 + pp, 1) * Math.PI * 2, pRad = Math.sqrt(hash(25, pd * 30 + pp, 2)) * 4.5;
+          addP(pxP + Math.cos(pAng) * pRad, TARN_Y + 0.32, pzP + Math.sin(pAng) * pRad, 0.14, 0.48, 0.28, 1.5);
+        }
       }
+
+      // Animated Pond Fish (18 koi/fish, 4 points each = 72 points) & Hopping Frogs (10 frogs, 3 points each = 30 points)
+      var fishData = [];
+      for (var fsh = 0; fsh < 18; fsh++) {
+        fishData.push({
+          cx: TARN_X + (hash(26, fsh, 1) - 0.5) * 90,
+          cz: TARN_Z + (hash(26, fsh, 2) - 0.5) * 90,
+          rx: 14 + hash(26, fsh, 3) * 26,
+          rz: 12 + hash(26, fsh, 4) * 24,
+          speed: 0.45 + hash(26, fsh, 5) * 0.45,
+          phase: hash(26, fsh, 6) * Math.PI * 2,
+          isGold: fsh % 2 === 0
+        });
+      }
+      var fishPos = new Float32Array(18 * 4 * 3), fishCol = new Float32Array(18 * 4 * 3), fishSz = new Float32Array(18 * 4);
+      for (var fsh2 = 0; fsh2 < 18; fsh2++) {
+        var isG = fishData[fsh2].isGold;
+        for (var seg = 0; seg < 4; seg++) {
+          var idx = (fsh2 * 4 + seg) * 3;
+          fishCol[idx] = isG ? 0.98 : 0.62;
+          fishCol[idx + 1] = isG ? 0.62 : 0.94;
+          fishCol[idx + 2] = isG ? 0.22 : 0.98;
+          fishSz[fsh2 * 4 + seg] = 2.6 - seg * 0.45;
+        }
+      }
+      var fishGeo = new THREE.BufferGeometry();
+      fishGeo.setAttribute('position', new THREE.BufferAttribute(fishPos, 3));
+      fishGeo.setAttribute('color', new THREE.BufferAttribute(fishCol, 3));
+      fishGeo.setAttribute('aSize', new THREE.BufferAttribute(fishSz, 1));
+      var fishPts = new THREE.Points(fishGeo, shaders.glowMat);
+      fishPts.renderOrder = 3;
+      forestGroup.add(fishPts);
+
+      var frogData = [];
+      for (var frg = 0; frg < 10; frg++) {
+        var pA = pads[frg % pads.length], pB = pads[(frg + 3) % pads.length];
+        frogData.push({ ax: pA.x, az: pA.z, bx: pB.x, bz: pB.z, phase: frg * 0.72, rate: 0.34 + (frg % 3) * 0.08 });
+      }
+      var frogPos = new Float32Array(10 * 3 * 3), frogCol = new Float32Array(10 * 3 * 3), frogSz = new Float32Array(10 * 3);
+      for (var frg2 = 0; frg2 < 10; frg2++) {
+        for (var fp2 = 0; fp2 < 3; fp2++) {
+          var fIdx = (frg2 * 3 + fp2) * 3;
+          frogCol[fIdx] = fp2 === 0 ? 0.56 : 0.42;
+          frogCol[fIdx + 1] = 0.98;
+          frogCol[fIdx + 2] = 0.46;
+          frogSz[frg2 * 3 + fp2] = fp2 === 0 ? 3.2 : 2.2;
+        }
+      }
+      var frogGeo = new THREE.BufferGeometry();
+      frogGeo.setAttribute('position', new THREE.BufferAttribute(frogPos, 3));
+      frogGeo.setAttribute('color', new THREE.BufferAttribute(frogCol, 3));
+      frogGeo.setAttribute('aSize', new THREE.BufferAttribute(frogSz, 1));
+      var frogPts = new THREE.Points(frogGeo, shaders.glowMat);
+      frogPts.renderOrder = 3;
+      forestGroup.add(frogPts);
 
       var ffGeo = new THREE.BufferGeometry();
       var ffPos = new Float32Array(worldData.fireflies.length * 3);
@@ -603,7 +665,7 @@
       }
       ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3));
       var ffPoints = new THREE.Points(ffGeo, new THREE.PointsMaterial({
-        size: 4.5, map: new THREE.CanvasTexture(makeFireflySprite()),
+        size: 5.4, map: new THREE.CanvasTexture(makeFireflySprite()),
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
       }));
       ffPoints.renderOrder = 2;
@@ -626,88 +688,14 @@
       addGroupPts(forestGroup, wtPos, wtCol, shaders.waterMat, 2, { aPhase: wtPhase, aKind: wtKind });
       scene.add(forestGroup);
 
-      // ---- ZONE 1: CLIFF PRECIPICE DESCENT (z 1950..3880) ----
-      var descentGroup = new THREE.Group();
-      var dPos = [], dCol = [], dSize = [], dGPos = [], dGCol = [], dGSize = [], dDWPos = [], dDWCol = [], dDWPh = [], dWPos = [], dWCol = [], dWPh = [], dWK = [];
-      // Sheer cliff wall dropping straight down at z = 2000..2150
-      var cliffOcc = new THREE.Mesh(new THREE.BoxGeometry(560, 90, 120), occMat);
-      cliffOcc.position.set(0, 48, FOREST_END_Z - 45); cliffOcc.renderOrder = 0; descentGroup.add(cliffOcc);
-      for (var cw = 0; cw < 6500; cw++) {
-        var cxW = (hash(31, cw, 1) - 0.5) * 580;
-        var cuW = hash(31, cw, 2);
-        var czW = FOREST_END_Z + cuW * 125 + (hash(31, cw, 3) - 0.5) * 14;
-        var cyW = CLIFF_TOP_Y * (1 - cuW) + 5.0 * cuW;
-        var shW = 0.8 + hash(31, cw, 4) * 0.35;
-        dPos.push(cxW, cyW, czW); dCol.push(0.18 * shW, 0.22 * shW, 0.28 * shW); dSize.push(1.5);
-      }
-      // Carved switchback cliff path descending from z=2000..3800 with stone retaining walls & warm lanterns
-      for (var sw = 0; sw < 560; sw++) {
-        var sz = FOREST_END_Z + (sw / 559) * (DESCENT_END_Z - FOREST_END_Z);
-        var sx = pathX(sz, 'walk'), sy = walkDeckY(sz, 'walk');
-        for (var sp = 0; sp < 7; sp++) {
-          var off = (sp / 6 - 0.5) * 12;
-          dPos.push(sx + off, sy, sz); dCol.push(0.30, 0.28, 0.26); dSize.push(1.4);
-        }
-        // Stone cliff retaining slope underneath the switchback road
-        for (var sl = 1; sl <= 5; sl++) {
-          dPos.push(sx + (hash(32, sw * 6 + sl, 1) - 0.5) * 16, sy - sl * 3.5, sz);
-          dCol.push(0.16, 0.20, 0.25); dSize.push(1.45);
-        }
-        if (sw % 22 === 0) {
-          dGPos.push(sx + 6.5, sy + 4.5, sz); dGCol.push(0.98, 0.80, 0.48); dGSize.push(2.3);
-        }
-      }
-      // Deep canyon river flowing down the valley floor underneath the paraglider flight path
-      for (var vr = 0; vr < 450; vr++) {
-        var rzD = FOREST_END_Z + 120 + (vr / 449) * (DESCENT_END_Z - FOREST_END_Z - 120);
-        var rxD = Math.sin(rzD * 0.005) * 35;
-        for (var rix = -8; rix <= 8; rix++) {
-          var pxD = rxD + rix * 3.8 + (hash(33, vr * 20 + rix, 1) - 0.5) * 3;
-          var phD = hash(33, vr * 20 + rix, 2) * 6.28;
-          dDWPos.push(pxD, 6.0, rzD); dDWCol.push(0.03, 0.09, 0.15); dDWPh.push(phD);
-          if (Math.abs(rix) < 6 && vr % 3 === 0) {
-            dWPos.push(pxD, 6.18, rzD); dWCol.push(0.48, 0.84, 0.94); dWPh.push(phD); dWK.push(2);
-          }
-        }
-      }
-      // Towering valley mountains flanking the descent
-      for (var dm = 0; dm < 6; dm++) {
-        var dSide = dm % 2 === 0 ? -1 : 1, dmz = FOREST_END_Z + 280 + dm * 260;
-        var dmx = dSide * (360 + hash(34, dm, 1) * 140), dmh = 340 + hash(34, dm, 2) * 120;
-        var dmOcc = new THREE.Mesh(new THREE.BoxGeometry(220, dmh * 0.78, 220), occMat);
-        dmOcc.position.set(dmx, dmh * 0.39, dmz); dmOcc.renderOrder = 0; descentGroup.add(dmOcc);
-        for (var dp = 0; dp < 1500; dp++) {
-          var du = Math.pow(hash(34, dm * 2000 + dp, 1), 0.82);
-          var da = hash(34, dm * 2000 + dp, 2) * Math.PI * 2;
-          var dr = (0.35 + hash(34, dm * 2000 + dp, 3) * 0.65) * (1 - du * 0.85);
-          var tS = smooth((du - 0.56) / 0.44);
-          dPos.push(dmx + Math.cos(da) * dr * 210, du * dmh, dmz + Math.sin(da) * dr * 210);
-          dCol.push(0.11 * (1 - tS) + 0.32 * tS, 0.16 * (1 - tS) + 0.40 * tS, 0.22 * (1 - tS) + 0.50 * tS);
-          dSize.push(1.5 + tS * 0.45);
-        }
-      }
-      addGroupPts(descentGroup, dPos, dCol, shaders.staticMat, 1, { aSize: dSize });
-      addGroupPts(descentGroup, dGPos, dGCol, shaders.glowMat, 2, { aSize: dGSize });
-      addGroupPts(descentGroup, dDWPos, dDWCol, shaders.darkWaterMat, 1, { aPhase: dDWPh });
-      addGroupPts(descentGroup, dWPos, dWCol, shaders.waterMat, 2, { aPhase: dWPh, aKind: dWK });
-      descentGroup.visible = false;
-      scene.add(descentGroup);
+      // ---- REALMS 0..18 (z 2000..17960) + CLIFF DESCENT (z 17960..19760) + REALM 19 ORRERY (z 19760..20600) ----
+      var zones = [{
+        group: forestGroup, zMin: -60, zMax: FOREST_END_Z + 140,
+        bgColor: new THREE.Color(0x060b12), fogColor: new THREE.Color(0x070d15), fogDensity: 0.00070, skyAlpha: 0.94,
+        particleCount: (wPos.length + gPos.length + wdPos.length + dwPos.length + wtPos.length + ffPos.length) / 3
+      }];
 
-      // ---- ZONES 0..21: FOREST + CLIFF DESCENT + 20 VALLEY REALMS ----
-      var zones = [
-        {
-          group: forestGroup, zMin: -60, zMax: FOREST_END_Z + 120,
-          bgColor: new THREE.Color(0x060b12), fogColor: new THREE.Color(0x070d15), fogDensity: 0.00074, skyAlpha: 0.92,
-          particleCount: (wPos.length + gPos.length + wdPos.length + dwPos.length + wtPos.length + ffPos.length) / 3
-        },
-        {
-          group: descentGroup, zMin: FOREST_END_Z - 120, zMax: DESCENT_END_Z + 120,
-          bgColor: new THREE.Color(0x050a14), fogColor: new THREE.Color(0x060f1d), fogDensity: 0.00066, skyAlpha: 0.96,
-          particleCount: (dPos.length + dGPos.length + dDWPos.length + dWPos.length) / 3
-        }
-      ];
-
-      for (var ri = 0; ri < 20; ri++) {
+      for (var ri = 0; ri < 19; ri++) {
         var rZone = Realms.buildRealmZone(THREE, ri, pathX, walkDeckY, shaders, occMat);
         rZone.bgColor = new THREE.Color(rZone.meta.bg);
         rZone.fogColor = new THREE.Color(rZone.meta.fog);
@@ -718,9 +706,84 @@
         zones.push(rZone);
       }
 
+      // ---- FINALE CLIFF PRECIPICE DESCENT ZONE (z 17960..19760) ----
+      var descentGroup = new THREE.Group();
+      var dPos = [], dCol = [], dSize = [], dGPos = [], dGCol = [], dGSize = [], dDWPos = [], dDWCol = [], dDWPh = [], dWPos = [], dWCol = [], dWPh = [], dWK = [];
+      var edgeCenterX = pathX(CLIFF_EDGE_Z);
+      var cliffOcc = new THREE.Mesh(new THREE.BoxGeometry(620, 72, 120), occMat);
+      cliffOcc.position.set(edgeCenterX, 38, CLIFF_EDGE_Z - 45); cliffOcc.renderOrder = 0; descentGroup.add(cliffOcc);
+      for (var cw = 0; cw < 6800; cw++) {
+        var cxW = edgeCenterX + (hash(31, cw, 1) - 0.5) * 620, cuW = hash(31, cw, 2);
+        var czW = CLIFF_EDGE_Z + cuW * 135 + (hash(31, cw, 3) - 0.5) * 14;
+        var cyW = CLIFF_TOP_Y * (1 - cuW) + 5.0 * cuW, shW = 0.8 + hash(31, cw, 4) * 0.35;
+        dPos.push(cxW, cyW, czW); dCol.push(0.18 * shW, 0.22 * shW, 0.28 * shW); dSize.push(1.5);
+      }
+      for (var sw = 0; sw < 560; sw++) {
+        var sz = CLIFF_EDGE_Z + (sw / 559) * (DESCENT_END_Z - CLIFF_EDGE_Z);
+        var sx = pathX(sz, 'walk'), sy = walkDeckY(sz, 'walk');
+        for (var sp = 0; sp < 7; sp++) {
+          var off = (sp / 6 - 0.5) * 12;
+          dPos.push(sx + off, sy, sz); dCol.push(0.30, 0.28, 0.26); dSize.push(1.4);
+        }
+        for (var sl = 1; sl <= 5; sl++) {
+          dPos.push(sx + (hash(32, sw * 6 + sl, 1) - 0.5) * 16, sy - sl * 3.5, sz);
+          dCol.push(0.16, 0.20, 0.25); dSize.push(1.45);
+        }
+        if (sw % 22 === 0) {
+          dGPos.push(sx + 6.5, sy + 5.5, sz); dGCol.push(0.98, 0.80, 0.48); dGSize.push(2.8);
+        }
+      }
+      for (var vr = 0; vr < 450; vr++) {
+        var rzD = CLIFF_EDGE_Z + 120 + (vr / 449) * (DESCENT_END_Z - CLIFF_EDGE_Z - 120);
+        var rxD = pathX(rzD) + Math.sin(rzD * 0.005) * 35;
+        for (var rix = -9; rix <= 9; rix++) {
+          var pxD = rxD + rix * 3.8 + (hash(33, vr * 20 + rix, 1) - 0.5) * 3;
+          var phD = hash(33, vr * 20 + rix, 2) * 6.28;
+          dDWPos.push(pxD, 6.0, rzD); dDWCol.push(0.03, 0.09, 0.15); dDWPh.push(phD);
+          if (Math.abs(rix) < 6 && vr % 3 === 0) {
+            dWPos.push(pxD, 6.18, rzD); dWCol.push(0.48, 0.84, 0.94); dWPh.push(phD); dWK.push(2);
+          }
+        }
+      }
+      for (var dm = 0; dm < 6; dm++) {
+        var dSide = dm % 2 === 0 ? -1 : 1, dmz = CLIFF_EDGE_Z + 280 + dm * 260;
+        var dmx = pathX(dmz) + dSide * (390 + hash(34, dm, 1) * 140), dmh = 380 + hash(34, dm, 2) * 120;
+        var dmOcc = new THREE.Mesh(new THREE.BoxGeometry(220, dmh * 0.78, 220), occMat);
+        dmOcc.position.set(dmx, dmh * 0.39, dmz); dmOcc.renderOrder = 0; descentGroup.add(dmOcc);
+        for (var dp = 0; dp < 1500; dp++) {
+          var du = Math.pow(hash(34, dm * 2000 + dp, 1), 0.82), da = hash(34, dm * 2000 + dp, 2) * Math.PI * 2;
+          var dr = (0.35 + hash(34, dm * 2000 + dp, 3) * 0.65) * (1 - du * 0.85), tS = smooth((du - 0.56) / 0.44);
+          dPos.push(dmx + Math.cos(da) * dr * 220, du * dmh, dmz + Math.sin(da) * dr * 220);
+          dCol.push(0.11 * (1 - tS) + 0.32 * tS, 0.16 * (1 - tS) + 0.40 * tS, 0.22 * (1 - tS) + 0.50 * tS);
+          dSize.push(1.55 + tS * 0.45);
+        }
+      }
+      addGroupPts(descentGroup, dPos, dCol, shaders.staticMat, 1, { aSize: dSize });
+      addGroupPts(descentGroup, dGPos, dGCol, shaders.glowMat, 2, { aSize: dGSize });
+      addGroupPts(descentGroup, dDWPos, dDWCol, shaders.darkWaterMat, 1, { aPhase: dDWPh });
+      addGroupPts(descentGroup, dWPos, dWCol, shaders.waterMat, 2, { aPhase: dWPh, aKind: dWK });
+      descentGroup.visible = false;
+      scene.add(descentGroup);
+
+      zones.push({
+        group: descentGroup, zMin: CLIFF_EDGE_Z - 140, zMax: DESCENT_END_Z + 140,
+        bgColor: new THREE.Color(0x050a14), fogColor: new THREE.Color(0x060f1d), fogDensity: 0.00060, skyAlpha: 0.98,
+        particleCount: (dPos.length + dGPos.length + dDWPos.length + dWPos.length) / 3
+      });
+
+      var orreryZone = Realms.buildRealmZone(THREE, 19, pathX, walkDeckY, shaders, occMat);
+      orreryZone.bgColor = new THREE.Color(orreryZone.meta.bg);
+      orreryZone.fogColor = new THREE.Color(orreryZone.meta.fog);
+      orreryZone.fogDensity = orreryZone.meta.density;
+      orreryZone.skyAlpha = orreryZone.meta.sky;
+      orreryZone.group.visible = false;
+      scene.add(orreryZone.group);
+      zones.push(orreryZone);
+
       engine = {
         THREE: THREE, renderer: renderer, scene: scene, camera: camera,
         uniforms: sharedUniforms, ffGeo: ffGeo, ffBase: worldData.fireflies,
+        fishGeo: fishGeo, fishData: fishData, frogGeo: frogGeo, frogData: frogData,
         zones: zones, forestGroup: forestGroup, skyDome: skyDome, pgGroup: pgGroup
       };
       queue();
@@ -734,20 +797,20 @@
       var ch = '', hint = '';
       if (st.act === 1) {
         ch = '[ 01 // PINE VALLEY HILLS ]';
-        hint = 'Climb slowly through the fireflies toward the alpine ridge';
+        hint = 'Walk slowly past glowing fantasy lanterns and deep forest fireflies';
       } else if (st.act === 2) {
         ch = '[ 02 // THE BLACK TARN ]';
-        hint = 'Highland mirror pond framed by towering mountain ridges';
+        hint = 'Still mirror pond with swimming fish, lily pads, and hopping frogs';
       } else if (st.act === 3) {
-        ch = '[ 03 // HIGH CEDAR PRECIPICE ]';
-        hint = 'Approach the sheer cliff edge overlooking the canyon river';
-      } else if (st.act === 4) {
+        ch = '[ 03 // DEEP CEDAR CLEARING ]';
+        hint = 'Lantern-lit woods opening smoothly onto twenty nocturnal realms';
+      } else if (st.act === 23) {
         if (st.mode === 'paraglide') {
-          ch = '[ 04A // PARAGLIDER DESCENT ]';
-          hint = 'Soaring out across the canyon river toward twenty valley realms';
+          ch = '[ 23A // PARAGLIDER DESCENT ]';
+          hint = 'Soaring down from the cliff precipice toward The Half-Sunken Orrery';
         } else {
-          ch = '[ 04B // CLIFF SWITCHBACK TRAIL ]';
-          hint = 'Walking down the lantern-lit stone path carved into the cliff wall';
+          ch = '[ 23B // CLIFF SWITCHBACK TRAIL ]';
+          hint = 'Walking down the lantern-lit stone cliff path to the sanctuary basin';
         }
       } else {
         var meta = Realms.REALM_META[st.realmIdx];
@@ -762,7 +825,7 @@
       }
 
       if (switchBtn) {
-        switchBtn.classList.toggle('is-visible', st.act === 4 && descentMode !== null);
+        switchBtn.classList.toggle('is-visible', st.act === 23 && descentMode !== null);
         switchBtn.textContent = descentMode === 'paraglide' ? 'Switch to Cliff Path' : 'Switch to Paraglider';
       }
 
@@ -782,7 +845,7 @@
       var vis = clamp((-rect.top + vh * 0.5) / (vh * 0.6), 0, 1);
       stage.classList.toggle('is-active', vis > 0.01);
       stage.style.opacity = vis.toFixed(3);
-      if (jumpBottomBtn) jumpBottomBtn.classList.toggle('is-hidden', vis > 0.01);
+      if (jumpBottomBtn) jumpBottomBtn.classList.toggle('is-hidden', vis > 0.01 || promptShown);
       if (vis <= 0.01) {
         updateAudio({ p: 0, act: 1, realmIdx: -1 }, false);
         return;
@@ -790,25 +853,21 @@
 
       var rawCamZ = Math.max(0, rawP) * TOTAL_END_Z;
 
-      // Precipice Gate: prompt at cliff edge (z >= 1950) until user picks Paraglider or Cliff Path
-      if (rawCamZ >= 1950 && rawCamZ <= 2160 && descentMode === null) {
+      // Finale Cliff Precipice Gate right at z = 17960!
+      if (rawCamZ >= CLIFF_EDGE_Z - 50 && rawCamZ <= CLIFF_EDGE_Z + 180 && descentMode === null) {
         if (choiceBar) choiceBar.classList.add('is-visible');
-        if (rawCamZ > 2015) {
-          var clampTop = track.offsetTop + (2015 / TOTAL_END_Z) * trackRange;
+        if (rawCamZ > CLIFF_EDGE_Z + 15) {
+          var clampTop = track.offsetTop + ((CLIFF_EDGE_Z + 15) / TOTAL_END_Z) * trackRange;
           win.scrollTo({ top: Math.round(clampTop), behavior: 'auto' });
-          rawP = 2015 / TOTAL_END_Z;
+          rawP = (CLIFF_EDGE_Z + 15) / TOTAL_END_Z;
         }
-      } else if (choiceBar && (rawCamZ < 1920 || descentMode !== null)) {
+      } else if (choiceBar && (rawCamZ < CLIFF_EDGE_Z - 80 || descentMode !== null)) {
         choiceBar.classList.remove('is-visible');
       }
 
-      // Auto-glide smoothly across the abyss while in Paraglider Descent until landing at z = 3800
       if (autoGlideActive && descentMode === 'paraglide') {
-        if (rawCamZ < DESCENT_END_Z) {
-          win.scrollBy(0, Math.max(3, vh * 0.008));
-        } else {
-          autoGlideActive = false;
-        }
+        if (rawCamZ < DESCENT_END_Z) win.scrollBy(0, Math.max(3, vh * 0.008));
+        else autoGlideActive = false;
       }
 
       var st = cameraState(Math.max(0, rawP), descentMode || 'walk');
@@ -822,10 +881,17 @@
         var t = now * 0.001;
         engine.uniforms.uTime.value = t;
 
-        var activeIdx = st.act <= 3 ? 0 : (st.act === 4 ? 1 : st.realmIdx + 2);
+        // Progressive scroll-driven Rain intensity inside Viaduct of Mist & Rain (realmIdx === 12)
+        if (Realms && Realms.realmBounds) {
+          var r12b = Realms.realmBounds(12);
+          var rainU = clamp((st.camZ - r12b.z0) / (r12b.z1 - r12b.z0), 0, 1);
+          engine.uniforms.uRainIntensity.value = 0.12 + rainU * 0.88;
+        }
+
+        var activeIdx = st.act <= 3 ? 0 : (st.act === 23 ? 20 : (st.realmIdx === 19 ? 21 : st.realmIdx + 1));
         var activeZ = engine.zones[activeIdx];
         var nextZ = engine.zones[Math.min(engine.zones.length - 1, activeIdx + 1)];
-        var blendNext = smooth((st.camZ - (activeZ.zMax - 200)) / 200);
+        var blendNext = smooth((st.camZ - (activeZ.zMax - 320)) / 320);
 
         engine.scene.background.copy(activeZ.bgColor).lerp(nextZ.bgColor, blendNext);
         engine.scene.fog.color.copy(activeZ.fogColor).lerp(nextZ.fogColor, blendNext);
@@ -836,8 +902,7 @@
 
         engine.skyDome.position.set(st.camX, 0, st.camZ);
 
-        // Show glowing Paraglider wing canopy overhead during Paraglide Descent!
-        if (st.act === 4 && st.mode === 'paraglide') {
+        if (st.act === 23 && st.mode === 'paraglide') {
           engine.pgGroup.visible = true;
           engine.pgGroup.position.set(st.camX, st.camY, st.camZ);
           engine.pgGroup.rotation.z = -lookOffsetX * 0.7;
@@ -845,10 +910,9 @@
           engine.pgGroup.visible = false;
         }
 
-        // Camera-view zone culling with extended 1750u horizon for colossal distant mountain ranges
         for (var zi = 0; zi < engine.zones.length; zi++) {
           var zn = engine.zones[zi];
-          zn.group.visible = (zn.zMax >= st.camZ - 180 && zn.zMin <= st.camZ + 1750);
+          zn.group.visible = (zn.zMax >= st.camZ - 240 && zn.zMin <= st.camZ + 1950);
         }
 
         if (engine.forestGroup.visible) {
@@ -859,6 +923,39 @@
             pos[fi * 3 + 1] = fb.y + Math.cos(t * 1.1 + fb.phase) * 4;
           }
           engine.ffGeo.attributes.position.needsUpdate = true;
+
+          // Update animated swimming pond fish in The Black Tarn
+          var fArr = engine.fishGeo.attributes.position.array;
+          for (var fsh = 0; fsh < engine.fishData.length; fsh++) {
+            var fd = engine.fishData[fsh];
+            for (var seg = 0; seg < 4; seg++) {
+              var th = t * fd.speed + fd.phase - seg * 0.12;
+              var idx = (fsh * 4 + seg) * 3;
+              fArr[idx] = fd.cx + Math.cos(th) * fd.rx;
+              fArr[idx + 1] = TARN_Y + 0.05 + Math.sin(t * 2.0 + seg) * 0.15;
+              fArr[idx + 2] = fd.cz + Math.sin(th * 2.0) * fd.rz * 0.55;
+            }
+          }
+          engine.fishGeo.attributes.position.needsUpdate = true;
+
+          // Update animated hopping frogs across lily pads on The Black Tarn
+          var gArr = engine.frogGeo.attributes.position.array;
+          for (var frg = 0; frg < engine.frogData.length; frg++) {
+            var gd = engine.frogData[frg];
+            var cyc = (t * gd.rate + gd.phase) % 2.0;
+            var hopU = cyc < 1.0 ? cyc : (2.0 - cyc);
+            var hopping = Math.sin(clamp((hopU - 0.15) / 0.7, 0, 1) * Math.PI);
+            var fxP = gd.ax + (gd.bx - gd.ax) * smooth(hopU);
+            var fzP = gd.az + (gd.bz - gd.az) * smooth(hopU);
+            var fyP = TARN_Y + 0.65 + hopping * 4.2;
+            for (var fp2 = 0; fp2 < 3; fp2++) {
+              var gIdx = (frg * 3 + fp2) * 3;
+              gArr[gIdx] = fxP + (fp2 - 1) * 0.6;
+              gArr[gIdx + 1] = fyP + (fp2 === 0 ? 0.45 : 0);
+              gArr[gIdx + 2] = fzP + (fp2 === 0 ? 0.5 : -0.4);
+            }
+          }
+          engine.frogGeo.attributes.position.needsUpdate = true;
         }
 
         engine.camera.position.set(st.camX, st.camY, st.camZ);

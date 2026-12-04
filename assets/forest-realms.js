@@ -1,10 +1,7 @@
 /* Procedural builders & custom GLSL shaders for the 20 monumental nocturnal/water realms.
-   Shared rules:
-   - Crisp distance-adaptive ShaderMaterials (fine close-up pixels, readable distant mountain silhouettes)
-   - Colossal 240-480u mountain massifs & Z-buffer depth occluders for true alpine scale
-   - 100% physically grounded hydrology: upper spillway channels -> cascades -> plunge-pool lakes -> continuous rivers
-   - Two-pass dark mirror water (NormalBlending base + smooth non-popping AdditiveBlending ripples/currents)
-   - Zero raw rectangular wire-boxes; zero water spawning from or vanishing into empty air */
+   - REALM_SPAN = 840 (large open biomes with smooth cross-faded transitions & continuous valley river spine)
+   - Dedicated rainMat (scroll-driven progressive rain) and orbitMat (animated black hole & arcane ring orb)
+   - Zero raw rectangular wire-boxes; grounded hydrology; monumental mountain & cliff scale */
 (function (root, make) {
   'use strict';
   var api = make();
@@ -13,8 +10,9 @@
 })(typeof window === 'undefined' ? null : window, function () {
   'use strict';
 
-  var REALM_SPAN = 620;
-  var REALM_START_Z = 3800;
+  var REALM_SPAN = 840;
+  var REALM_START_Z = 2000;
+  var DESCENT_SPAN = 1800;
   var clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
   var smooth = function (x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
   var hash = function (s, i, salt) {
@@ -22,33 +20,46 @@
     return h - Math.floor(h);
   };
 
+  function realmBounds(realmIdx) {
+    if (realmIdx < 19) {
+      var z0 = REALM_START_Z + realmIdx * REALM_SPAN;
+      return { z0: z0, z1: z0 + REALM_SPAN };
+    }
+    var z19 = REALM_START_Z + 19 * REALM_SPAN + DESCENT_SPAN; // 19760
+    return { z0: z19, z1: z19 + REALM_SPAN };
+  }
+
+  // Global continuous valley river spine so rivers physically align across every biome boundary
+  function valleyRiverX(z, pathX) {
+    return pathX(z) + Math.sin(z * 0.0052) * 54;
+  }
+
   var REALM_META = [
-    { id: 'moon-willow', title: '[ 05 // MOON-WILLOW LAKE ]', hint: 'Weeping boughs trailing over a vast mirror lake ringed by alpine peaks', bg: 0x040912, fog: 0x050d18, density: 0.00072, sky: 0.95 },
-    { id: 'twin-falls', title: '[ 06 // TWIN FALLS GORGE ]', hint: 'Upper canyon spillways pouring twin falls into an emerald plunge lake and river', bg: 0x040b14, fog: 0x06101c, density: 0.00076, sky: 0.90 },
-    { id: 'biolum-river', title: '[ 07 // BIOLUMINESCENT REED RIVER ]', hint: 'A slow glowing river winding past towering mountain walls and marsh reeds', bg: 0x030910, fog: 0x040e16, density: 0.00074, sky: 0.90 },
-    { id: 'aurora-marsh', title: '[ 08 // AURORA MARSH ]', hint: 'Emerald sky curtains reflected across marsh ponds beneath snow-dusted summits', bg: 0x040b12, fog: 0x06121a, density: 0.00068, sky: 1.00 },
-    { id: 'drowned-cathedral', title: '[ 09 // DROWNED CATHEDRAL NAVE ]', hint: 'Soaring gothic vaults, carved piers, and flooded nave waters', bg: 0x04070e, fog: 0x060a14, density: 0.00085, sky: 0.15 },
-    { id: 'tide-wall', title: '[ 10 // CRESTING SEA WALL ]', hint: 'Curved ocean swells breaking down into swirling tidal pools beside towering headlands', bg: 0x040a14, fog: 0x06101c, density: 0.00074, sky: 0.85 },
-    { id: 'sky-arch-falls', title: '[ 11 // SKY-ARCH FALLS & CANYON RIVER ]', hint: 'Massive canyon mesas pouring twin rivers from upper rock notches into the gorge', bg: 0x050c18, fog: 0x081424, density: 0.00068, sky: 1.00 },
-    { id: 'lantern-cove', title: '[ 12 // LANTERN COVE & SUNKEN BRIGANTINE ]', hint: 'A grounded tall-masted hull resting inside a mountain-sheltered harbor cove', bg: 0x030810, fog: 0x050d16, density: 0.00075, sky: 0.88 },
-    { id: 'banyan-crossing', title: '[ 13 // BANYAN ROOT CROSSING ]', hint: 'Colossal weeping banyans anchored along a wide braided valley river', bg: 0x04090b, fog: 0x060e10, density: 0.00082, sky: 0.55 },
-    { id: 'hot-springs', title: '[ 14 // HOT SPRING TERRACES ]', hint: 'Cascading mineral pools feeding a warm creek beside a cedar pavilion and peaks', bg: 0x070812, fog: 0x0a0d1a, density: 0.00078, sky: 0.82 },
-    { id: 'obsidian-basin', title: '[ 15 // OBSIDIAN MIRROR BASIN ]', hint: 'Volcanic caldera peaks, basalt colonnades, and a dark shrine promontory', bg: 0x050408, fog: 0x09070d, density: 0.00072, sky: 0.85 },
-    { id: 'sunken-belfry', title: '[ 16 // SUNKEN BELL-TOWER FORD ]', hint: 'Flooded cloister arches, lantern skiffs, and a tall stone belfry spire', bg: 0x050912, fog: 0x080f1c, density: 0.00074, sky: 0.85 },
-    { id: 'rain-viaduct', title: '[ 17 // VIADUCT OF MIST & RAIN ]', hint: 'Two-tiered stone aqueduct arches and watchtowers spanning a misty gorge river', bg: 0x050810, fog: 0x070c16, density: 0.00080, sky: 0.65 },
-    { id: 'cavern-river', title: '[ 18 // STARLIT CAVERN RIVER ]', hint: 'Monumental vaulted limestone cavern, terraced pools, and lantern-lit docks', bg: 0x03040a, fog: 0x050610, density: 0.00088, sky: 0.10 },
-    { id: 'eclipse-harbor', title: '[ 19 // ECLIPSE HARBOR ]', hint: 'Twin tall harbor lighthouses, seawalls, moored ships, and a wide eclipsed bay', bg: 0x04050b, fog: 0x070912, density: 0.00066, sky: 1.00 },
-    { id: 'crystal-geyser', title: '[ 20 // CRYSTAL GEYSER BASIN ]', hint: 'Towering quartz spires in terraced geothermal basins beneath snowy ridges', bg: 0x050612, fog: 0x08091a, density: 0.00074, sky: 0.78 },
-    { id: 'tidal-reef', title: '[ 21 // TIDAL CAUSEWAY & DUSK REEF ]', hint: 'Sculpted coral archways, swaying sea fans, and clear tidal lagoon channels', bg: 0x040914, fog: 0x060f1d, density: 0.00072, sky: 0.90 },
-    { id: 'veil-fjord', title: '[ 22 // VEIL FJORD CASCADES ]', hint: 'Glacier-carved 350m granite fjord walls pouring bridal-veil falls into deep cobalt water', bg: 0x040b15, fog: 0x071220, density: 0.00068, sky: 0.85 },
-    { id: 'salt-mirror', title: '[ 23 // SALT FLATS MIRROR ]', hint: 'Endless hexagonal salt pans mirroring colossal cordillera peaks and standing stones', bg: 0x060914, fog: 0x090e1c, density: 0.00060, sky: 1.00 },
-    { id: 'sunken-orrery', title: '[ 24 // THE HALF-SUNKEN ORRERY ]', hint: 'Colonnaded sanctuary basin framing eight turning brass astronomical rings', bg: 0x05070e, fog: 0x080b15, density: 0.00062, sky: 1.00 }
+    { id: 'moon-willow', title: '[ 04 // MOON-WILLOW LAKE ]', hint: 'Weeping boughs and tall cliff faces framing a moonlit mirror lake', bg: 0x040912, fog: 0x050d18, density: 0.00068, sky: 0.96 },
+    { id: 'twin-falls', title: '[ 05 // TWIN FALLS GORGE ]', hint: 'Upper canyon spillways pouring twin falls into an emerald plunge lake', bg: 0x040b14, fog: 0x06101c, density: 0.00072, sky: 0.92 },
+    { id: 'biolum-river', title: '[ 06 // BIOLUMINESCENT REED RIVER ]', hint: 'A slow glowing river winding beneath massive cliff walls and marsh reeds', bg: 0x030910, fog: 0x040e16, density: 0.00070, sky: 0.92 },
+    { id: 'aurora-marsh', title: '[ 07 // AURORA MARSH ]', hint: 'Abundant northern lights rippling across a starry sky and marsh waters', bg: 0x040b12, fog: 0x06121a, density: 0.00064, sky: 1.00 },
+    { id: 'drowned-cathedral', title: '[ 08 // DROWNED CATHEDRAL NAVE ]', hint: 'Vaulted stone cathedral roof, gothic ribs, and quiet flooded nave', bg: 0x04070e, fog: 0x060a14, density: 0.00080, sky: 0.12 },
+    { id: 'tide-wall', title: '[ 09 // CRESTING SEA WALL ]', hint: 'Stone coastal headland and quiet tidal pools beneath sea cliffs', bg: 0x040a14, fog: 0x06101c, density: 0.00070, sky: 0.88 },
+    { id: 'sky-arch-falls', title: '[ 10 // SKY-ARCH FALLS & BIOLUMINESCENT GORGE ]', hint: 'Towering glowing canyon walls and massive peaks framing twin cascades', bg: 0x050c18, fog: 0x081424, density: 0.00062, sky: 1.00 },
+    { id: 'lantern-cove', title: '[ 11 // LANTERN COVE ]', hint: 'A serene stone breakwater and lantern-lit pier overlooking a calm harbor river', bg: 0x030810, fog: 0x050d16, density: 0.00070, sky: 0.90 },
+    { id: 'banyan-crossing', title: '[ 12 // BANYAN ROOT CROSSING ]', hint: 'Colossal weeping banyans anchored along a wide braided valley river', bg: 0x04090b, fog: 0x060e10, density: 0.00075, sky: 0.58 },
+    { id: 'hot-springs', title: '[ 13 // HOT SPRING TERRACES ]', hint: 'Steaming mineral pools feeding a warm creek beside a cedar pavilion', bg: 0x070812, fog: 0x0a0d1a, density: 0.00072, sky: 0.84 },
+    { id: 'obsidian-basin', title: '[ 14 // OBSIDIAN MIRROR BASIN ]', hint: 'Volcanic caldera peaks, basalt colonnades, and a dark shrine promontory', bg: 0x050408, fog: 0x09070d, density: 0.00068, sky: 0.88 },
+    { id: 'sunken-belfry', title: '[ 15 // SUNKEN BELL-TOWER FORD ]', hint: 'Monumental stone belfry spire and flooded cloister arches across the ford', bg: 0x050912, fog: 0x080f1c, density: 0.00070, sky: 0.88 },
+    { id: 'rain-viaduct', title: '[ 16 // VIADUCT OF MIST & RAIN ]', hint: 'Two-tiered aqueduct arches under rain that gathers as you cross the valley', bg: 0x050810, fog: 0x070c16, density: 0.00074, sky: 0.65 },
+    { id: 'cavern-river', title: '[ 17 // STARLIT CAVERN RIVER ]', hint: 'Deep high-vaulted limestone cavern roof above a dark underground river', bg: 0x03040a, fog: 0x050610, density: 0.00078, sky: 0.10 },
+    { id: 'eclipse-harbor', title: '[ 18 // SINGULARITY HARBOR ]', hint: 'Swirling black-hole accretion rings mirrored across a wide dark bay', bg: 0x04050b, fog: 0x070912, density: 0.00062, sky: 1.00 },
+    { id: 'crystal-geyser', title: '[ 19 // CRYSTAL ENERGY BASIN ]', hint: 'Colossal amethyst crystals radiating energy beside a spinning ring orb', bg: 0x050614, fog: 0x08091c, density: 0.00068, sky: 0.84 },
+    { id: 'tidal-reef', title: '[ 20 // TIDAL CAUSEWAY & DUSK REEF ]', hint: 'Sculpted coral shelves, swaying sea fans, and clear tidal lagoon channels', bg: 0x040914, fog: 0x060f1d, density: 0.00068, sky: 0.92 },
+    { id: 'veil-fjord', title: '[ 21 // VEIL FJORD CASCADES ]', hint: 'Glacier-carved 450m granite fjord cliffs ascending toward the high pass', bg: 0x040b15, fog: 0x071220, density: 0.00064, sky: 0.88 },
+    { id: 'salt-mirror', title: '[ 22 // HIGHLAND SUMMIT & SALT MIRROR ]', hint: 'Colossal cordillera peaks rising toward the sheer precipice overlook', bg: 0x060914, fog: 0x090e1c, density: 0.00058, sky: 1.00 },
+    { id: 'sunken-orrery', title: '[ 24 // THE HALF-SUNKEN ORRERY ]', hint: 'Colonnaded sanctuary basin framing turning brass astronomical rings', bg: 0x05070e, fog: 0x080b15, density: 0.00060, sky: 1.00 }
   ];
 
   function createShaders(THREE, uniforms) {
     var fogChunk = 'float fogF = 1.0 - exp(-uFogDensity * uFogDensity * mvDepth * mvDepth);\n';
 
-    // Crisp fine close-up pixels (max 3.6px) + readable distant mountain peaks (min 1.15px)
     var staticMat = new THREE.ShaderMaterial({
       uniforms: uniforms,
       vertexShader: [
@@ -85,7 +96,7 @@
         'void main(){',
         '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
         '  mvDepth = max(1.0, -mv.z); vCol = color;',
-        '  gl_PointSize = clamp((aSize * uScale / mvDepth) * uPixelRatio, 1.25, 5.2);',
+        '  gl_PointSize = clamp((aSize * uScale / mvDepth) * uPixelRatio, 1.25, 7.2);',
         '  gl_Position = projectionMatrix * mv;',
         '}'
       ].join('\n'),
@@ -94,16 +105,15 @@
         'varying vec3 vCol; varying float mvDepth;',
         'void main(){',
         '  float d = length(gl_PointCoord - 0.5); if(d > 0.5) discard;',
-        '  float halo = pow(max(0.0, 1.0 - d * 2.0), 1.85);',
+        '  float halo = pow(max(0.0, 1.0 - d * 2.0), 1.8);',
         fogChunk,
         '  vec3 col = mix(vCol, uFogColor * 0.25, clamp(fogF * 0.82, 0.0, 0.86));',
-        '  gl_FragColor = vec4(col, halo * 0.84);',
+        '  gl_FragColor = vec4(col, halo * 0.86);',
         '}'
       ].join('\n'),
       transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true
     });
 
-    // Pass 1: Continuous dark mirror water base (NormalBlending)
     var darkWaterMat = new THREE.ShaderMaterial({
       uniforms: uniforms,
       vertexShader: [
@@ -135,7 +145,6 @@
       transparent: true, depthWrite: false, depthTest: true
     });
 
-    // Pass 2: Smooth non-popping specular glints, concentric ripples, & continuous river currents
     var waterMat = new THREE.ShaderMaterial({
       uniforms: uniforms,
       vertexShader: [
@@ -175,7 +184,6 @@
       transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true
     });
 
-    // Waterfall & confined steam streams: strictly tethered from source spillway to plunge basin (never teleporting)
     var streamMat = new THREE.ShaderMaterial({
       uniforms: uniforms,
       vertexShader: [
@@ -188,7 +196,7 @@
         '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
         '  mvDepth = max(1.0, -mv.z); vCol = color;',
         '  vFade = smoothstep(0.0, 0.12, life) * smoothstep(1.0, 0.84, life);',
-        '  gl_PointSize = clamp((1.75 * uScale / mvDepth) * uPixelRatio, 1.05, 3.8);',
+        '  gl_PointSize = clamp((1.85 * uScale / mvDepth) * uPixelRatio, 1.05, 4.0);',
         '  gl_Position = projectionMatrix * mv;',
         '}'
       ].join('\n'),
@@ -200,7 +208,75 @@
         '  float core = smoothstep(0.5, 0.1, d);',
         fogChunk,
         '  vec3 col = mix(vCol, uFogColor * 0.3, clamp(fogF * 0.8, 0.0, 0.88));',
-        '  gl_FragColor = vec4(col, core * vFade * 0.72);',
+        '  gl_FragColor = vec4(col, core * vFade * 0.74);',
+        '}'
+      ].join('\n'),
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true
+    });
+
+    // Progressive scroll-driven rain shader (light drizzle -> heavy downpour as uRainIntensity grows)
+    var rainMat = new THREE.ShaderMaterial({
+      uniforms: uniforms,
+      vertexShader: [
+        'attribute vec3 color; attribute float aSeed; attribute float aThresh;',
+        'uniform float uTime; uniform float uPixelRatio; uniform float uScale; uniform float uRainIntensity;',
+        'varying vec3 vCol; varying float vVis; varying float mvDepth;',
+        'void main(){',
+        '  vVis = smoothstep(aThresh - 0.08, aThresh + 0.08, uRainIntensity);',
+        '  float life = fract(uTime * (0.45 + uRainIntensity * 0.35) + aSeed);',
+        '  vec3 p = position + vec3(-4.0, -128.0, 0.0) * life;',
+        '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
+        '  mvDepth = max(1.0, -mv.z); vCol = color;',
+        '  vVis *= smoothstep(0.0, 0.12, life) * smoothstep(1.0, 0.88, life);',
+        '  gl_PointSize = clamp(((1.2 + uRainIntensity * 0.8) * uScale / mvDepth) * uPixelRatio, 1.0, 3.2);',
+        '  gl_Position = projectionMatrix * mv;',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'uniform vec3 uFogColor; uniform float uFogDensity;',
+        'varying vec3 vCol; varying float vVis; varying float mvDepth;',
+        'void main(){',
+        '  if(vVis < 0.02) discard;',
+        '  float d = length(gl_PointCoord - 0.5); if(d > 0.5) discard;',
+        fogChunk,
+        '  vec3 col = mix(vCol, uFogColor * 0.4, clamp(fogF * 0.8, 0.0, 0.88));',
+        '  gl_FragColor = vec4(col, smoothstep(0.5, 0.08, d) * vVis * 0.65);',
+        '}'
+      ].join('\n'),
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true
+    });
+
+    // Animated Orbital Particle Shader (Black Hole swirling accretion disk + Arcane Ring Orb)
+    var orbitMat = new THREE.ShaderMaterial({
+      uniforms: uniforms,
+      vertexShader: [
+        'attribute vec3 color; attribute vec3 aCenter; attribute vec3 aTilt; attribute float aRadius; attribute float aSpeed; attribute float aPhase; attribute float aSize;',
+        'uniform float uTime; uniform float uPixelRatio; uniform float uScale;',
+        'varying vec3 vCol; varying float mvDepth;',
+        'void main(){',
+        '  float ang = aPhase + uTime * aSpeed;',
+        '  vec3 lp = vec3(cos(ang) * aRadius, sin(ang) * aRadius, 0.0);',
+        '  float cx = cos(aTilt.x), sx = sin(aTilt.x);',
+        '  float cy = cos(aTilt.y), sy = sin(aTilt.y);',
+        '  float cz = cos(aTilt.z), sz = sin(aTilt.z);',
+        '  vec3 p1 = vec3(lp.x, lp.y * cx - lp.z * sx, lp.y * sx + lp.z * cx);',
+        '  vec3 p2 = vec3(p1.x * cy + p1.z * sy, p1.y, -p1.x * sy + p1.z * cy);',
+        '  vec3 p3 = vec3(p2.x * cz - p2.y * sz, p2.x * sz + p2.y * cz, p2.z);',
+        '  vec4 mv = modelViewMatrix * vec4(aCenter + p3, 1.0);',
+        '  mvDepth = max(1.0, -mv.z); vCol = color;',
+        '  gl_PointSize = clamp((aSize * uScale / mvDepth) * uPixelRatio, 1.25, 5.2);',
+        '  gl_Position = projectionMatrix * mv;',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'uniform vec3 uFogColor; uniform float uFogDensity;',
+        'varying vec3 vCol; varying float mvDepth;',
+        'void main(){',
+        '  float d = length(gl_PointCoord - 0.5); if(d > 0.5) discard;',
+        '  float halo = pow(max(0.0, 1.0 - d * 2.0), 1.6);',
+        fogChunk,
+        '  vec3 col = mix(vCol, uFogColor * 0.25, clamp(fogF * 0.8, 0.0, 0.85));',
+        '  gl_FragColor = vec4(col, halo * 0.88);',
         '}'
       ].join('\n'),
       transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true
@@ -237,14 +313,16 @@
     return {
       staticMat: staticMat, glowMat: glowMat,
       darkWaterMat: darkWaterMat, waterMat: waterMat,
-      streamMat: streamMat, windMat: windMat
+      streamMat: streamMat, rainMat: rainMat, orbitMat: orbitMat, windMat: windMat
     };
   }
 
   function buildRealmZone(THREE, realmIdx, pathX, walkDeckY, shaders, occMat) {
-    var z0 = REALM_START_Z + realmIdx * REALM_SPAN;
-    var z1 = z0 + REALM_SPAN;
-    var zMid = z0 + REALM_SPAN * 0.5;
+    var bounds = realmBounds(realmIdx);
+    var z0 = bounds.z0;
+    var z1 = bounds.z1;
+    var span = z1 - z0;
+    var zMid = z0 + span * 0.5;
     var cx = pathX(zMid);
     var dy = walkDeckY(zMid);
     var meta = REALM_META[realmIdx];
@@ -256,17 +334,23 @@
     var wPos = [], wCol = [], wPhase = [], wKind = [];
     var stPos = [], stCol = [], stVel = [], stSeed = [], stSpan = [];
     var wdPos = [], wdCol = [], wdAmp = [], wdPhase = [];
+    var rnPos = [], rnCol = [], rnSeed = [], rnThresh = [];
+    var obCenter = [], obTilt = [], obCol = [], obRad = [], obSpd = [], obPh = [], obSz = [];
     var sSeed = 200 + realmIdx * 43;
 
     function addS(x, y, z, r, g, b, sz) { sPos.push(x, y, z); sCol.push(r, g, b); sSize.push(sz || 1.45); }
     function addG(x, y, z, r, g, b, sz) { gPos.push(x, y, z); gCol.push(r, g, b); gSize.push(sz || 2.0); }
     function addDW(x, y, z, r, g, b, ph) { dwPos.push(x, y, z); dwCol.push(r, g, b); dwPhase.push(ph || 0); }
     function addW(x, y, z, r, g, b, ph, kind) { wPos.push(x, y, z); wCol.push(r, g, b); wPhase.push(ph || 0); wKind.push(kind || 0); }
-    function addSt(x, y, z, vx, vy, vz, span, r, g, b, seed) {
-      stPos.push(x, y, z); stCol.push(r, g, b); stVel.push(vx, vy, vz); stSeed.push(seed); stSpan.push(span);
+    function addSt(x, y, z, vx, vy, vz, sp, r, g, b, seed) {
+      stPos.push(x, y, z); stCol.push(r, g, b); stVel.push(vx, vy, vz); stSeed.push(seed); stSpan.push(sp);
     }
     function addWd(x, y, z, r, g, b, amp, ph) {
       wdPos.push(x, y, z); wdCol.push(r, g, b); wdAmp.push(amp); wdPhase.push(ph);
+    }
+    function addOrbPt(cxO, cyO, czO, tx, ty, tz, rad, spd, ph, r, g, b, sz) {
+      obCenter.push(cxO, cyO, czO); obTilt.push(tx, ty, tz);
+      obCol.push(r, g, b); obRad.push(rad); obSpd.push(spd); obPh.push(ph); obSz.push(sz || 2.0);
     }
 
     function addOccBox(x, y, z, w, h, d, ry) {
@@ -277,7 +361,7 @@
       group.add(m);
     }
 
-    // Colossal Alpine Mountain Massif (240..460u tall with occluder silhouette + ridgeline crags + frost crests)
+    // Colossal real-life-scale mountain massif (360..640u tall!)
     function addMountainPeak(mx, yBase, mz, rx, height, rz, colBase, colPeak, count) {
       addOccBox(mx, yBase + height * 0.40, mz, rx * 1.15, height * 0.80, rz * 1.15, 0);
       addOccBox(mx, yBase + height * 0.72, mz, rx * 0.55, height * 0.42, rz * 0.55, 0);
@@ -289,27 +373,26 @@
         var px = mx + Math.cos(ang) * rad * rx;
         var pz = mz + Math.sin(ang) * rad * rz;
         var py = yBase + u * height;
-        var tPeak = smooth((u - 0.58) / 0.42);
-        var shade = 0.80 + hash(sSeed, i * 4 + 4, 4) * 0.40;
+        var tPeak = smooth((u - 0.55) / 0.45);
+        var shade = 0.82 + hash(sSeed, i * 4 + 4, 4) * 0.42;
         addS(
           px, py, pz,
           (colBase[0] * (1 - tPeak) + colPeak[0] * tPeak) * shade,
           (colBase[1] * (1 - tPeak) + colPeak[1] * tPeak) * shade,
           (colBase[2] * (1 - tPeak) + colPeak[2] * tPeak) * shade,
-          1.5 + tPeak * 0.45
+          1.55 + tPeak * 0.5
         );
       }
       sSeed += 11;
     }
 
-    // Flanking mountain cordillera flanking each realm for monumental scale
     function addBackdropRange(colBase, colPeak, baseH) {
-      for (var m = 0; m < 4; m++) {
+      for (var m = 0; m < 5; m++) {
         var side = m % 2 === 0 ? -1 : 1;
-        var mz = z0 + 95 + m * 145;
-        var mx = pathX(mz) + side * (320 + hash(sSeed, m, 1) * 140);
-        var mh = baseH + hash(sSeed, m, 2) * 140;
-        addMountainPeak(mx, dy - 16, mz, 195, mh, 185, colBase, colPeak, 1600);
+        var mz = z0 + 95 + m * 175;
+        var mx = pathX(mz) + side * (390 + hash(sSeed, m, 1) * 180);
+        var mh = baseH + hash(sSeed, m, 2) * 180;
+        addMountainPeak(mx, walkDeckY(mz) - 18, mz, 240, mh, 220, colBase, colPeak, 1800);
       }
       sSeed += 17;
     }
@@ -319,19 +402,19 @@
       for (var i = 0; i < count; i++) {
         var u = hash(sSeed, i * 5 + 1, 1);
         var ang = hash(sSeed, i * 5 + 2, 2) * Math.PI * 2;
-        var rad = Math.pow(hash(sSeed, i * 5 + 3, 3), 0.52) * (1 - u * 0.52);
+        var rad = Math.pow(hash(sSeed, i * 5 + 3, 3), 0.50) * (1 - u * 0.48);
         var crag = 0.82 + Math.sin(ang * 3 + u * 5) * 0.18;
         var px = x + Math.cos(ang) * rad * rx * crag;
         var pz = z + Math.sin(ang) * rad * rz * crag;
         var py = yBase + u * h;
         var tCol = clamp(u, 0, 1);
-        var shade = 0.82 + hash(sSeed, i * 5 + 4, 4) * 0.36;
+        var shade = 0.84 + hash(sSeed, i * 5 + 4, 4) * 0.36;
         addS(
           px, py, pz,
           (colBase[0] * (1 - tCol) + colTop[0] * tCol) * shade,
           (colBase[1] * (1 - tCol) + colTop[1] * tCol) * shade,
           (colBase[2] * (1 - tCol) + colTop[2] * tCol) * shade,
-          1.45 + tCol * 0.35
+          1.5 + tCol * 0.35
         );
       }
       sSeed += 11;
@@ -344,7 +427,7 @@
         var a = hash(sSeed, i * 3 + 2, 2) * Math.PI * 2;
         var rr = rBot * (1 - u) + rTop * u;
         var sh = 0.82 + hash(sSeed, i * 3 + 3, 3) * 0.35;
-        addS(x + Math.cos(a) * rr, yBase + u * h, z + Math.sin(a) * rr, col[0] * sh, col[1] * sh, col[2] * sh, 1.4);
+        addS(x + Math.cos(a) * rr, yBase + u * h, z + Math.sin(a) * rr, col[0] * sh, col[1] * sh, col[2] * sh, 1.45);
       }
       sSeed += 7;
     }
@@ -404,12 +487,22 @@
       sSeed += 19;
     }
 
-    function addWindingRiver(zStart, zEnd, xCenterFn, halfWidth, yLevel, darkCol, flowCol, bankCol) {
-      var steps = Math.max(95, Math.round((zEnd - zStart) / 3.2));
+    // Continuous river whose ends ALWAYS connect smoothly to the global valleyRiverX(z)!
+    function addContinuousRiver(localCenterFn, halfWidth, darkCol, flowCol, bankCol) {
+      var riverX = function (z) {
+        var edgeIn = smooth((z - z0) / 170);
+        var edgeOut = 1 - smooth((z - (z1 - 170)) / 170);
+        var blend = edgeIn * edgeOut;
+        var gX = valleyRiverX(z, pathX);
+        var lX = localCenterFn ? localCenterFn(z) : gX;
+        return gX * (1 - blend) + lX * blend;
+      };
+      var steps = Math.max(130, Math.round(span / 3.2));
       for (var iz = 0; iz < steps; iz++) {
-        var z = zStart + (iz / (steps - 1)) * (zEnd - zStart);
-        var rxC = xCenterFn(z);
-        var samples = 20;
+        var z = z0 + (iz / (steps - 1)) * span;
+        var rxC = riverX(z);
+        var yLevel = walkDeckY(z) - 2.8;
+        var samples = 22;
         for (var ix = 0; ix < samples; ix++) {
           var u = (ix / (samples - 1)) * 2 - 1 + (hash(sSeed, iz * 30 + ix, 1) - 0.5) * 0.14;
           var px = rxC + u * halfWidth;
@@ -428,15 +521,13 @@
         }
       }
       sSeed += 23;
+      return riverX;
     }
 
-    // Grounded waterfall: builds a real carved stone spillway ledge from cliffBackX -> lipX at yTop,
-    // an upper feed stream flowing along the ledge, and a curtain pouring straight into the plunge lake at yBot!
     function addSpillwayCascade(cliffBackX, lipX, yTop, zCenter, width, yBot, waterCol, count) {
       var dir = lipX > cliffBackX ? 1 : -1;
       var len = Math.abs(lipX - cliffBackX);
-      // Stone spillway trough & upper feed stream sitting ON the rock ledge (never spawning from empty air!)
-      for (var s = 0; s < 320; s++) {
+      for (var s = 0; s < 340; s++) {
         var t = hash(sSeed, s, 1);
         var sx = cliffBackX + dir * t * len;
         var sz = zCenter + (hash(sSeed, s, 2) - 0.5) * (width + 6);
@@ -447,21 +538,14 @@
           addW(sx, yTop + 0.4, sz, waterCol[0], waterCol[1], waterCol[2], hash(sSeed, s, 3) * 6.28, 0);
         }
       }
-      // Continuous vertical curtain falling cleanly from lipX at yTop down to yBot inside the plunge pool
       var drop = yTop - yBot;
       for (var i = 0; i < count; i++) {
         var zOff = (hash(sSeed, i, 4) - 0.5) * width;
         var xJit = (hash(sSeed, i, 5) - 0.5) * 2.0;
-        addSt(
-          lipX + xJit, yTop, zCenter + zOff,
-          dir * 6.0, -drop, 0,
-          1.0, waterCol[0], waterCol[1], waterCol[2], hash(sSeed, i, 6)
-        );
+        addSt(lipX + xJit, yTop, zCenter + zOff, dir * 6.0, -drop, 0, 1.0, waterCol[0], waterCol[1], waterCol[2], hash(sSeed, i, 6));
       }
-      // Subtle foam ring strictly on the water surface around the impact zone (zero floating air spray!)
       for (var fm = 0; fm < 180; fm++) {
-        var fa = hash(sSeed, fm, 7) * Math.PI * 2;
-        var fr = 3 + hash(sSeed, fm, 8) * width * 0.72;
+        var fa = hash(sSeed, fm, 7) * Math.PI * 2, fr = 3 + hash(sSeed, fm, 8) * width * 0.72;
         addW(lipX + dir * 6 + Math.cos(fa) * fr, yBot + 0.28, zCenter + Math.sin(fa) * fr, waterCol[0], waterCol[1], waterCol[2], fa, 1);
       }
       sSeed += 29;
@@ -469,16 +553,19 @@
 
     function addOrganicTerrain(colLow, colHigh, pointCount, riverFn, riverHalfW) {
       for (var i = 0; i < pointCount; i++) {
-        var z = z0 + hash(sSeed, i * 3 + 1, 1) * REALM_SPAN;
+        var uZ = hash(sSeed, i * 3 + 1, 1);
+        // Smooth edge feathering so biomes fade seamlessly into one another
+        if ((uZ < 0.10 && hash(sSeed, i, 9) > uZ * 10) || (uZ > 0.90 && hash(sSeed, i, 9) > (1 - uZ) * 10)) continue;
+        var z = z0 + uZ * span;
         var pxC = pathX(z);
         var side = (i % 2 === 0 ? -1 : 1);
-        var dist = 8 + Math.pow(hash(sSeed, i * 3 + 2, 2), 1.35) * 290;
+        var dist = 8 + Math.pow(hash(sSeed, i * 3 + 2, 2), 1.35) * 320;
         var x = pxC + side * dist;
-        if (riverFn && Math.abs(x - riverFn(z)) < (riverHalfW || 18)) continue;
-        var bank = smooth((dist - 16) / 78);
-        var hill = (Math.sin(x * 0.013 + z * 0.011) * 14 + Math.cos(x * 0.022 - z * 0.016) * 8 + 11) * bank;
-        var py = dy - 3.2 + hill;
-        var tH = clamp((py - (dy - 4)) / 30, 0, 1);
+        if (riverFn && Math.abs(x - riverFn(z)) < (riverHalfW || 20)) continue;
+        var bank = smooth((dist - 16) / 80);
+        var hill = (Math.sin(x * 0.013 + z * 0.011) * 15 + Math.cos(x * 0.022 - z * 0.016) * 8 + 11) * bank;
+        var py = walkDeckY(z) - 3.2 + hill;
+        var tH = clamp((py - (walkDeckY(z) - 4)) / 32, 0, 1);
         var sh = 0.8 + hash(sSeed, i * 3 + 3, 3) * 0.4;
         addS(
           x, py, z,
@@ -491,10 +578,25 @@
       sSeed += 31;
     }
 
+    function addFantasyLantern(lx, ly, lz, glowCol) {
+      // Curved shepherd's-hook gnarled post + hanging lantern cage + large warm glow core
+      for (var p = 0; p < 24; p++) {
+        var u = p / 23;
+        var archX = Math.pow(u, 2.2) * 3.2 * (lx > pathX(lz) ? -1 : 1);
+        addS(lx + archX, ly + u * 16, lz, 0.28, 0.20, 0.14, 1.45);
+      }
+      var tipX = lx + 3.2 * (lx > pathX(lz) ? -1 : 1), tipY = ly + 13.5;
+      addS(tipX, tipY + 1.5, lz, 0.32, 0.28, 0.24, 1.35);
+      for (var h = 0; h < 18; h++) {
+        var ang = hash(sSeed, h, 1) * Math.PI * 2, rad = hash(sSeed, h, 2) * 1.4;
+        addG(tipX + Math.cos(ang) * rad, tipY + (hash(sSeed, h, 3) - 0.5) * 2.0, lz + Math.sin(ang) * rad, glowCol[0], glowCol[1], glowCol[2], 3.8);
+      }
+    }
+
     function addNaturalPath(kind, pathCol, accentCol) {
-      var steps = kind === 'boardwalk' ? 220 : 280;
+      var steps = kind === 'boardwalk' ? 280 : 340;
       for (var i = 0; i < steps; i++) {
-        var z = z0 + (i / (steps - 1)) * REALM_SPAN;
+        var z = z0 + (i / (steps - 1)) * span;
         var px = pathX(z), py = walkDeckY(z);
         if (kind === 'boardwalk') {
           var halfW = 6.4;
@@ -502,10 +604,9 @@
             var u = (b / 7 - 0.5) * 2 + (hash(sSeed, i * 9 + b, 1) - 0.5) * 0.18;
             addS(px + u * halfW, py, z + (hash(sSeed, i * 9 + b, 2) - 0.5) * 1.4, pathCol[0], pathCol[1], pathCol[2], 1.35);
           }
-          if (i % 18 === 0) {
-            var ls = ((i / 18) | 0) % 2 === 0 ? -1 : 1;
-            addColumn(px + ls * 7.2, py - 2.5, z, 0.45, 0.35, 7.2, [0.24, 0.18, 0.13], 18, false);
-            addG(px + ls * 7.2, py + 5.0, z, accentCol[0], accentCol[1], accentCol[2], 2.2);
+          if (i % 24 === 0) {
+            var ls = ((i / 24) | 0) % 2 === 0 ? -1 : 1;
+            addFantasyLantern(px + ls * 9.5, py - 2.0, z, accentCol);
           }
         } else {
           for (var t = 0; t < 7; t++) {
@@ -522,179 +623,180 @@
     // ==================== ALL 20 MONUMENTAL REALMS ====================
 
     if (realmIdx === 0) {
-      // 05 // MOON-WILLOW LAKE
-      addBackdropRange([0.08, 0.13, 0.18], [0.26, 0.34, 0.42], 290);
-      addNaturalPath('boardwalk', [0.26, 0.20, 0.15], [0.95, 0.82, 0.52]);
-      addPond(cx + 35, dy - 2.5, zMid + 20, 220, 280, [0.04, 0.10, 0.16], [0.58, 0.85, 0.96], 5400, [[cx + 42, zMid - 40], [cx - 30, zMid + 65]]);
-      addWindingRiver(z0, z1, function (z) { return pathX(z) + 55; }, 28, dy - 2.5, [0.03, 0.08, 0.13], [0.42, 0.72, 0.86], [0.16, 0.24, 0.20]);
-      addOrganicTerrain([0.08, 0.18, 0.16], [0.14, 0.26, 0.24], 5000, function (z) { return pathX(z) + 55; }, 45);
-      for (var w = 0; w < 12; w++) {
+      // 04 // MOON-WILLOW LAKE (visible steep cliff faces + larger lake + seamless river + weeping willows)
+      addBackdropRange([0.10, 0.16, 0.22], [0.30, 0.38, 0.48], 380);
+      addNaturalPath('boardwalk', [0.26, 0.20, 0.15], [0.98, 0.80, 0.46]);
+      var r0 = addContinuousRiver(function (z) { return pathX(z) + 52; }, 32, [0.03, 0.08, 0.13], [0.42, 0.72, 0.86], [0.16, 0.24, 0.20]);
+      addPond(cx + 50, dy - 2.8, zMid, 240, 320, [0.04, 0.10, 0.16], [0.58, 0.85, 0.96], 6200, [[cx + 52, zMid - 50], [cx - 30, zMid + 85]]);
+      addOrganicTerrain([0.08, 0.18, 0.16], [0.16, 0.28, 0.26], 6000, r0, 42);
+      // Tall visible sheer cliff faces along the left & far right edges of Moon-Willow Lake
+      addCliffMound(cx - 115, dy - 6, zMid - 90, 68, 175, 160, [0.14, 0.20, 0.28], [0.30, 0.38, 0.46], 3200);
+      addCliffMound(cx + 155, dy - 6, zMid + 60, 72, 190, 170, [0.14, 0.20, 0.28], [0.30, 0.38, 0.46], 3200);
+      for (var w = 0; w < 14; w++) {
         var side0 = w % 2 === 0 ? -1 : 1;
-        addTree(pathX(z0 + 40 + w * 48) + side0 * (45 + hash(sSeed, w, 1) * 55), dy - 2.2, z0 + 40 + w * 48, 1.3, [0.20, 0.52, 0.44], true);
+        addTree(pathX(z0 + 50 + w * 54) + side0 * (46 + hash(sSeed, w, 1) * 55), dy - 2.4, z0 + 50 + w * 54, 1.35, [0.20, 0.52, 0.44], true);
       }
     } else if (realmIdx === 1) {
-      // 06 // TWIN FALLS GORGE (anchored spillways on colossal canyon walls -> emerald plunge lake -> river)
-      addBackdropRange([0.10, 0.15, 0.20], [0.28, 0.38, 0.46], 340);
-      var gorgeRiver = function (z) { return pathX(z) - 52 + Math.sin(z * 0.014) * 12; };
+      // 05 // TWIN FALLS GORGE
+      addBackdropRange([0.10, 0.15, 0.20], [0.28, 0.38, 0.46], 410);
+      var r1 = addContinuousRiver(function (z) { return pathX(z) - 52 + Math.sin(z * 0.012) * 12; }, 30, [0.03, 0.09, 0.14], [0.46, 0.84, 0.95], [0.18, 0.25, 0.24]);
       addNaturalPath('trail', [0.20, 0.22, 0.24], [0.55, 0.86, 0.98]);
-      addPond(cx - 56, dy - 3.0, zMid + 15, 84, 110, [0.03, 0.10, 0.16], [0.56, 0.90, 0.98], 4000, [[cx - 58, zMid - 12], [cx - 50, zMid + 38]]);
-      addWindingRiver(z0, z1, gorgeRiver, 26, dy - 3.0, [0.03, 0.09, 0.14], [0.46, 0.84, 0.95], [0.18, 0.25, 0.24]);
-      addOrganicTerrain([0.10, 0.16, 0.20], [0.22, 0.30, 0.34], 5400, gorgeRiver, 34);
-      addCliffMound(cx - 118, dy - 4, zMid - 20, 62, 115, 95, [0.12, 0.16, 0.22], [0.28, 0.36, 0.42], 2400);
-      addCliffMound(cx - 108, dy - 4, zMid + 58, 54, 92, 74, [0.12, 0.16, 0.22], [0.26, 0.34, 0.40], 1900);
-      addCliffMound(cx + 96, dy - 4, zMid + 10, 56, 98, 120, [0.12, 0.16, 0.22], [0.26, 0.34, 0.38], 2100);
-      addSpillwayCascade(cx - 105, cx - 72, dy + 66, zMid - 12, 18, dy - 3.0, [0.62, 0.90, 1.0], 1100);
-      addSpillwayCascade(cx - 98, cx - 68, dy + 52, zMid + 38, 14, dy - 3.0, [0.58, 0.88, 0.98], 950);
+      addPond(cx - 56, dy - 2.8, zMid + 15, 95, 130, [0.03, 0.10, 0.16], [0.56, 0.90, 0.98], 4600, [[cx - 58, zMid - 15], [cx - 50, zMid + 45]]);
+      addOrganicTerrain([0.10, 0.16, 0.20], [0.22, 0.30, 0.34], 6200, r1, 36);
+      addCliffMound(cx - 122, dy - 4, zMid - 25, 68, 155, 115, [0.14, 0.18, 0.25], [0.30, 0.38, 0.46], 2800);
+      addCliffMound(cx - 110, dy - 4, zMid + 75, 58, 125, 90, [0.14, 0.18, 0.25], [0.28, 0.36, 0.44], 2200);
+      addCliffMound(cx + 102, dy - 4, zMid + 10, 64, 135, 145, [0.14, 0.18, 0.25], [0.28, 0.36, 0.42], 2400);
+      addSpillwayCascade(cx - 106, cx - 72, dy + 82, zMid - 14, 18, dy - 2.8, [0.62, 0.90, 1.0], 1150);
+      addSpillwayCascade(cx - 98, cx - 68, dy + 64, zMid + 54, 14, dy - 2.8, [0.58, 0.88, 0.98], 950);
     } else if (realmIdx === 2) {
-      // 07 // BIOLUMINESCENT REED RIVER
-      addBackdropRange([0.06, 0.12, 0.14], [0.20, 0.32, 0.34], 270);
-      var reedRiver = function (z) { return pathX(z) + 34 * Math.sin((z - z0) * 0.015); };
+      // 06 // BIOLUMINESCENT REED RIVER
+      addBackdropRange([0.08, 0.14, 0.16], [0.22, 0.34, 0.38], 350);
+      var r2 = addContinuousRiver(function (z) { return pathX(z) + 34 * Math.sin((z - z0) * 0.012); }, 34, [0.02, 0.09, 0.11], [0.36, 0.92, 0.82], [0.12, 0.28, 0.22]);
       addNaturalPath('boardwalk', [0.20, 0.26, 0.22], [0.42, 0.95, 0.82]);
-      addWindingRiver(z0, z1, reedRiver, 34, dy - 2.6, [0.02, 0.09, 0.11], [0.36, 0.92, 0.82], [0.12, 0.28, 0.22]);
-      addPond(cx - 48, dy - 2.6, zMid, 68, 92, [0.02, 0.08, 0.11], [0.38, 0.92, 0.82], 2400, [[cx - 45, zMid]]);
-      addOrganicTerrain([0.06, 0.16, 0.14], [0.12, 0.28, 0.22], 4600, reedRiver, 36);
-      for (var rd = 0; rd < 520; rd++) {
-        var rz2 = z0 + hash(sSeed, rd, 1) * REALM_SPAN;
-        var rs = rd % 2 === 0 ? -1 : 1;
-        var rx2 = reedRiver(rz2) + rs * (28 + hash(sSeed, rd, 2) * 16);
+      addPond(cx - 48, dy - 2.8, zMid, 78, 115, [0.02, 0.08, 0.11], [0.38, 0.92, 0.82], 2600, [[cx - 45, zMid]]);
+      addOrganicTerrain([0.06, 0.16, 0.14], [0.12, 0.28, 0.22], 5400, r2, 38);
+      for (var rd = 0; rd < 620; rd++) {
+        var rz2 = z0 + hash(sSeed, rd, 1) * span, rs = rd % 2 === 0 ? -1 : 1;
+        var rx2 = r2(rz2) + rs * (28 + hash(sSeed, rd, 2) * 18);
         if (Math.abs(rx2 - pathX(rz2)) < 11) continue;
-        var rh = 8 + hash(sSeed, rd, 3) * 9;
+        var rh = 9 + hash(sSeed, rd, 3) * 10;
         for (var rk = 0; rk < 7; rk++) {
           var u = rk / 6;
-          addWd(rx2, dy - 2.5 + u * rh, rz2, 0.16 + 0.22 * u, 0.56 + 0.36 * u, 0.45 + 0.35 * u, 0.7 * u, rd * 0.4);
+          addWd(rx2, dy - 2.6 + u * rh, rz2, 0.16 + 0.22 * u, 0.56 + 0.36 * u, 0.45 + 0.35 * u, 0.7 * u, rd * 0.4);
         }
-        addG(rx2, dy - 2.5 + rh, rz2, 0.36, 0.96, 0.82, 2.0);
+        addG(rx2, dy - 2.6 + rh, rz2, 0.36, 0.96, 0.82, 2.2);
       }
     } else if (realmIdx === 3) {
-      // 08 // AURORA MARSH
-      addBackdropRange([0.07, 0.14, 0.16], [0.22, 0.38, 0.36], 320);
-      var marshRiver = function (z) { return pathX(z) - 26 + Math.cos(z * 0.01) * 20; };
+      // 07 // AURORA MARSH (6 abundant sweeping Northern Light curtains across the sky!)
+      addBackdropRange([0.08, 0.14, 0.18], [0.24, 0.40, 0.38], 390);
+      var r3 = addContinuousRiver(function (z) { return pathX(z) - 26 + Math.cos(z * 0.01) * 20; }, 32, [0.02, 0.08, 0.11], [0.34, 0.84, 0.66], [0.10, 0.22, 0.18]);
       addNaturalPath('boardwalk', [0.22, 0.24, 0.26], [0.46, 0.96, 0.76]);
-      addPond(cx + 42, dy - 2.6, zMid - 20, 185, 230, [0.03, 0.09, 0.12], [0.36, 0.86, 0.68], 4600, [[cx + 50, zMid]]);
-      addWindingRiver(z0, z1, marshRiver, 28, dy - 2.6, [0.02, 0.08, 0.11], [0.34, 0.84, 0.66], [0.10, 0.22, 0.18]);
-      addOrganicTerrain([0.07, 0.16, 0.14], [0.12, 0.24, 0.22], 4200, marshRiver, 34);
-      for (var t3 = 0; t3 < 10; t3++) {
-        addTree(pathX(z0 + 50 + t3 * 55) + (t3 % 2 === 0 ? -74 : 78), dy - 2.2, z0 + 50 + t3 * 55, 1.25, [0.12, 0.30, 0.26], false);
+      addPond(cx + 42, dy - 2.8, zMid - 20, 210, 290, [0.03, 0.09, 0.12], [0.36, 0.86, 0.68], 5200, [[cx + 50, zMid]]);
+      addOrganicTerrain([0.07, 0.16, 0.14], [0.12, 0.24, 0.22], 5000, r3, 36);
+      for (var t3 = 0; t3 < 12; t3++) {
+        addTree(pathX(z0 + 50 + t3 * 65) + (t3 % 2 === 0 ? -74 : 78), dy - 2.2, z0 + 50 + t3 * 65, 1.3, [0.12, 0.30, 0.26], false);
       }
-      for (var ac = 0; ac < 2; ac++) {
-        for (var ai = 0; ai < 130; ai++) {
-          var az = z0 + 35 + (ai / 129) * (REALM_SPAN - 70);
-          var ax = pathX(az) + Math.sin(az * 0.018 + ac * 1.6) * 130 + (ac === 0 ? -55 : 65);
-          for (var av = 0; av < 18; av++) {
-            var u3 = av / 17;
-            addWd(ax, dy + 115 + u3 * 88, az, 0.18 + u3 * 0.24, 0.94 - u3 * 0.34, 0.56 + u3 * 0.38, 5.5, ai * 0.15 + ac);
+      // 6 lush sweeping multi-colored Northern Light curtains overhead
+      for (var ac = 0; ac < 6; ac++) {
+        var cOff = (ac - 2.5) * 95;
+        for (var ai = 0; ai < 140; ai++) {
+          var az = z0 + 25 + (ai / 139) * (span - 50);
+          var ax = pathX(az) + Math.sin(az * 0.014 + ac * 1.1) * 145 + cOff;
+          var baseY = dy + 90 + (ac % 3) * 28 + Math.cos(az * 0.01 + ac) * 14;
+          for (var av = 0; av < 22; av++) {
+            var u3 = av / 21;
+            var rCol = ac % 2 === 0 ? (0.14 + u3 * 0.28) : (0.28 + u3 * 0.36);
+            var gCol = 0.95 - u3 * 0.36;
+            var bCol = ac % 2 === 0 ? (0.58 + u3 * 0.36) : (0.78 + u3 * 0.20);
+            addWd(ax, baseY + u3 * 105, az, rCol, gCol, bCol, 7.5, ai * 0.12 + ac * 0.9);
           }
         }
       }
     } else if (realmIdx === 4) {
-      // 09 // DROWNED CATHEDRAL NAVE (monumental 115u gothic vaults & flooded nave)
+      // 08 // DROWNED CATHEDRAL NAVE (vaulted ribbed stone roof + NO 3 orange triangles!)
       addNaturalPath('trail', [0.22, 0.25, 0.30], [0.92, 0.78, 0.50]);
-      addPond(cx, dy - 2.0, zMid, 130, 300, [0.03, 0.06, 0.12], [0.68, 0.78, 0.92], 5200, null);
-      addOrganicTerrain([0.08, 0.11, 0.16], [0.16, 0.20, 0.26], 3000, null, 0);
-      for (var bay = 0; bay < 8; bay++) {
-        var bz = z0 + 55 + bay * 72, bx = pathX(bz);
-        addColumn(bx - 42, dy - 3, bz, 4.2, 3.2, 84, [0.34, 0.38, 0.45], 260, true);
-        addColumn(bx + 42, dy - 3, bz, 4.2, 3.2, 84, [0.34, 0.38, 0.45], 260, true);
-        for (var ar = 0; ar < 80; ar++) {
-          var u4 = ar / 79, rx4 = (u4 - 0.5) * 84;
-          var archY = dy + 80 + (1 - Math.abs(u4 - 0.5) * 2) * 38 - Math.pow(u4 - 0.5, 2) * 20;
-          addS(bx + rx4, archY, bz, 0.40, 0.44, 0.52, 1.5);
+      addContinuousRiver(null, 42, [0.03, 0.06, 0.12], [0.68, 0.78, 0.92], null);
+      addPond(cx, dy - 2.6, zMid, 145, 360, [0.03, 0.06, 0.12], [0.68, 0.78, 0.92], 5800, null);
+      addOrganicTerrain([0.08, 0.11, 0.16], [0.16, 0.20, 0.26], 3400, null, 0);
+      // Vaulted stone cathedral roof + cross-ribs spanning continuously over bays 0..9
+      for (var bay = 0; bay < 10; bay++) {
+        var bz = z0 + 50 + bay * 80, bx = pathX(bz);
+        addColumn(bx - 46, dy - 3, bz, 4.4, 3.4, 88, [0.34, 0.38, 0.46], 280, true);
+        addColumn(bx + 46, dy - 3, bz, 4.4, 3.4, 88, [0.34, 0.38, 0.46], 280, true);
+        for (var ar = 0; ar < 90; ar++) {
+          var u4 = ar / 89, rx4 = (u4 - 0.5) * 92;
+          var archY = dy + 84 + (1 - Math.abs(u4 - 0.5) * 2) * 42 - Math.pow(u4 - 0.5, 2) * 22;
+          addS(bx + rx4, archY, bz, 0.42, 0.46, 0.54, 1.55);
         }
-      }
-      for (var lw = -1; lw <= 1; lw++) {
-        var lx = pathX(z1 - 45) + lw * 18, lh = lw === 0 ? 52 : 38;
-        for (var lp = 0; lp < 110; lp++) {
-          var lu = lp / 109, ly = dy + 18 + lu * lh;
-          var wHalf = 6.0 * (1 - Math.pow(Math.max(0, lu - 0.55) / 0.45, 1.6));
-          addG(lx - wHalf, ly, z1 - 45, 0.94, 0.78, 0.46, 2.2);
-          addG(lx + wHalf, ly, z1 - 45, 0.94, 0.78, 0.46, 2.2);
+        // Continuous ribbed vaulted roof shell between bays
+        if (bay < 9) {
+          addOccBox(bx, dy + 114, bz + 40, 96, 12, 82, 0);
+          for (var rf4 = 0; rf4 < 340; rf4++) {
+            var ru = hash(sSeed, bay * 400 + rf4, 1), rv = hash(sSeed, bay * 400 + rf4, 2);
+            var rxR = (ru - 0.5) * 92, rzR = bz + rv * 80;
+            var ryR = dy + 84 + (1 - Math.abs(ru - 0.5) * 2) * 42 - Math.pow(ru - 0.5, 2) * 22;
+            addS(pathX(rzR) + rxR, ryR, rzR, 0.26, 0.30, 0.38, 1.45);
+          }
         }
       }
     } else if (realmIdx === 5) {
-      // 10 // CRESTING SEA WALL
-      addBackdropRange([0.10, 0.15, 0.22], [0.26, 0.34, 0.42], 280);
+      // 09 // CRESTING SEA WALL (removed the floating blue curve on the right; clean coastal headland & tide pools!)
+      addBackdropRange([0.10, 0.15, 0.22], [0.26, 0.34, 0.42], 360);
       addNaturalPath('boardwalk', [0.26, 0.24, 0.22], [0.58, 0.90, 0.98]);
-      addPond(cx - 58, dy - 2.6, zMid, 140, 260, [0.03, 0.10, 0.16], [0.56, 0.92, 0.98], 4800, [[cx - 48, zMid - 40], [cx - 42, zMid + 45]]);
-      addOrganicTerrain([0.10, 0.16, 0.22], [0.22, 0.28, 0.34], 4200, null, 0);
-      addCliffMound(cx + 86, dy - 4, zMid, 54, 88, 190, [0.14, 0.18, 0.24], [0.28, 0.34, 0.40], 2800);
-      addOccBox(cx - 80, dy + 18, zMid, 38, 38, 185, 0);
-      for (var wi = 0; wi < 4400; wi++) {
-        var wz = z0 + 70 + hash(sSeed, wi, 1) * (REALM_SPAN - 140), wU = hash(sSeed, wi, 2);
-        var ang = wU * Math.PI * 1.15;
-        var wx = pathX(wz) - 88 + Math.sin(ang) * 34 + (wU > 0.78 ? (wU - 0.78) * 60 : 0);
-        var wy = dy - 2.5 + (1 - Math.cos(ang)) * 26 + (hash(sSeed, wi, 3) - 0.5) * 1.6;
-        var crest = smooth((wU - 0.72) / 0.28);
-        addS(wx, wy, wz, 0.14 + crest * 0.62, 0.46 + crest * 0.44, 0.68 + crest * 0.30, 1.5);
-      }
+      var r5 = addContinuousRiver(function (z) { return pathX(z) - 48; }, 38, [0.03, 0.10, 0.16], [0.56, 0.92, 0.98], [0.18, 0.22, 0.26]);
+      addPond(cx - 64, dy - 2.6, zMid, 165, 310, [0.03, 0.10, 0.16], [0.56, 0.92, 0.98], 5400, [[cx - 52, zMid - 50], [cx - 44, zMid + 65]]);
+      addOrganicTerrain([0.10, 0.16, 0.22], [0.22, 0.28, 0.34], 4800, r5, 42);
+      addCliffMound(cx + 92, dy - 4, zMid, 62, 130, 220, [0.14, 0.18, 0.24], [0.28, 0.34, 0.40], 3000);
     } else if (realmIdx === 6) {
-      // 11 // SKY-ARCH FALLS & CANYON RIVER (grounded spillways on monumental mesas -> canyon river below!)
-      addBackdropRange([0.12, 0.16, 0.24], [0.28, 0.38, 0.48], 380);
-      var canyonRiver = function (z) { return pathX(z) + Math.sin(z * 0.012) * 18; };
-      addNaturalPath('boardwalk', [0.26, 0.28, 0.32], [0.62, 0.92, 1.0]);
-      addPond(cx, dy - 18, zMid, 175, 260, [0.03, 0.09, 0.16], [0.56, 0.90, 0.98], 4600, [[cx - 58, zMid - 20], [cx + 58, zMid + 30]]);
-      addWindingRiver(z0, z1, canyonRiver, 38, dy - 18, [0.03, 0.09, 0.15], [0.46, 0.85, 0.96], [0.16, 0.24, 0.28]);
-      addCliffMound(cx - 108, dy - 20, zMid - 25, 62, 118, 105, [0.14, 0.18, 0.24], [0.24, 0.46, 0.44], 2600);
-      addCliffMound(cx + 112, dy - 20, zMid + 25, 62, 122, 105, [0.14, 0.18, 0.24], [0.24, 0.46, 0.44], 2600);
-      addSpillwayCascade(cx - 96, cx - 64, dy + 62, zMid - 20, 18, dy - 18, [0.64, 0.92, 1.0], 1150);
-      addSpillwayCascade(cx + 98, cx + 66, dy + 64, zMid + 30, 18, dy - 18, [0.64, 0.92, 1.0], 1150);
-      for (var bp = 0; bp < 6; bp++) {
-        var pz6 = z0 + 90 + bp * 85, px6 = pathX(pz6);
-        addColumn(px6 - 9, dy - 20, pz6, 2.2, 1.6, 24, [0.28, 0.32, 0.38], 100, true);
-        addColumn(px6 + 9, dy - 20, pz6, 2.2, 1.6, 24, [0.28, 0.32, 0.38], 100, true);
+      // 10 // SKY-ARCH FALLS & BIOLUMINESCENT GORGE (massive real-life-height canyon walls + huge open sky + intense bioluminescence!)
+      addBackdropRange([0.10, 0.22, 0.26], [0.34, 0.54, 0.56], 560);
+      var r6 = addContinuousRiver(function (z) { return pathX(z) + Math.sin(z * 0.01) * 20; }, 44, [0.02, 0.10, 0.18], [0.42, 0.96, 0.92], [0.16, 0.32, 0.34]);
+      addNaturalPath('boardwalk', [0.24, 0.30, 0.34], [0.42, 0.98, 0.92]);
+      addPond(cx, dy - 18, zMid, 195, 310, [0.02, 0.10, 0.18], [0.44, 0.98, 0.94], 5400, [[cx - 72, zMid - 30], [cx + 72, zMid + 40]]);
+      // Massive readable canyon cliff walls (+/- 185u wide sky corridor for birds later!)
+      addMountainPeak(cx - 190, dy - 22, zMid - 40, 120, 420, 220, [0.12, 0.24, 0.28], [0.30, 0.48, 0.52], 3800);
+      addMountainPeak(cx + 195, dy - 22, zMid + 40, 120, 440, 220, [0.12, 0.24, 0.28], [0.30, 0.48, 0.52], 3800);
+      addSpillwayCascade(cx - 140, cx - 86, dy + 110, zMid - 30, 22, dy - 18, [0.48, 0.98, 0.96], 1300);
+      addSpillwayCascade(cx + 144, cx + 88, dy + 116, zMid + 40, 22, dy - 18, [0.48, 0.98, 0.96], 1300);
+      // Bioluminescent cliff vines, glowing moss seams, and canyon ferns
+      for (var bv = 0; bv < 420; bv++) {
+        var sideB = bv % 2 === 0 ? -1 : 1;
+        var bzB = z0 + 60 + hash(sSeed, bv, 1) * (span - 120);
+        var bxB = pathX(bzB) + sideB * (88 + hash(sSeed, bv, 2) * 58);
+        var byB = dy + hash(sSeed, bv, 3) * 145;
+        addG(bxB, byB, bzB, bv % 3 === 0 ? 0.34 : 0.46, 0.98, bv % 3 === 0 ? 0.78 : 0.96, 2.5);
+      }
+      for (var bp = 0; bp < 8; bp++) {
+        var pz6 = z0 + 80 + bp * 95, px6 = pathX(pz6);
+        addColumn(px6 - 10, dy - 20, pz6, 2.4, 1.7, 24, [0.28, 0.34, 0.40], 110, true);
+        addColumn(px6 + 10, dy - 20, pz6, 2.4, 1.7, 24, [0.28, 0.34, 0.40], 110, true);
       }
     } else if (realmIdx === 7) {
-      // 12 // LANTERN COVE & SUNKEN BRIGANTINE
-      addBackdropRange([0.08, 0.12, 0.18], [0.24, 0.30, 0.38], 310);
-      addNaturalPath('boardwalk', [0.28, 0.20, 0.14], [0.98, 0.80, 0.44]);
-      addPond(cx - 35, dy - 2.4, zMid, 200, 270, [0.03, 0.08, 0.14], [0.92, 0.78, 0.48], 5000, [[cx - 50, zMid]]);
-      addOrganicTerrain([0.08, 0.14, 0.16], [0.16, 0.22, 0.26], 4000, null, 0);
-      var sx7 = cx - 58, sz7 = zMid + 10;
-      addOccBox(sx7, dy + 8, sz7, 30, 22, 108, 0.26);
-      for (var ri7 = 0; ri7 < 28; ri7++) {
-        var u7 = (ri7 / 27) * 2 - 1, beam = (1 - u7 * u7) * 18;
-        for (var kp = -18; kp <= 18; kp++) {
-          var ku = kp / 18;
-          addS(sx7 + ku * beam * Math.cos(0.26) - u7 * 54 * Math.sin(0.26), dy - 2 + Math.pow(Math.abs(ku), 1.65) * 18, sz7 + ku * beam * Math.sin(0.26) + u7 * 54 * Math.cos(0.26), 0.38, 0.24, 0.16, 1.5);
-        }
+      // 11 // LANTERN COVE (removed orange ship-hull cone on the right! Calm stone pier & harbor river fading smoothly into Banyan Crossing)
+      addBackdropRange([0.08, 0.13, 0.18], [0.24, 0.32, 0.40], 360);
+      var r7 = addContinuousRiver(function (z) { return pathX(z) - 42; }, 40, [0.03, 0.08, 0.14], [0.62, 0.86, 0.94], [0.16, 0.22, 0.24]);
+      addNaturalPath('boardwalk', [0.26, 0.22, 0.16], [0.98, 0.80, 0.44]);
+      addPond(cx - 50, dy - 2.6, zMid, 195, 310, [0.03, 0.08, 0.14], [0.92, 0.78, 0.48], 5400, [[cx - 56, zMid]]);
+      addOrganicTerrain([0.08, 0.15, 0.16], [0.16, 0.24, 0.26], 5200, r7, 42);
+      // Stone breakwater & glowing lantern boathouse pier on the left harbor shore
+      for (var pk = 0; pk < 6; pk++) {
+        var pz7 = zMid - 110 + pk * 44, px7 = pathX(pz7) - 36;
+        addColumn(px7, dy - 4, pz7, 2.4, 1.8, 18, [0.26, 0.28, 0.34], 90, true);
+        addFantasyLantern(px7, dy - 1, pz7, [0.98, 0.80, 0.44]);
       }
-      addColumn(sx7 - 4, dy + 2, sz7 - 16, 1.6, 0.8, 64, [0.36, 0.26, 0.18], 160, false);
-      addColumn(sx7 + 5, dy + 2, sz7 + 20, 1.3, 0.7, 50, [0.36, 0.26, 0.18], 130, false);
-      addG(sx7 - 4, dy + 58, sz7 - 16, 0.98, 0.80, 0.44, 2.8);
     } else if (realmIdx === 8) {
-      // 13 // BANYAN ROOT CROSSING
-      addBackdropRange([0.07, 0.13, 0.11], [0.18, 0.28, 0.24], 270);
-      var swampRiver = function (z) { return pathX(z) + Math.sin(z * 0.015) * 25; };
+      // 12 // BANYAN ROOT CROSSING
+      addBackdropRange([0.07, 0.14, 0.12], [0.18, 0.30, 0.26], 340);
+      var r8 = addContinuousRiver(function (z) { return pathX(z) + Math.sin(z * 0.012) * 24; }, 42, [0.02, 0.08, 0.09], [0.32, 0.72, 0.56], [0.12, 0.24, 0.16]);
       addNaturalPath('boardwalk', [0.24, 0.20, 0.14], [0.52, 0.92, 0.68]);
-      addWindingRiver(z0, z1, swampRiver, 40, dy - 2.6, [0.02, 0.08, 0.09], [0.32, 0.72, 0.56], [0.12, 0.24, 0.16]);
-      addOrganicTerrain([0.06, 0.15, 0.12], [0.12, 0.24, 0.18], 4400, swampRiver, 42);
-      for (var bt = 0; bt < 12; bt++) {
+      addOrganicTerrain([0.06, 0.15, 0.12], [0.12, 0.24, 0.18], 5200, r8, 44);
+      for (var bt = 0; bt < 16; bt++) {
         var bz8 = z0 + 45 + bt * 48, side8 = bt % 2 === 0 ? -1 : 1;
-        var bx8 = pathX(bz8) + side8 * (42 + hash(sSeed, bt, 1) * 36);
-        addColumn(bx8, dy - 3, bz8, 4.4, 2.6, 36, [0.26, 0.19, 0.14], 180, true);
-        for (var cr = 0; cr < 160; cr++) {
-          var ca = hash(sSeed, bt * 200 + cr, 1) * Math.PI * 2, cRad = Math.pow(hash(sSeed, bt * 200 + cr, 2), 0.5) * 34;
-          addS(bx8 + Math.cos(ca) * cRad, dy + 32 + Math.cos((cRad / 34) * Math.PI * 0.5) * 16 + (hash(sSeed, cr, 3) - 0.5) * 6, bz8 + Math.sin(ca) * cRad, 0.14, 0.42, 0.28, 1.5);
+        var bx8 = pathX(bz8) + side8 * (44 + hash(sSeed, bt, 1) * 40);
+        addColumn(bx8, dy - 3, bz8, 4.6, 2.8, 40, [0.26, 0.19, 0.14], 190, true);
+        for (var cr = 0; cr < 170; cr++) {
+          var ca = hash(sSeed, bt * 200 + cr, 1) * Math.PI * 2, cRad = Math.pow(hash(sSeed, bt * 200 + cr, 2), 0.5) * 36;
+          addS(bx8 + Math.cos(ca) * cRad, dy + 36 + Math.cos((cRad / 36) * Math.PI * 0.5) * 18 + (hash(sSeed, cr, 3) - 0.5) * 6, bz8 + Math.sin(ca) * cRad, 0.14, 0.42, 0.28, 1.5);
         }
         for (var ar8 = 0; ar8 < 8; ar8++) {
           var ra8 = (ar8 / 8) * Math.PI * 2 + bt;
           var rx8 = bx8 + Math.cos(ra8) * (12 + hash(sSeed, ar8, 4) * 14), rz8 = bz8 + Math.sin(ra8) * (12 + hash(sSeed, ar8, 5) * 14);
           for (var rp = 0; rp < 20; rp++) {
             var u8 = rp / 19;
-            addWd(rx8, dy - 2.6 + u8 * 34, rz8, 0.26, 0.20, 0.14, 0.45 * Math.sin(u8 * Math.PI), ar8);
+            addWd(rx8, dy - 2.6 + u8 * 38, rz8, 0.26, 0.20, 0.14, 0.45 * Math.sin(u8 * Math.PI), ar8);
           }
         }
       }
     } else if (realmIdx === 9) {
-      // 14 // HOT SPRING TERRACES
-      addBackdropRange([0.12, 0.12, 0.16], [0.28, 0.24, 0.30], 330);
-      var springRiver = function (z) { return pathX(z) - 42; };
+      // 13 // HOT SPRING TERRACES
+      addBackdropRange([0.12, 0.12, 0.16], [0.28, 0.24, 0.30], 390);
+      var r9 = addContinuousRiver(function (z) { return pathX(z) - 42; }, 28, [0.05, 0.12, 0.16], [0.46, 0.88, 0.94], [0.28, 0.24, 0.22]);
       addNaturalPath('trail', [0.24, 0.22, 0.22], [0.98, 0.72, 0.46]);
-      addWindingRiver(z0, z1, springRiver, 26, dy - 2.8, [0.05, 0.12, 0.16], [0.46, 0.88, 0.94], [0.28, 0.24, 0.22]);
-      addOrganicTerrain([0.14, 0.14, 0.16], [0.26, 0.22, 0.24], 4400, springRiver, 30);
-      var poolSpecs = [[-46, z0 + 160, 34], [46, z0 + 235, 38], [-48, z0 + 355, 40], [48, z0 + 445, 36]];
+      addOrganicTerrain([0.14, 0.14, 0.16], [0.26, 0.22, 0.24], 5200, r9, 32);
+      var poolSpecs = [[-46, z0 + 210, 38], [46, z0 + 320, 42], [-48, z0 + 480, 44], [48, z0 + 610, 40]];
       for (var ps = 0; ps < poolSpecs.length; ps++) {
-        var sp = poolSpecs[ps], px9 = pathX(sp[1]) + sp[0], pz9 = sp[1], pr9 = sp[2], py9 = dy - 2.4 + ps * 0.5;
-        addPond(px9, py9, pz9, pr9, pr9 * 0.85, [0.06, 0.16, 0.22], [0.48, 0.94, 0.98], 950, [[px9, pz9]]);
+        var sp = poolSpecs[ps], px9 = pathX(sp[1]) + sp[0], pz9 = sp[1], pr9 = sp[2], py9 = dy - 2.4 + ps * 0.4;
+        addPond(px9, py9, pz9, pr9, pr9 * 0.85, [0.06, 0.16, 0.22], [0.48, 0.94, 0.98], 1050, [[px9, pz9]]);
         for (var rm = 0; rm < 150; rm++) {
           var ra9 = (rm / 150) * Math.PI * 2;
           addS(px9 + Math.cos(ra9) * pr9, py9 + 0.8, pz9 + Math.sin(ra9) * pr9 * 0.85, 0.40, 0.32, 0.28, 1.45);
@@ -704,222 +806,256 @@
           addSt(px9 + Math.cos(sa) * sr, py9 + 0.5, pz9 + Math.sin(sa) * sr, 0, 11, 0, 1.0, 0.72, 0.82, 0.92, hash(sSeed, sm, 5));
         }
       }
-      var bx9 = cx + 56, bz9 = zMid + 20;
+      var bx9 = cx + 58, bz9 = zMid + 20;
       for (var cp = 0; cp < 4; cp++) {
-        var ox = cp < 2 ? -15 : 15, oz = cp % 2 === 0 ? -19 : 19;
-        addColumn(bx9 + ox, dy - 2, bz9 + oz, 1.0, 0.8, 22, [0.34, 0.22, 0.14], 70, false);
-        addG(bx9 + ox, dy + 16, bz9 + oz, 0.98, 0.78, 0.44, 2.4);
+        var ox = cp < 2 ? -16 : 16, oz = cp % 2 === 0 ? -20 : 20;
+        addColumn(bx9 + ox, dy - 2, bz9 + oz, 1.0, 0.8, 24, [0.34, 0.22, 0.14], 75, false);
+        addG(bx9 + ox, dy + 17, bz9 + oz, 0.98, 0.78, 0.44, 2.6);
       }
-      for (var rf = 0; rf < 580; rf++) {
+      for (var rf = 0; rf < 620; rf++) {
         var u9 = (hash(sSeed, rf, 1) - 0.5) * 2, v9 = (hash(sSeed, rf, 2) - 0.5) * 2;
-        var peak9 = 1 - Math.max(Math.abs(u9), Math.abs(v9)), eaveLift = Math.pow(Math.max(Math.abs(u9), Math.abs(v9)), 3) * 4.0;
-        addS(bx9 + u9 * 24, dy + 18 + peak9 * 13 + eaveLift, bz9 + v9 * 28, 0.36, 0.24, 0.18, 1.45);
+        var peak9 = 1 - Math.max(Math.abs(u9), Math.abs(v9)), eaveLift = Math.pow(Math.max(Math.abs(u9), Math.abs(v9)), 3) * 4.5;
+        addS(bx9 + u9 * 26, dy + 20 + peak9 * 14 + eaveLift, bz9 + v9 * 30, 0.36, 0.24, 0.18, 1.45);
       }
     } else if (realmIdx === 10) {
-      // 15 // OBSIDIAN MIRROR BASIN (colossal volcanic caldera peaks + hexagonal basalt colonnades + obsidian lakeside shrine)
-      addBackdropRange([0.08, 0.07, 0.12], [0.26, 0.18, 0.24], 360);
+      // 14 // OBSIDIAN MIRROR BASIN
+      addBackdropRange([0.08, 0.07, 0.12], [0.26, 0.18, 0.24], 420);
       addNaturalPath('trail', [0.18, 0.16, 0.22], [0.96, 0.58, 0.28]);
-      addPond(cx, dy - 2.4, zMid, 210, 285, [0.02, 0.02, 0.05], [0.94, 0.56, 0.28], 5400, [[cx - 46, zMid]]);
-      addOrganicTerrain([0.08, 0.07, 0.10], [0.16, 0.14, 0.20], 4200, null, 0);
-      for (var ob = 0; ob < 30; ob++) {
-        var oz = z0 + 35 + ob * 19, sideO = ob % 2 === 0 ? -1 : 1;
-        var ox10 = pathX(oz) + sideO * (38 + hash(sSeed, ob, 1) * 64), oh10 = 24 + hash(sSeed, ob, 2) * 58;
-        addColumn(ox10, dy - 3, oz, 5.2, 4.6, oh10, [0.16, 0.15, 0.20], 130, true);
-        if (ob % 3 === 0) addG(ox10, dy - 2.1, oz, 0.96, 0.44, 0.18, 2.4);
+      addContinuousRiver(null, 38, [0.02, 0.02, 0.05], [0.94, 0.56, 0.28], null);
+      addPond(cx, dy - 2.6, zMid, 240, 340, [0.02, 0.02, 0.05], [0.94, 0.56, 0.28], 5800, [[cx - 46, zMid]]);
+      addOrganicTerrain([0.08, 0.07, 0.10], [0.16, 0.14, 0.20], 4800, null, 0);
+      for (var ob = 0; ob < 34; ob++) {
+        var oz = z0 + 45 + ob * 22, sideO = ob % 2 === 0 ? -1 : 1;
+        var ox10 = pathX(oz) + sideO * (38 + hash(sSeed, ob, 1) * 68), oh10 = 26 + hash(sSeed, ob, 2) * 64;
+        addColumn(ox10, dy - 3, oz, 5.4, 4.8, oh10, [0.16, 0.15, 0.20], 140, true);
+        if (ob % 3 === 0) addG(ox10, dy - 2.1, oz, 0.96, 0.44, 0.18, 2.5);
       }
-      // Obsidian torii shrine gate on left promontory
-      var gx10 = cx - 54, gz10 = zMid + 15;
-      addColumn(gx10 - 14, dy - 3, gz10, 2.2, 1.8, 38, [0.18, 0.16, 0.22], 120, true);
-      addColumn(gx10 + 14, dy - 3, gz10, 2.2, 1.8, 38, [0.18, 0.16, 0.22], 120, true);
+      var gx10 = cx - 56, gz10 = zMid + 15;
+      addColumn(gx10 - 15, dy - 3, gz10, 2.4, 2.0, 42, [0.18, 0.16, 0.22], 130, true);
+      addColumn(gx10 + 15, dy - 3, gz10, 2.4, 2.0, 42, [0.18, 0.16, 0.22], 130, true);
       for (var bm10 = 0; bm10 < 180; bm10++) {
         var bu10 = (bm10 / 179) * 2 - 1;
-        addS(gx10 + bu10 * 22, dy + 35 + Math.pow(bu10, 2) * 4, gz10, 0.24, 0.20, 0.28, 1.45);
-        addG(gx10 + bu10 * 16, dy + 28, gz10, 0.96, 0.50, 0.22, 1.8);
+        addS(gx10 + bu10 * 24, dy + 39 + Math.pow(bu10, 2) * 4, gz10, 0.24, 0.20, 0.28, 1.45);
+        addG(gx10 + bu10 * 18, dy + 31, gz10, 0.96, 0.50, 0.22, 1.9);
       }
     } else if (realmIdx === 11) {
-      // 16 // SUNKEN BELL-TOWER FORD (multi-tiered flooded cloister arches + moored lantern skiffs + tall belfry spire)
-      addBackdropRange([0.08, 0.12, 0.18], [0.24, 0.30, 0.40], 320);
+      // 15 // SUNKEN BELL-TOWER FORD (taller spire & larger cloister arches)
+      addBackdropRange([0.08, 0.12, 0.18], [0.24, 0.30, 0.40], 390);
       addNaturalPath('boardwalk', [0.22, 0.24, 0.28], [0.96, 0.80, 0.46]);
-      addPond(cx, dy - 2.2, zMid, 225, 295, [0.03, 0.07, 0.14], [0.76, 0.84, 0.96], 5600, [[cx + 52, zMid]]);
-      addOrganicTerrain([0.08, 0.12, 0.18], [0.16, 0.20, 0.28], 3800, null, 0);
-      var bx11 = cx + 52, bz11 = zMid;
-      addOccBox(bx11, dy + 36, bz11, 24, 80, 24, 0);
-      var offsets = [[-10, -10], [10, -10], [-10, 10], [10, 10]];
-      for (var oc = 0; oc < 4; oc++) addColumn(bx11 + offsets[oc][0], dy - 4, bz11 + offsets[oc][1], 2.6, 2.0, 62, [0.34, 0.38, 0.46], 200, false);
-      for (var sp11 = 0; sp11 < 540; sp11++) {
-        var u11 = hash(sSeed, sp11, 1), a11 = hash(sSeed, sp11, 2) * Math.PI * 2, r11 = (1 - u11) * 14;
-        addS(bx11 + Math.cos(a11) * r11, dy + 58 + u11 * 34, bz11 + Math.sin(a11) * r11, 0.36, 0.40, 0.50, 1.45);
+      addContinuousRiver(null, 40, [0.03, 0.07, 0.14], [0.76, 0.84, 0.96], null);
+      addPond(cx, dy - 2.4, zMid, 245, 340, [0.03, 0.07, 0.14], [0.76, 0.84, 0.96], 5800, [[cx + 56, zMid]]);
+      addOrganicTerrain([0.08, 0.12, 0.18], [0.16, 0.20, 0.28], 4200, null, 0);
+      var bx11 = cx + 56, bz11 = zMid;
+      addOccBox(bx11, dy + 44, bz11, 28, 96, 28, 0);
+      var offsets = [[-12, -12], [12, -12], [-12, 12], [12, 12]];
+      for (var oc = 0; oc < 4; oc++) addColumn(bx11 + offsets[oc][0], dy - 4, bz11 + offsets[oc][1], 3.0, 2.2, 78, [0.34, 0.38, 0.46], 230, false);
+      for (var sp11 = 0; sp11 < 620; sp11++) {
+        var u11 = hash(sSeed, sp11, 1), a11 = hash(sSeed, sp11, 2) * Math.PI * 2, r11 = (1 - u11) * 16;
+        addS(bx11 + Math.cos(a11) * r11, dy + 74 + u11 * 42, bz11 + Math.sin(a11) * r11, 0.36, 0.40, 0.50, 1.5);
       }
-      for (var bl = 0; bl < 180; bl++) {
-        var ba11 = hash(sSeed, bl, 3) * Math.PI * 2, bu11 = hash(sSeed, bl, 4), br11 = 2.4 + bu11 * 4.5;
-        addG(bx11 + Math.cos(ba11) * br11, dy + 50 - bu11 * 10, bz11 + Math.sin(ba11) * br11, 0.98, 0.80, 0.42, 2.2);
+      for (var bl = 0; bl < 200; bl++) {
+        var ba11 = hash(sSeed, bl, 3) * Math.PI * 2, bu11 = hash(sSeed, bl, 4), br11 = 2.6 + bu11 * 5.2;
+        addG(bx11 + Math.cos(ba11) * br11, dy + 64 - bu11 * 12, bz11 + Math.sin(ba11) * br11, 0.98, 0.80, 0.42, 2.4);
       }
-      // Flooded cloister arcade arches flanking the ford
-      for (var cl = 0; cl < 7; cl++) {
-        var clz = z0 + 90 + cl * 72, clx = pathX(clz) - 46;
-        addColumn(clx, dy - 4, clz, 2.0, 1.6, 28, [0.30, 0.34, 0.42], 110, true);
-        if (cl < 6) {
-          for (var ca11 = 0; ca11 < 44; ca11++) {
-            var cu11 = ca11 / 43;
-            addS(clx, dy + 22 + Math.sin(cu11 * Math.PI) * 11, clz + cu11 * 72, 0.34, 0.38, 0.46, 1.4);
+      for (var cl = 0; cl < 9; cl++) {
+        var clz = z0 + 85 + cl * 82, clx = pathX(clz) - 48;
+        addColumn(clx, dy - 4, clz, 2.4, 1.9, 36, [0.30, 0.34, 0.42], 130, true);
+        if (cl < 8) {
+          for (var ca11 = 0; ca11 < 50; ca11++) {
+            var cu11 = ca11 / 49;
+            addS(clx, dy + 30 + Math.sin(cu11 * Math.PI) * 14, clz + cu11 * 82, 0.34, 0.38, 0.46, 1.45);
           }
         }
       }
     } else if (realmIdx === 12) {
-      // 17 // VIADUCT OF MIST & RAIN (monumental 120u two-tier stone aqueduct + bridge towers + misty valley river)
-      addBackdropRange([0.08, 0.11, 0.16], [0.22, 0.28, 0.36], 350);
-      var mistRiver = function (z) { return pathX(z) + Math.sin(z * 0.011) * 28; };
+      // 16 // VIADUCT OF MIST & RAIN (scroll-driven progressive wide-valley rain!)
+      addBackdropRange([0.08, 0.11, 0.16], [0.22, 0.28, 0.36], 410);
+      var r12 = addContinuousRiver(function (z) { return pathX(z) + Math.sin(z * 0.01) * 28; }, 44, [0.03, 0.07, 0.13], [0.54, 0.78, 0.94], [0.16, 0.20, 0.26]);
       addNaturalPath('trail', [0.22, 0.24, 0.28], [0.66, 0.82, 0.96]);
-      addWindingRiver(z0, z1, mistRiver, 44, dy - 3.0, [0.03, 0.07, 0.13], [0.54, 0.78, 0.94], [0.16, 0.20, 0.26]);
-      addOrganicTerrain([0.08, 0.11, 0.16], [0.16, 0.20, 0.26], 4200, mistRiver, 46);
-      for (var va = 0; va < 6; va++) {
-        var vz = z0 + 55 + va * 95, vxP = pathX(vz) - 64;
-        addColumn(vxP, dy - 6, vz, 5.2, 3.8, 96, [0.34, 0.38, 0.46], 260, true);
-        if (va === 2 || va === 4) addG(vxP, dy + 94, vz, 0.96, 0.82, 0.54, 2.8);
-        if (va < 5) {
-          for (var ar12 = 0; ar12 < 140; ar12++) {
-            var u12 = ar12 / 139, az12 = vz + u12 * 95, ax12 = pathX(az12) - 64;
-            addS(ax12, dy + 42 + Math.sin(u12 * Math.PI) * 24, az12, 0.36, 0.40, 0.48, 1.5);
-            addS(ax12, dy + 72 + Math.sin(u12 * Math.PI) * 16, az12, 0.38, 0.42, 0.50, 1.5);
-            addS(ax12, dy + 90, az12, 0.40, 0.44, 0.52, 1.5);
+      addOrganicTerrain([0.08, 0.11, 0.16], [0.16, 0.20, 0.26], 4800, r12, 46);
+      for (var va = 0; va < 8; va++) {
+        var vz = z0 + 55 + va * 102, vxP = pathX(vz) - 68;
+        addColumn(vxP, dy - 6, vz, 5.4, 4.0, 108, [0.34, 0.38, 0.46], 280, true);
+        if (va % 3 === 1) addG(vxP, dy + 105, vz, 0.96, 0.82, 0.54, 3.0);
+        if (va < 7) {
+          for (var ar12 = 0; ar12 < 150; ar12++) {
+            var u12 = ar12 / 149, az12 = vz + u12 * 102, ax12 = pathX(az12) - 68;
+            addS(ax12, dy + 48 + Math.sin(u12 * Math.PI) * 26, az12, 0.36, 0.40, 0.48, 1.5);
+            addS(ax12, dy + 82 + Math.sin(u12 * Math.PI) * 18, az12, 0.38, 0.42, 0.50, 1.5);
+            addS(ax12, dy + 102, az12, 0.40, 0.44, 0.52, 1.5);
           }
         }
       }
-      // Rain sheet landing strictly inside the valley river corridor
-      for (var rn12 = 0; rn12 < 900; rn12++) {
-        var rz12 = z0 + hash(sSeed, rn12, 1) * REALM_SPAN, rx12 = pathX(rz12) + (hash(sSeed, rn12, 2) - 0.5) * 180;
-        addSt(rx12, dy + 110, rz12, -3, -112, 0, 1.0, 0.58, 0.78, 0.96, hash(sSeed, rn12, 3));
+      // Progressive valley-wide rain (NOT a small block! Gradually thickens with uRainIntensity as user scrolls!)
+      for (var rn12 = 0; rn12 < 2400; rn12++) {
+        var rz12 = z0 + hash(sSeed, rn12, 1) * span;
+        var rx12 = pathX(rz12) + (hash(sSeed, rn12, 2) - 0.5) * 420;
+        rnPos.push(rx12, dy + 124, rz12);
+        rnCol.push(0.58, 0.78, 0.96);
+        rnSeed.push(hash(sSeed, rn12, 3));
+        rnThresh.push(hash(sSeed, rn12, 4));
       }
     } else if (realmIdx === 13) {
-      // 18 // STARLIT CAVERN RIVER (120u tall vaulted limestone cavern + ribbed arches + glowing crystal seams + lantern dock)
-      var cavRiver = function (z) { return pathX(z) - 24 + Math.sin(z * 0.016) * 14; };
+      // 17 // STARLIT CAVERN RIVER (195u tall cavern roof with 3 nested layered depth ribs & stalactites!)
+      var r13 = addContinuousRiver(function (z) { return pathX(z) - 24 + Math.sin(z * 0.014) * 14; }, 32, [0.02, 0.05, 0.12], [0.44, 0.78, 0.96], [0.14, 0.16, 0.22]);
       addNaturalPath('trail', [0.16, 0.18, 0.24], [0.58, 0.86, 1.0]);
-      addWindingRiver(z0, z1, cavRiver, 28, dy - 2.6, [0.02, 0.05, 0.12], [0.44, 0.78, 0.96], [0.14, 0.16, 0.22]);
-      addOrganicTerrain([0.07, 0.08, 0.13], [0.14, 0.16, 0.24], 4000, cavRiver, 30);
-      for (var cv = 0; cv < 4800; cv++) {
-        var cz13 = z0 + hash(sSeed, cv, 1) * REALM_SPAN, ang13 = (hash(sSeed, cv, 2) - 0.5) * Math.PI * 1.15;
-        var rad13 = 115 + (hash(sSeed, cv, 3) - 0.5) * 14;
-        var cx13 = pathX(cz13) + Math.sin(ang13) * rad13, cy13 = dy + 8 + Math.cos(ang13) * rad13 * 0.88;
-        addS(cx13, cy13, cz13, 0.12, 0.14, 0.22, 1.5);
-        if (cv % 7 === 0 && Math.abs(ang13) < 0.80) addG(cx13, cy13 - 0.8, cz13, 0.62, 0.88, 1.0, 2.0);
+      addOrganicTerrain([0.07, 0.08, 0.13], [0.14, 0.16, 0.24], 4400, r13, 34);
+      // 3 layered cavern roof shells (inner ribbed vault, mid stone shell, outer deep limestone ceiling up to 195u!)
+      for (var layer = 0; layer < 3; layer++) {
+        var rCav = 130 + layer * 32;
+        var ptsCount = 3400 - layer * 700;
+        for (var cv = 0; cv < ptsCount; cv++) {
+          var cz13 = z0 + hash(sSeed, layer * 5000 + cv, 1) * span, ang13 = (hash(sSeed, layer * 5000 + cv, 2) - 0.5) * Math.PI * 1.16;
+          var cx13 = pathX(cz13) + Math.sin(ang13) * rCav, cy13 = dy + 10 + Math.cos(ang13) * rCav * 0.96;
+          var shC = 1.0 - layer * 0.2;
+          addS(cx13, cy13, cz13, 0.13 * shC, 0.16 * shC, 0.26 * shC, 1.55);
+          if (layer === 0 && cv % 6 === 0 && Math.abs(ang13) < 0.82) addG(cx13, cy13 - 0.9, cz13, 0.62, 0.88, 1.0, 2.2);
+        }
       }
-      for (var st13 = 0; st13 < 20; st13++) {
-        var sz13 = z0 + 35 + st13 * 29, sx13 = pathX(sz13) + (st13 % 2 === 0 ? -74 : 76);
-        addColumn(sx13, dy + 84, sz13, 3.2, 0.5, -36, [0.22, 0.24, 0.34], 110, false);
-        addColumn(sx13, dy - 3, sz13, 3.6, 0.6, 26, [0.20, 0.22, 0.32], 100, true);
+      for (var st13 = 0; st13 < 26; st13++) {
+        var sz13 = z0 + 35 + st13 * 30, sx13 = pathX(sz13) + (st13 % 2 === 0 ? -82 : 84);
+        addColumn(sx13, dy + 126, sz13, 4.2, 0.6, -54, [0.22, 0.24, 0.34], 130, false);
+        addColumn(sx13, dy - 3, sz13, 4.2, 0.7, 34, [0.20, 0.22, 0.32], 110, true);
       }
     } else if (realmIdx === 14) {
-      // 19 // ECLIPSE HARBOR (320u crescent sea cliffs + twin 120u lighthouses + moored ships + wide dark bay + huge 65u corona)
-      addBackdropRange([0.06, 0.07, 0.13], [0.20, 0.24, 0.34], 340);
+      // 18 // SINGULARITY HARBOR (animated swirling Black Hole accretion disk + photon rings!)
+      addBackdropRange([0.06, 0.07, 0.13], [0.20, 0.24, 0.34], 400);
       addNaturalPath('boardwalk', [0.20, 0.22, 0.26], [0.96, 0.84, 0.58]);
-      addPond(cx, dy - 2.6, zMid, 250, 305, [0.02, 0.04, 0.09], [0.76, 0.82, 0.96], 5800, [[cx, zMid]]);
-      for (var gl = 0; gl < 950; gl++) {
-        var gz14 = z0 + 20 + hash(sSeed, gl, 1) * (REALM_SPAN - 40);
-        var gx14 = pathX(gz14) + (hash(sSeed, gl, 2) - 0.5) * 160 * Math.pow(hash(sSeed, gl, 3), 0.7);
+      addContinuousRiver(null, 44, [0.02, 0.04, 0.09], [0.76, 0.82, 0.96], null);
+      addPond(cx, dy - 2.6, zMid, 270, 380, [0.02, 0.04, 0.09], [0.76, 0.82, 0.96], 6200, [[cx, zMid]]);
+      for (var gl = 0; gl < 1100; gl++) {
+        var gz14 = z0 + 20 + hash(sSeed, gl, 1) * (span - 40);
+        var gx14 = pathX(gz14) + (hash(sSeed, gl, 2) - 0.5) * 180 * Math.pow(hash(sSeed, gl, 3), 0.7);
         addW(gx14, dy - 2.4, gz14, 0.94, 0.88, 0.70, hash(sSeed, gl, 4) * 6.28, 0);
       }
-      addColumn(cx - 72, dy - 4, zMid - 20, 8.5, 4.2, 92, [0.24, 0.26, 0.34], 320, true);
-      addG(cx - 72, dy + 90, zMid - 20, 0.96, 0.84, 0.52, 3.8);
-      addColumn(cx + 76, dy - 4, zMid + 30, 8.5, 4.2, 92, [0.24, 0.26, 0.34], 320, true);
-      addG(cx + 76, dy + 90, zMid + 30, 0.96, 0.84, 0.52, 3.8);
-      var ex14 = pathX(z1 - 25), ey14 = dy + 135, ez14 = z1 - 25;
-      var disc = new THREE.Mesh(new THREE.SphereGeometry(38, 24, 24), occMat);
+      addColumn(cx - 76, dy - 4, zMid - 20, 8.8, 4.4, 98, [0.24, 0.26, 0.34], 320, true);
+      addG(cx - 76, dy + 96, zMid - 20, 0.96, 0.84, 0.52, 4.0);
+      addColumn(cx + 80, dy - 4, zMid + 30, 8.8, 4.4, 98, [0.24, 0.26, 0.34], 320, true);
+      addG(cx + 80, dy + 96, zMid + 30, 0.96, 0.84, 0.52, 4.0);
+
+      // Animated Swirling Black Hole: pitch-black event horizon + orbiting accretion plasma & gravitational lens rings
+      var ex14 = pathX(z1 - 30), ey14 = dy + 145, ez14 = z1 - 30;
+      var disc = new THREE.Mesh(new THREE.SphereGeometry(42, 28, 28), occMat);
       disc.position.set(ex14, ey14, ez14); disc.renderOrder = 0; group.add(disc);
-      for (var ec = 0; ec < 1800; ec++) {
-        var ea = hash(sSeed, ec, 1) * Math.PI * 2, er = 38.4 + Math.pow(hash(sSeed, ec, 2), 2.4) * 44;
-        addG(ex14 + Math.cos(ea) * er, ey14 + Math.sin(ea) * er, ez14, 0.96, 0.88, 0.68, 2.0);
+      // Swirling equatorial accretion disk
+      for (var bh = 0; bh < 2200; bh++) {
+        var rDisk = 44 + Math.pow(hash(sSeed, bh, 1), 1.6) * 86;
+        var phDisk = hash(sSeed, bh, 2) * Math.PI * 2;
+        var spd = 0.65 * (48 / rDisk);
+        var heat = 1 - clamp((rDisk - 44) / 86, 0, 1);
+        addOrbPt(ex14, ey14, ez14, 1.32, 0.12, 0.22, rDisk, spd, phDisk, 0.88 + 0.12 * heat, 0.46 + 0.44 * heat, 0.28 + 0.56 * (1 - heat), 1.6 + heat * 1.4);
+      }
+      // Vertical gravitational-lensing photon rings spinning tightly around the event horizon
+      for (var gr = 0; gr < 750; gr++) {
+        var rLens = 43.2 + hash(sSeed, gr, 3) * 8.0;
+        addOrbPt(ex14, ey14, ez14, 0.08, 0.04, 0.1, rLens, 0.42, hash(sSeed, gr, 4) * Math.PI * 2, 0.98, 0.86, 0.64, 2.0);
       }
     } else if (realmIdx === 15) {
-      // 20 // CRYSTAL GEYSER BASIN (70u quartz & amethyst cathedral spires + steaming pools + snowy peaks)
-      addBackdropRange([0.10, 0.08, 0.18], [0.28, 0.22, 0.42], 350);
-      var geyserRiver = function (z) { return pathX(z) + 32 * Math.cos((z - z0) * 0.012); };
-      addNaturalPath('trail', [0.22, 0.20, 0.28], [0.78, 0.52, 0.98]);
-      addWindingRiver(z0, z1, geyserRiver, 26, dy - 2.6, [0.05, 0.04, 0.12], [0.64, 0.48, 0.94], [0.22, 0.18, 0.30]);
-      addPond(cx - 48, dy - 2.6, zMid, 68, 92, [0.05, 0.04, 0.14], [0.76, 0.52, 0.98], 2400, [[cx - 48, zMid]]);
-      addOrganicTerrain([0.10, 0.08, 0.16], [0.20, 0.16, 0.30], 4600, geyserRiver, 30);
-      for (var cr15 = 0; cr15 < 20; cr15++) {
-        var cz15 = z0 + 40 + cr15 * 28, cs15 = cr15 % 2 === 0 ? -1 : 1;
-        var cx15 = pathX(cz15) + cs15 * (36 + hash(sSeed, cr15, 1) * 52), ch15 = 28 + hash(sSeed, cr15, 2) * 52;
-        addColumn(cx15, dy - 3, cz15, 6.2, 0.5, ch15, [0.58, 0.38, 0.86], 180, true);
-        addG(cx15, dy + ch15 * 0.65, cz15, 0.78, 0.50, 0.98, 2.3);
+      // 19 // CRYSTAL ENERGY BASIN (larger purple crystal biome + massive crystals radiating energy + animated Ring Orb on the left!)
+      addBackdropRange([0.12, 0.08, 0.22], [0.34, 0.24, 0.52], 430);
+      var r15 = addContinuousRiver(function (z) { return pathX(z) + 32 * Math.cos((z - z0) * 0.01); }, 32, [0.05, 0.04, 0.12], [0.72, 0.50, 0.98], [0.24, 0.18, 0.34]);
+      addNaturalPath('trail', [0.22, 0.20, 0.30], [0.84, 0.52, 1.0]);
+      addPond(cx - 52, dy - 2.6, zMid, 82, 120, [0.05, 0.04, 0.14], [0.82, 0.54, 1.0], 2800, [[cx - 52, zMid]]);
+      addOrganicTerrain([0.12, 0.08, 0.20], [0.24, 0.16, 0.38], 5400, r15, 34);
+      // Giant amethyst crystal cathedrals (80..145u tall!) with energy rising from tips & seams
+      for (var cr15 = 0; cr15 < 24; cr15++) {
+        var cz15 = z0 + 45 + cr15 * 32, cs15 = cr15 % 2 === 0 ? -1 : 1;
+        var cx15 = pathX(cz15) + cs15 * (42 + hash(sSeed, cr15, 1) * 62), ch15 = 48 + hash(sSeed, cr15, 2) * 86;
+        addColumn(cx15, dy - 3, cz15, 8.2, 0.6, ch15, [0.64, 0.38, 0.92], 240, true);
+        addG(cx15, dy + ch15 * 0.85, cz15, 0.86, 0.54, 1.0, 3.2);
+        for (var en = 0; en < 36; en++) {
+          var ea15 = hash(sSeed, cr15 * 50 + en, 1) * Math.PI * 2;
+          addSt(cx15 + Math.cos(ea15) * 3, dy + ch15 * 0.6, cz15 + Math.sin(ea15) * 3, Math.cos(ea15) * 14, 42 + hash(sSeed, en, 2) * 24, Math.sin(ea15) * 14, 1.0, 0.82, 0.54, 1.0, hash(sSeed, en, 3));
+        }
+      }
+      // Animated Glowing Ring Orb hovering on the left above the basin
+      var orbX = cx - 64, orbY = dy + 44, orbZ = zMid;
+      addG(orbX, orbY, orbZ, 0.92, 0.72, 1.0, 5.2);
+      var orbRings = [
+        { r: 30, tx: 0.45, ty: 0.2, tz: 0.1, spd: 0.55, c: [0.86, 0.54, 1.0] },
+        { r: 23, tx: -0.65, ty: 0.4, tz: -0.3, spd: -0.78, c: [0.54, 0.90, 1.0] },
+        { r: 16, tx: 0.2, ty: -0.8, tz: 0.5, spd: 1.05, c: [0.98, 0.76, 0.96] }
+      ];
+      for (var ori = 0; ori < orbRings.length; ori++) {
+        var or = orbRings[ori];
+        for (var op = 0; op < 220; op++) {
+          addOrbPt(orbX, orbY, orbZ, or.tx, or.ty, or.tz, or.r, or.spd, (op / 220) * Math.PI * 2, or.c[0], or.c[1], or.c[2], 2.2);
+        }
       }
     } else if (realmIdx === 16) {
-      // 21 // TIDAL CAUSEWAY & DUSK REEF (coral archways + swaying sea fans + distant volcanic peaks)
-      addBackdropRange([0.08, 0.14, 0.20], [0.24, 0.34, 0.40], 310);
+      // 20 // TIDAL CAUSEWAY & DUSK REEF
+      addBackdropRange([0.08, 0.14, 0.20], [0.24, 0.34, 0.40], 370);
       addNaturalPath('trail', [0.30, 0.26, 0.22], [0.46, 0.92, 0.88]);
-      addPond(cx, dy - 2.4, zMid, 230, 295, [0.02, 0.08, 0.14], [0.46, 0.88, 0.94], 5600, [[cx - 50, zMid - 30], [cx + 55, zMid + 40]]);
-      addOrganicTerrain([0.08, 0.14, 0.18], [0.16, 0.22, 0.28], 3400, null, 0);
-      for (var rf16 = 0; rf16 < 16; rf16++) {
-        var rz16 = z0 + 40 + rf16 * 34, side16 = rf16 % 2 === 0 ? -1 : 1;
-        var rx16 = pathX(rz16) + side16 * (40 + hash(sSeed, rf16, 1) * 46);
-        addCliffMound(rx16, dy - 4, rz16, 26, 16, 28, [0.18, 0.20, 0.26], [0.24, 0.44, 0.48], 320);
+      addContinuousRiver(null, 42, [0.02, 0.08, 0.14], [0.46, 0.88, 0.94], null);
+      addPond(cx, dy - 2.4, zMid, 250, 350, [0.02, 0.08, 0.14], [0.46, 0.88, 0.94], 5800, [[cx - 52, zMid - 40], [cx + 55, zMid + 45]]);
+      addOrganicTerrain([0.08, 0.14, 0.18], [0.16, 0.22, 0.28], 3800, null, 0);
+      for (var rf16 = 0; rf16 < 20; rf16++) {
+        var rz16 = z0 + 40 + rf16 * 38, side16 = rf16 % 2 === 0 ? -1 : 1;
+        var rx16 = pathX(rz16) + side16 * (42 + hash(sSeed, rf16, 1) * 48);
+        addCliffMound(rx16, dy - 4, rz16, 28, 18, 30, [0.18, 0.20, 0.26], [0.24, 0.44, 0.48], 340);
         for (var sf = 0; sf < 30; sf++) {
           var ang16 = hash(sSeed, rf16 * 30 + sf, 2) * Math.PI * 2, r16 = 3 + hash(sSeed, rf16 * 30 + sf, 3) * 12, sh16 = 4 + hash(sSeed, rf16 * 30 + sf, 4) * 7;
           addWd(rx16 + Math.cos(ang16) * r16, dy + 2 + sh16, rz16 + Math.sin(ang16) * r16, 0.34, 0.86, 0.84, 0.8, rf16 + sf * 0.2);
         }
       }
     } else if (realmIdx === 17) {
-      // 22 // VEIL FJORD CASCADES (350u glacier-carved fjord cliffs + grounded upper spillways -> cobalt fjord channel)
-      addBackdropRange([0.12, 0.18, 0.26], [0.34, 0.44, 0.56], 410);
-      var fjordRiver = function (z) { return pathX(z) + Math.sin(z * 0.008) * 16; };
+      // 21 // VEIL FJORD CASCADES (ascending gently toward the highland pass)
+      addBackdropRange([0.12, 0.18, 0.26], [0.34, 0.44, 0.56], 480);
+      var r17 = addContinuousRiver(function (z) { return pathX(z) + Math.sin(z * 0.008) * 16; }, 52, [0.02, 0.08, 0.16], [0.58, 0.86, 0.98], [0.16, 0.22, 0.28]);
       addNaturalPath('boardwalk', [0.22, 0.26, 0.30], [0.68, 0.90, 1.0]);
-      addWindingRiver(z0, z1, fjordRiver, 52, dy - 3.2, [0.02, 0.08, 0.16], [0.58, 0.86, 0.98], [0.16, 0.22, 0.28]);
-      addPond(cx - 58, dy - 3.2, zMid - 10, 68, 86, [0.02, 0.08, 0.16], [0.62, 0.92, 1.0], 2200, [[cx - 58, zMid - 10]]);
-      addMountainPeak(cx - 145, dy - 6, zMid - 15, 95, 295, 195, [0.12, 0.17, 0.24], [0.32, 0.44, 0.56], 3600);
-      addMountainPeak(cx + 148, dy - 6, zMid + 20, 95, 280, 195, [0.12, 0.17, 0.24], [0.32, 0.44, 0.56], 3600);
-      addSpillwayCascade(cx - 110, cx - 72, dy + 115, zMid - 12, 18, dy - 3.2, [0.68, 0.92, 1.0], 1300);
-      addSpillwayCascade(cx + 112, cx + 74, dy + 104, zMid + 35, 16, dy - 3.2, [0.68, 0.92, 1.0], 1200);
+      addPond(cx - 58, dy - 2.8, zMid - 10, 74, 100, [0.02, 0.08, 0.16], [0.62, 0.92, 1.0], 2400, [[cx - 58, zMid - 10]]);
+      addMountainPeak(cx - 165, dy - 8, zMid - 15, 115, 380, 230, [0.12, 0.17, 0.24], [0.32, 0.44, 0.56], 3800);
+      addMountainPeak(cx + 168, dy - 8, zMid + 20, 115, 360, 230, [0.12, 0.17, 0.24], [0.32, 0.44, 0.56], 3800);
+      addSpillwayCascade(cx - 118, cx - 72, dy + 120, zMid - 12, 20, dy - 2.8, [0.68, 0.92, 1.0], 1300);
+      addSpillwayCascade(cx + 120, cx + 74, dy + 110, zMid + 35, 18, dy - 2.8, [0.68, 0.92, 1.0], 1200);
     } else if (realmIdx === 18) {
-      // 23 // SALT FLATS MIRROR (endless mirror salt lake + colossal 420u cordillera peaks + standing monolith stones)
-      addBackdropRange([0.12, 0.16, 0.24], [0.30, 0.38, 0.50], 400);
-      addNaturalPath('trail', [0.24, 0.28, 0.34], [0.76, 0.86, 0.98]);
-      addPond(cx, dy - 2.0, zMid, 250, 305, [0.04, 0.06, 0.12], [0.66, 0.78, 0.94], 5800, [[cx - 35, zMid], [cx + 40, zMid + 45]]);
+      // 22 // HIGHLAND SUMMIT & SALT MIRROR (rises steadily up to the Sheer Cliff Precipice at z1!)
+      addBackdropRange([0.12, 0.16, 0.24], [0.32, 0.40, 0.54], 470);
+      addNaturalPath('trail', [0.26, 0.28, 0.34], [0.76, 0.86, 0.98]);
+      addOrganicTerrain([0.10, 0.14, 0.22], [0.22, 0.28, 0.38], 5200, null, 0);
       for (var mt = 0; mt < 6; mt++) {
         var ms = mt % 2 === 0 ? -1 : 1;
-        addMountainPeak(cx + ms * (210 + mt * 18), dy - 6, z0 + 75 + mt * 90, 120, 210 + mt * 24, 120, [0.12, 0.16, 0.24], [0.28, 0.36, 0.48], 1600);
+        var mz18 = z0 + 95 + mt * 120;
+        addMountainPeak(pathX(mz18) + ms * (215 + mt * 18), walkDeckY(mz18) - 8, mz18, 130, 240 + mt * 28, 130, [0.12, 0.16, 0.24], [0.28, 0.36, 0.48], 1700);
       }
-      for (var ss18 = 0; ss18 < 10; ss18++) {
-        var sz18 = z0 + 60 + ss18 * 54, sx18 = pathX(sz18) + (ss18 % 2 === 0 ? -42 : 44);
-        addColumn(sx18, dy - 3, sz18, 3.0, 1.4, 34, [0.24, 0.28, 0.36], 110, true);
+      for (var ss18 = 0; ss18 < 12; ss18++) {
+        var sz18 = z0 + 60 + ss18 * 64, sx18 = pathX(sz18) + (ss18 % 2 === 0 ? -42 : 44);
+        addColumn(sx18, walkDeckY(sz18) - 3, sz18, 3.2, 1.5, 36, [0.24, 0.28, 0.36], 110, true);
+      }
+      // Cliff Precipice stone lip right at z1
+      for (var cp18 = -18; cp18 <= 18; cp18++) {
+        addS(pathX(z1) + cp18 * 2.2, walkDeckY(z1) + 0.5, z1 - 3, 0.36, 0.40, 0.48, 1.5);
+        if (Math.abs(cp18) === 12) addG(pathX(z1) + cp18 * 2.2, walkDeckY(z1) + 6.5, z1 - 3, 0.46, 0.96, 0.82, 3.0);
       }
     } else if (realmIdx === 19) {
-      // 24 // THE HALF-SUNKEN ORRERY (grand finale: colonnaded sanctuary basin + 12 rune pillars + colossal mountain amphitheater + 8-ring astronomical orrery)
-      addBackdropRange([0.10, 0.13, 0.20], [0.28, 0.34, 0.46], 380);
+      // 24 // THE HALF-SUNKEN ORRERY (grand finale basin below the Cliff Precipice!)
+      addBackdropRange([0.10, 0.13, 0.20], [0.28, 0.34, 0.46], 440);
       addNaturalPath('boardwalk', [0.26, 0.22, 0.16], [0.98, 0.84, 0.50]);
-      addPond(cx, dy - 2.4, zMid, 250, 305, [0.03, 0.06, 0.12], [0.92, 0.80, 0.52], 6000, [[cx + 56, zMid + 20]]);
-      addOrganicTerrain([0.08, 0.12, 0.16], [0.16, 0.22, 0.26], 3600, null, 0);
+      addPond(cx, dy - 2.4, zMid, 270, 380, [0.03, 0.06, 0.12], [0.92, 0.80, 0.52], 6400, [[cx + 56, zMid + 20]]);
+      addOrganicTerrain([0.08, 0.12, 0.16], [0.16, 0.22, 0.26], 3800, null, 0);
       var ox19 = cx + 56, oz19 = zMid + 20;
-      addCliffMound(ox19, dy - 5, oz19, 44, 12, 44, [0.20, 0.22, 0.28], [0.30, 0.32, 0.38], 1100);
-      // 12 sanctuary colonnade monolith pillars encircling the orrery basin
+      addCliffMound(ox19, dy - 5, oz19, 46, 12, 46, [0.20, 0.22, 0.28], [0.30, 0.32, 0.38], 1100);
       for (var p19 = 0; p19 < 12; p19++) {
         var pa19 = (p19 / 12) * Math.PI * 2;
-        var px19 = ox19 + Math.cos(pa19) * 112, pz19 = oz19 + Math.sin(pa19) * 112;
+        var px19 = ox19 + Math.cos(pa19) * 118, pz19 = oz19 + Math.sin(pa19) * 118;
         if (Math.abs(px19 - pathX(pz19)) < 18) continue;
-        addColumn(px19, dy - 4, pz19, 3.2, 2.2, 54, [0.28, 0.30, 0.38], 140, true);
-        addG(px19, dy + 52, pz19, 0.96, 0.82, 0.48, 2.6);
+        addColumn(px19, dy - 4, pz19, 3.4, 2.3, 56, [0.28, 0.30, 0.38], 140, true);
+        addG(px19, dy + 54, pz19, 0.96, 0.82, 0.48, 2.8);
       }
       var rings = [
-        { r: 78, tiltX: 0.46, tiltZ: 0.20, pts: 520 },
-        { r: 64, tiltX: -0.54, tiltZ: 0.42, pts: 460 },
-        { r: 52, tiltX: 0.28, tiltZ: -0.64, pts: 400 },
-        { r: 40, tiltX: -0.32, tiltZ: 0.22, pts: 340 },
-        { r: 28, tiltX: 0.62, tiltZ: 0.14, pts: 280 },
-        { r: 18, tiltX: -0.22, tiltZ: -0.45, pts: 220 }
+        { r: 80, tx: 0.46, ty: 0.1, tz: 0.20, spd: 0.22, pts: 420 },
+        { r: 66, tx: -0.54, ty: 0.2, tz: 0.42, spd: -0.32, pts: 360 },
+        { r: 52, tx: 0.28, ty: -0.15, tz: -0.64, spd: 0.42, pts: 300 },
+        { r: 38, tx: -0.32, ty: 0.3, tz: 0.22, spd: -0.55, pts: 240 },
+        { r: 24, tx: 0.62, ty: -0.2, tz: 0.14, spd: 0.68, pts: 200 }
       ];
       for (var rIdx = 0; rIdx < rings.length; rIdx++) {
         var rg = rings[rIdx];
         for (var rp19 = 0; rp19 < rg.pts; rp19++) {
-          var a19 = (rp19 / rg.pts) * Math.PI * 2;
-          var lx19 = Math.cos(a19) * rg.r, ly19 = Math.sin(a19) * rg.r;
-          var y1 = ly19 * Math.cos(rg.tiltX);
-          var z1r = ly19 * Math.sin(rg.tiltX);
-          var x2 = lx19 * Math.cos(rg.tiltZ) - y1 * Math.sin(rg.tiltZ);
-          var y2 = lx19 * Math.sin(rg.tiltZ) + y1 * Math.cos(rg.tiltZ);
-          var wy19 = dy + 36 + y2;
-          if (wy19 >= dy - 2.2) addG(ox19 + x2, wy19, oz19 + z1r, 0.96, 0.80, 0.44, 2.2);
+          addOrbPt(ox19, dy + 42, oz19, rg.tx, rg.ty, rg.tz, rg.r, rg.spd, (rp19 / rg.pts) * Math.PI * 2, 0.96, 0.80, 0.44, 2.3);
         }
       }
-      addG(ox19, dy + 36, oz19, 1.0, 0.90, 0.62, 4.8);
+      addG(ox19, dy + 42, oz19, 1.0, 0.90, 0.62, 5.2);
     }
 
     function makePoints(posArr, colArr, mat, order, extra) {
@@ -927,9 +1063,7 @@
       var geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(posArr), 3));
       geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(colArr), 3));
-      if (extra) {
-        for (var k in extra) geo.setAttribute(k, new THREE.BufferAttribute(new Float32Array(extra[k]), 1));
-      }
+      if (extra) for (var k in extra) geo.setAttribute(k, new THREE.BufferAttribute(new Float32Array(extra[k]), 1));
       var pts = new THREE.Points(geo, mat);
       pts.renderOrder = order;
       group.add(pts);
@@ -950,17 +1084,36 @@
       stPts.renderOrder = 2;
       group.add(stPts);
     }
+    if (rnPos.length) {
+      makePoints(rnPos, rnCol, shaders.rainMat, 2, { aSeed: rnSeed, aThresh: rnThresh });
+    }
+    if (obCenter.length) {
+      var obGeo = new THREE.BufferGeometry();
+      obGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(obCenter), 3));
+      obGeo.setAttribute('aCenter', new THREE.BufferAttribute(new Float32Array(obCenter), 3));
+      obGeo.setAttribute('aTilt', new THREE.BufferAttribute(new Float32Array(obTilt), 3));
+      obGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(obCol), 3));
+      obGeo.setAttribute('aRadius', new THREE.BufferAttribute(new Float32Array(obRad), 1));
+      obGeo.setAttribute('aSpeed', new THREE.BufferAttribute(new Float32Array(obSpd), 1));
+      obGeo.setAttribute('aPhase', new THREE.BufferAttribute(new Float32Array(obPh), 1));
+      obGeo.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(obSz), 1));
+      var obPts = new THREE.Points(obGeo, shaders.orbitMat);
+      obPts.renderOrder = 2;
+      group.add(obPts);
+    }
     makePoints(wdPos, wdCol, shaders.windMat, 1, { aAmp: wdAmp, aPhase: wdPhase });
 
     return {
-      group: group, meta: meta, zMin: z0 - 120, zMax: z1 + 120,
-      particleCount: (sPos.length + gPos.length + dwPos.length + wPos.length + stPos.length + wdPos.length) / 3
+      group: group, meta: meta, zMin: z0 - 140, zMax: z1 + 140,
+      particleCount: (sPos.length + gPos.length + dwPos.length + wPos.length + stPos.length + rnPos.length + obCenter.length + wdPos.length) / 3
     };
   }
 
   return {
     REALM_SPAN: REALM_SPAN,
     REALM_START_Z: REALM_START_Z,
+    DESCENT_SPAN: DESCENT_SPAN,
+    realmBounds: realmBounds,
     REALM_META: REALM_META,
     createShaders: createShaders,
     buildRealmZone: buildRealmZone

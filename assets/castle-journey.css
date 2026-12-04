@@ -75,7 +75,7 @@
 #castleWalkTrack {
   display: none;
   position: relative;
-  height: 3800vh;
+  height: 4400vh;
   background: #060a10;
   z-index: 2;
 }

@@ -5292,13 +5292,11 @@
 
     .product-image-wrap { position: relative; }
 
-    /* ---- phones: the story plays as a vertical film ---- */
+    /* ---- phones: clean overlay copy without gray box over the hero diamond ---- */
     @media (max-width: 700px) {
       .hero .story-copy { left: 50%; right: auto; bottom: auto; top: 50%; max-width: none; height: min(68svh, 600px); width: calc(min(68svh, 600px) * 9 / 16);
         transform: translate(-50%, -50%); padding: 1rem 1.1rem 1.2rem; display: flex; flex-direction: column; justify-content: flex-end;
-        border: 1px solid rgba(216, 201, 163, 0.4); background: rgba(12, 14, 18, 0.45); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-      .hero .story-copy::before, .hero .story-copy::after { content: ""; position: absolute; top: 0; bottom: 0; width: 7px; background: repeating-linear-gradient(to bottom, transparent 0 8px, rgba(233, 226, 210, 0.4) 8px 16px); }
-      .hero .story-copy::before { left: -12px; } .hero .story-copy::after { right: -12px; }
+        border: none; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
       .hero .story-beat { position: absolute; left: 1.1rem; right: 1.1rem; bottom: 1.2rem; width: auto; }
     }
 
@@ -5308,8 +5306,8 @@
       .is-entering .hero-hud-frame, .is-entering .ch { animation: none; }
     }
   </style>
-  <link rel="stylesheet" href="assets/library-factory.css?v=realms5">
-  <link rel="stylesheet" href="assets/castle-journey.css?v=realms5">
+  <link rel="stylesheet" href="assets/library-factory.css?v=realms6">
+  <link rel="stylesheet" href="assets/castle-journey.css?v=realms6">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"CoreStall","alternateName":"Seth Barton / CoreStall","description":"Digital action, wildlife, landscape and drone media. Full-resolution downloads and licensing.","author":{"@type":"Person","name":"Seth Barton"}}</script>
 </head>
 <body>
@@ -6137,9 +6135,9 @@
       </div>
       <div id="cliffChoiceBar" role="dialog" aria-label="Cliff precipice descent choice">
         <div class="castle-end-card">
-          <span class="castle-end-tag">[ SHEER CLIFF PRECIPICE — 90M DROP ]</span>
+          <span class="castle-end-tag">[ SUMMIT CLIFF PRECIPICE — 70M DROP ]</span>
           <h2 class="castle-end-title">Choose Your Descent</h2>
-          <p class="castle-end-sub">The highland ridge ends above the valley river. Launch out on a paraglider or walk down the switchback cliff path.</p>
+          <p class="castle-end-sub">The summit ridge drops straight toward The Half-Sunken Orrery below. Launch on a paraglider or walk the switchback cliff path.</p>
           <div class="castle-end-actions">
             <button type="button" class="castle-end-btn" id="cliffParaglideBtn">Take Paraglider Down</button>
             <button type="button" class="castle-end-btn is-secondary" id="cliffWalkBtn">Walk the Cliff Path</button>
@@ -9981,9 +9979,9 @@
   })();
   </script>
 
-  <script src="assets/library-factory.js?v=realms5"></script>
-  <script src="assets/forest-realms.js?v=realms5"></script>
-  <script src="assets/castle-journey.js?v=realms5"></script>
+  <script src="assets/library-factory.js?v=realms6"></script>
+  <script src="assets/forest-realms.js?v=realms6"></script>
+  <script src="assets/castle-journey.js?v=realms6"></script>
 
   <script type="module">
   // =========================================================================
