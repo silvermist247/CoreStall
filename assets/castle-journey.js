@@ -652,7 +652,7 @@
       var scene = new THREE.Scene();
       scene.background = new THREE.Color(0x060b12);
       scene.fog = new THREE.FogExp2(0x070d15, 0.00070);
-      var camera = new THREE.PerspectiveCamera(58, vw / Math.max(1, vh), 1.5, 3400);
+      var camera = new THREE.PerspectiveCamera(58, vw / Math.max(1, vh), 0.4, 3400);
       var worldData = buildWorldData();
 
       var lanternPosArr = [], lanternColArr = [];

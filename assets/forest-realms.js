@@ -1367,9 +1367,86 @@
       group.add(belfryOcc);
       var offsets = [[-12, -12], [12, -12], [-12, 12], [12, 12]];
       for (var oc = 0; oc < 4; oc++) addColumn(bx11 + offsets[oc][0], dy - 16, bz11 + offsets[oc][1], 3.2, 2.2, 90, [0.34, 0.38, 0.46], 250, true);
-      for (var sp11 = 0; sp11 < 620; sp11++) {
-        var u11 = hash(sSeed, sp11, 1), a11 = hash(sSeed, sp11, 2) * Math.PI * 2, r11 = (1 - u11) * 16;
-        addS(bx11 + Math.cos(a11) * r11, dy + 74 + u11 * 42, bz11 + Math.sin(a11) * r11, 0.36, 0.40, 0.50, 1.5);
+      // Glowing amethyst crystal spire replacing the slate cone (occMat hex shard + purple facets + breathing glow)
+      var spireOcc = new THREE.Mesh(new THREE.ConeGeometry(15.5, 52, 6), occMat);
+      spireOcc.position.set(bx11, dy + 98, bz11);
+      spireOcc.renderOrder = 0;
+      group.add(spireOcc);
+      for (var sp11 = 0; sp11 < 640; sp11++) {
+        var u11 = hash(sSeed, sp11, 1), a11 = hash(sSeed, sp11, 2) * Math.PI * 2;
+        var hexA = Math.floor(a11 / (Math.PI / 3)) * (Math.PI / 3) + Math.PI / 6;
+        var r11 = (1 - u11) * 15.8;
+        var sx11 = bx11 + Math.cos(a11) * r11 * 0.92 + Math.cos(hexA) * r11 * 0.10;
+        var sz11 = bz11 + Math.sin(a11) * r11 * 0.92 + Math.sin(hexA) * r11 * 0.10;
+        var sy11 = dy + 72 + u11 * 52;
+        addS(sx11, sy11, sz11, 0.56 + u11 * 0.26, 0.22 + u11 * 0.24, 0.92 + u11 * 0.08, 1.55);
+      }
+      for (var sg11 = 0; sg11 < 150; sg11++) {
+        var gu11 = hash(sSeed + 17, sg11, 1), ga11 = hash(sSeed + 17, sg11, 2) * Math.PI * 2;
+        var gr11 = (1 - gu11) * 16.2 + 0.6;
+        addG(bx11 + Math.cos(ga11) * gr11, dy + 72 + gu11 * 53, bz11 + Math.sin(ga11) * gr11, 0.80, 0.42, 1.0, 2.8 + gu11 * 1.4, 1.0);
+      }
+      // Crackling purple-white lightning arcs radiating from the crystal spire
+      for (var la11 = 0; la11 < 7; la11++) {
+        var laAng = (la11 / 7) * Math.PI * 2 + hash(sSeed, la11, 31) * 0.45;
+        var laPh = hash(sSeed, la11, 32) * Math.PI * 2;
+        var laReach = 44 + hash(sSeed, la11, 33) * 52;
+        var laX = bx11 + Math.cos(laAng) * 4, laY = dy + 104 + hash(sSeed, la11, 34) * 14, laZ = bz11 + Math.sin(laAng) * 4;
+        for (var ls11 = 0; ls11 < 16; ls11++) {
+          var lu11 = ls11 / 15;
+          var stepR = laReach / 15;
+          laX += Math.cos(laAng) * stepR + (hash(sSeed + la11, ls11, 35) - 0.5) * 8.5;
+          laY -= 1.8 + hash(sSeed + la11, ls11, 36) * 4.2;
+          laZ += Math.sin(laAng) * stepR + (hash(sSeed + la11, ls11, 37) - 0.5) * 8.5;
+          addLt(laX, laY, laZ, 0.82, 0.58, 1.0, laPh, 2.2 - lu11 * 0.9);
+          if (ls11 === 5 || ls11 === 10) {
+            var fbAng = laAng + (ls11 === 5 ? 0.55 : -0.55);
+            var fx11 = laX, fy11 = laY, fz11 = laZ;
+            for (var fs11 = 0; fs11 < 5; fs11++) {
+              fx11 += Math.cos(fbAng) * 5.2 + (hash(sSeed + la11, ls11 * 10 + fs11, 38) - 0.5) * 4.0;
+              fy11 -= 2.4 + hash(sSeed + la11, ls11 * 10 + fs11, 39) * 2.5;
+              fz11 += Math.sin(fbAng) * 5.2 + (hash(sSeed + la11, ls11 * 10 + fs11, 40) - 0.5) * 4.0;
+              addLt(fx11, fy11, fz11, 0.78, 0.50, 1.0, laPh, 1.6 - fs11 * 0.2);
+            }
+          }
+        }
+      }
+      zoneLanterns.push({ x: bx11, y: dy + 96, z: bz11, rad: 150, r: 0.78, g: 0.38, b: 1.0 });
+      zoneLanterns.push({ x: bx11, y: dy + 44, z: bz11, rad: 96, r: 0.74, g: 0.34, b: 0.98 });
+      // Breathing purple crystal clusters along the curved ford path
+      var fordCrystals = [7925, 7985, 8075, 8175, 8255, 8385, 8465, 8555, 8645, 8695];
+      for (var fc11 = 0; fc11 < fordCrystals.length; fc11++) {
+        var fcz = fordCrystals[fc11];
+        var fcs = fc11 % 2 === 0 ? -1 : 1;
+        var fcx = pathX(fcz) + fcs * (32 + hash(sSeed, fc11, 41) * 8);
+        var fcy = dy - 6.5;
+        var fch = 10 + hash(sSeed, fc11, 42) * 12;
+        for (var sh11 = 0; sh11 < 3; sh11++) {
+          var shH = sh11 === 0 ? fch : fch * (0.58 + sh11 * 0.08);
+          var shR = sh11 === 0 ? 3.2 : 2.3;
+          var shOx = sh11 === 0 ? 0 : (sh11 === 1 ? -2.4 : 2.2);
+          var shOz = sh11 === 0 ? 0 : (sh11 === 1 ? 1.8 : -1.9);
+          var shOcc = new THREE.Mesh(new THREE.ConeGeometry(shR, shH, 6), occMat);
+          shOcc.position.set(fcx + shOx, fcy + shH * 0.5, fcz + shOz);
+          if (sh11 > 0) {
+            shOcc.rotation.z = (sh11 === 1 ? 0.24 : -0.22);
+            shOcc.rotation.x = (sh11 === 1 ? -0.16 : 0.18);
+          }
+          shOcc.renderOrder = 0;
+          group.add(shOcc);
+          for (var spC = 0; spC < 44; spC++) {
+            var cuC = hash(sSeed + fc11 * 7 + sh11, spC, 43);
+            var caC = hash(sSeed + fc11 * 7 + sh11, spC, 44) * Math.PI * 2;
+            var crC = (1 - cuC) * (shR + 0.25);
+            addS(fcx + shOx + Math.cos(caC) * crC, fcy + cuC * shH, fcz + shOz + Math.sin(caC) * crC, 0.58 + cuC * 0.22, 0.24 + cuC * 0.20, 0.94, 1.4);
+          }
+        }
+        addG(fcx, fcy + fch * 0.72, fcz, 0.82, 0.44, 1.0, 3.0, 1.0);
+        for (var cg11 = 0; cg11 < 14; cg11++) {
+          var cga = hash(sSeed + fc11, cg11, 45) * Math.PI * 2;
+          var cgr = 1.4 + hash(sSeed + fc11, cg11, 46) * 3.4;
+          addG(fcx + Math.cos(cga) * cgr, fcy + 2.0 + hash(sSeed + fc11, cg11, 47) * (fch * 0.85), fcz + Math.sin(cga) * cgr, 0.78, 0.38, 1.0, 2.3, 1.0);
+        }
       }
       for (var bl = 0; bl < 200; bl++) {
         var ba11 = hash(sSeed, bl, 3) * Math.PI * 2, bu11 = hash(sSeed, bl, 4), br11 = 2.6 + bu11 * 5.2;
