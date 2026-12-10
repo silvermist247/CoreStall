@@ -1386,6 +1386,10 @@
         var gr11 = (1 - gu11) * 16.2 + 0.6;
         addG(bx11 + Math.cos(ga11) * gr11, dy + 72 + gu11 * 53, bz11 + Math.sin(ga11) * gr11, 0.80, 0.42, 1.0, 2.8 + gu11 * 1.4, 1.0);
       }
+      for (var crH11 = 0; crH11 < 28; crH11++) {
+        var cha11 = (crH11 / 28) * Math.PI * 2;
+        addG(bx11 + Math.cos(cha11) * 4.5, dy + 124 + Math.sin(cha11 * 3) * 1.6, bz11 + Math.sin(cha11) * 4.5, 0.92, 0.68, 1.0, 3.6, 1.0);
+      }
       // Crackling purple-white lightning arcs radiating from the crystal spire
       for (var la11 = 0; la11 < 9; la11++) {
         var laAng = (la11 / 9) * Math.PI * 2 + hash(sSeed, la11, 31) * 0.45;
@@ -1528,6 +1532,10 @@
         if (st13 % 4 === 0) {
           addG(sx13, dy + 28, sz13, 0.44, 0.84, 1.0, 2.8, 1.0);
           zoneLanterns.push({ x: sx13, y: dy + 22, z: sz13, rad: 120, r: 0.36, g: 0.76, b: 0.98 });
+          var cavCr = new THREE.Mesh(new THREE.ConeGeometry(2.8, 14, 6), occMat);
+          cavCr.position.set(sx13 * 0.92 + pathX(sz13) * 0.08, dy + 4, sz13);
+          cavCr.renderOrder = 0;
+          group.add(cavCr);
         }
       }
     } else if (realmIdx === 10 || realmIdx === 11) {
@@ -1682,6 +1690,8 @@
       addBackdropRange([0.08, 0.14, 0.20], [0.24, 0.34, 0.40], 370);
       addNaturalPath('trail', [0.30, 0.26, 0.22], [0.46, 0.92, 0.88]);
       addRiverBridge(z0 + 80, z1 - 80, dy - 6.0, 5);
+      zoneLanterns.push({ x: cx - 45, y: dy + 14, z: zMid - 60, rad: 135, r: 0.36, g: 0.92, b: 0.86 });
+      zoneLanterns.push({ x: cx + 48, y: dy + 14, z: zMid + 70, rad: 135, r: 0.96, g: 0.56, b: 0.78 });
       addPond(cx, dy - 6.0, zMid, 210, 295, [0.02, 0.08, 0.14], [0.46, 0.88, 0.94], 6200, [[cx - 52, zMid - 40], [cx + 55, zMid + 45]]);
       addOrganicTerrain([0.08, 0.14, 0.18], [0.16, 0.22, 0.28], 4200, null, 0, dy - 6.0, [cx, zMid, 215, 300]);
       for (var rf16 = 0; rf16 < 22; rf16++) {
