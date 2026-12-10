@@ -5306,8 +5306,8 @@
       .is-entering .hero-hud-frame, .is-entering .ch { animation: none; }
     }
   </style>
-  <link rel="stylesheet" href="assets/library-factory.css?v=realms23">
-  <link rel="stylesheet" href="assets/castle-journey.css?v=realms23">
+  <link rel="stylesheet" href="assets/library-factory.css?v=realms24">
+  <link rel="stylesheet" href="assets/castle-journey.css?v=realms24">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"CoreStall","alternateName":"Seth Barton / CoreStall","description":"Digital action, wildlife, landscape and drone media. Full-resolution downloads and licensing.","author":{"@type":"Person","name":"Seth Barton"}}</script>
 </head>
 <body>
@@ -6146,7 +6146,14 @@
         </div>
       </div>
       <button type="button" id="castleBackBtn">Back to Archive</button>
-      <button type="button" id="castleInspectNextBtn">Inspect 1/5 &middot; Next &rarr;</button>
+      <div id="castleInspectBar" role="region" aria-label="Inspection controls">
+        <button type="button" id="castleInspectNextBtn">Inspect 1/5 &middot; Next &rarr;</button>
+        <button type="button" id="castleInspectAutoBtn" aria-pressed="false">Auto: Off</button>
+        <label class="castle-inspect-speed" for="castleInspectSpeed">
+          <span id="castleInspectSpeedLabel">Speed 3 &middot; 3s</span>
+          <input type="range" id="castleInspectSpeed" min="1" max="5" step="1" value="3" aria-label="Auto-next speed (1 slow to 5 fast)">
+        </label>
+      </div>
     </div>
   </section>
 
@@ -9969,9 +9976,9 @@
   })();
   </script>
 
-  <script src="assets/library-factory.js?v=realms23"></script>
-  <script src="assets/forest-realms.js?v=realms23"></script>
-  <script src="assets/castle-journey.js?v=realms23"></script>
+  <script src="assets/library-factory.js?v=realms24"></script>
+  <script src="assets/forest-realms.js?v=realms24"></script>
+  <script src="assets/castle-journey.js?v=realms24"></script>
 
   <script type="module">
   // =========================================================================

@@ -49,30 +49,63 @@
   color: #ffffff;
 }
 
-#castleInspectNextBtn {
+#castleInspectBar {
   position: fixed;
   left: 50%;
   top: 18px;
   transform: translateX(-50%);
   z-index: 46;
-  border: 1px solid rgba(255, 178, 122, 0.72);
-  border-radius: 6px;
-  padding: 9px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 1px solid rgba(255, 178, 122, 0.52);
+  border-radius: 8px;
   background: rgba(10, 16, 26, 0.88);
-  color: #ffe3c7;
-  font: 600 11px/1.2 var(--font-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  cursor: pointer;
   backdrop-filter: blur(8px);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
-  white-space: nowrap;
-  transition: background-color 0.18s ease, border-color 0.18s ease;
+  max-width: calc(100vw - 24px);
 }
-#castleInspectNextBtn:hover {
-  background: rgba(24, 38, 58, 0.94);
+#castleInspectNextBtn,
+#castleInspectAutoBtn {
+  border: 1px solid rgba(255, 178, 122, 0.56);
+  border-radius: 5px;
+  padding: 7px 11px;
+  background: rgba(18, 28, 42, 0.9);
+  color: #ffe3c7;
+  font: 600 11px/1.2 var(--font-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+#castleInspectNextBtn:hover,
+#castleInspectAutoBtn:hover {
+  background: rgba(28, 44, 66, 0.96);
   border-color: #72d6ba;
   color: #ffffff;
+}
+#castleInspectAutoBtn.is-on {
+  background: #0f7f75;
+  border-color: #8fc9a3;
+  color: #ffffff;
+}
+.castle-inspect-speed {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+  color: #b7c8d6;
+  font: 600 10px/1.2 var(--font-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+#castleInspectSpeed {
+  width: 78px;
+  accent-color: #ffb27a;
+  cursor: pointer;
 }
 
 #castleContinueBar {
@@ -289,13 +322,20 @@
     left: 24px;
     bottom: 68px;
   }
-  #castleInspectNextBtn {
-    top: 14px;
-    left: 50%;
-    transform: translateX(-50%);
-    max-width: calc(100vw - 24px);
+  #castleInspectBar {
+    top: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    padding: 5px 6px;
+  }
+  #castleInspectNextBtn,
+  #castleInspectAutoBtn {
     font-size: 10px;
-    padding: 7px 10px;
+    padding: 6px 8px;
+  }
+  #castleInspectSpeed {
+    width: 64px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

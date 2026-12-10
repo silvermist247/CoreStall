@@ -268,6 +268,9 @@
     var jumpBottomBtn = doc.getElementById('tempJumpBottomBtn');
     var inspectTourBtn = doc.getElementById('inspectTourBtn');
     var inspectNextBtn = doc.getElementById('castleInspectNextBtn');
+    var inspectAutoBtn = doc.getElementById('castleInspectAutoBtn');
+    var inspectSpeedInput = doc.getElementById('castleInspectSpeed');
+    var inspectSpeedLabel = doc.getElementById('castleInspectSpeedLabel');
     if (!bar || !btn || !track || !stage || !canvas) return;
 
     var INSPECT_POINTS = [
@@ -278,6 +281,9 @@
       { z: 13160, yaw: 0.02, pitch: 0.05, label: '5/5 Winding Veil Fjord Curve' }
     ];
     var inspectIdx = 0;
+    var inspectAutoOn = false;
+    var inspectSpeed = 3;
+    var inspectAutoTimer = 0;
 
     var vw = win.innerWidth, vh = win.innerHeight;
     var unlocked = false, promptShown = false, raf = 0, lastSub = '', endShown = false;
@@ -394,9 +400,35 @@
       if (!unlocked && jumpBottomBtn) jumpBottomBtn.classList.remove('is-hidden');
       if (!unlocked && inspectTourBtn) inspectTourBtn.classList.remove('is-hidden');
     }
+    function inspectDelayMs() {
+      return Math.max(1000, (6 - clamp(inspectSpeed, 1, 5)) * 1000);
+    }
     function syncInspectLabel() {
       var pt = INSPECT_POINTS[inspectIdx];
-      if (inspectNextBtn && pt) inspectNextBtn.textContent = pt.label + ' · Next \u2192';
+      if (inspectNextBtn && pt) inspectNextBtn.textContent = pt.label + ' \u00b7 Next \u2192';
+      if (inspectAutoBtn) {
+        inspectAutoBtn.textContent = inspectAutoOn ? 'Auto: On' : 'Auto: Off';
+        inspectAutoBtn.setAttribute('aria-pressed', inspectAutoOn ? 'true' : 'false');
+        inspectAutoBtn.classList.toggle('is-on', inspectAutoOn);
+      }
+      if (inspectSpeedLabel) {
+        var secs = Math.round(inspectDelayMs() / 1000);
+        inspectSpeedLabel.textContent = 'Speed ' + inspectSpeed + ' \u00b7 ' + secs + 's';
+      }
+    }
+    function scheduleInspectAuto() {
+      if (inspectAutoTimer) { win.clearTimeout(inspectAutoTimer); inspectAutoTimer = 0; }
+      if (!inspectAutoOn) return;
+      inspectAutoTimer = win.setTimeout(function () {
+        inspectAutoTimer = 0;
+        if (!inspectAutoOn || !unlocked) return;
+        jumpToInspectPoint(inspectIdx + 1);
+      }, inspectDelayMs());
+    }
+    function setInspectAuto(on) {
+      inspectAutoOn = !!on;
+      syncInspectLabel();
+      scheduleInspectAuto();
     }
     function jumpToInspectPoint(idx) {
       inspectIdx = ((idx % INSPECT_POINTS.length) + INSPECT_POINTS.length) % INSPECT_POINTS.length;
@@ -404,6 +436,7 @@
       syncInspectLabel();
       if (!unlocked) unlockWalk(pt.z, pt.yaw, pt.pitch);
       else win.__corestallInspect(pt.z, pt.yaw, pt.pitch);
+      if (inspectAutoOn) scheduleInspectAuto();
     }
     function unlockWalk(jumpZ, jumpYaw, jumpPitch) {
       if (unlocked) return;
@@ -452,8 +485,18 @@
     }
 
     btn.addEventListener('click', function () { unlockWalk(); });
-    inspectTourBtn && inspectTourBtn.addEventListener('click', function () { jumpToInspectPoint(0); });
+    inspectTourBtn && inspectTourBtn.addEventListener('click', function () {
+      inspectAutoOn = true;
+      jumpToInspectPoint(0);
+    });
     inspectNextBtn && inspectNextBtn.addEventListener('click', function () { jumpToInspectPoint(inspectIdx + 1); });
+    inspectAutoBtn && inspectAutoBtn.addEventListener('click', function () { setInspectAuto(!inspectAutoOn); });
+    inspectSpeedInput && inspectSpeedInput.addEventListener('input', function () {
+      var v = parseInt(inspectSpeedInput.value, 10);
+      inspectSpeed = isNaN(v) ? 3 : clamp(v, 1, 5);
+      syncInspectLabel();
+      if (inspectAutoOn) scheduleInspectAuto();
+    });
     syncInspectLabel();
     jumpBottomBtn && jumpBottomBtn.addEventListener('click', function () {
       var max = Math.max(0, doc.documentElement.scrollHeight - win.innerHeight);
@@ -461,21 +504,24 @@
       showPrompt();
     });
     backBtn && backBtn.addEventListener('click', function () {
+      setInspectAuto(false);
       var media = doc.getElementById('media');
       if (media) media.scrollIntoView({ behavior: 'smooth' });
     });
     archiveBtn && archiveBtn.addEventListener('click', function () {
+      setInspectAuto(false);
       var media = doc.getElementById('media');
       if (media) media.scrollIntoView({ behavior: 'smooth' });
     });
     replayBtn && replayBtn.addEventListener('click', function () {
+      setInspectAuto(false);
       targetDragYaw = 0; targetDragPitch = 0;
       var r = track.getBoundingClientRect();
       win.scrollTo({ top: Math.max(0, r.top + win.scrollY), behavior: 'smooth' });
     });
     stage.addEventListener('pointerdown', function (e) {
       if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
-      if (e.target && e.target.closest && e.target.closest('button, a, #castleEndScreen, #castleContinueBar')) return;
+      if (e.target && e.target.closest && e.target.closest('button, a, input, label, #castleInspectBar, #castleEndScreen, #castleContinueBar')) return;
       isDragging = true;
       lastPtrX = e.clientX;
       lastPtrY = e.clientY;

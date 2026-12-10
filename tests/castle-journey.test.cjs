@@ -153,7 +153,11 @@ test('engine uses pure Three.js Points, persistent forest across acts, inverted 
   assert.match(htmlSrc, /INPUT_SCALE\s*\*\s*0\.48\s*\*\s*gravitas/);
   assert.match(htmlSrc, /__corestallGravitas/);
   assert.match(htmlSrc, /inspectTourBtn/);
+  assert.match(htmlSrc, /castleInspectBar/);
   assert.match(htmlSrc, /castleInspectNextBtn/);
+  assert.match(htmlSrc, /castleInspectAutoBtn/);
+  assert.match(htmlSrc, /castleInspectSpeed/);
+  assert.match(jSrc, /scheduleInspectAuto/);
 });
 
 test('castle-journey CSS removes cliff choice dialog, keeps end screen dialog, & preserves readable Continue button', () => {
