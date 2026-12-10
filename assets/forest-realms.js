@@ -1224,6 +1224,7 @@
       addNaturalPath('boardwalk', [0.20, 0.26, 0.22], [0.42, 0.95, 0.82]);
       addRiverBridge(z0 + 240, z0 + 680, dy - 18.0, 4);
       addPond(cx - 115, dy - 18.0, zMid + 160, 60, 88, [0.02, 0.08, 0.11], [0.38, 0.92, 0.82], 2600, [[cx - 108, zMid + 160]]);
+      zoneLanterns.push({ x: cx - 115, y: dy + 12, z: zMid + 160, rad: 140, r: 0.36, g: 0.92, b: 0.82 });
       addOrganicTerrain([0.06, 0.16, 0.14], [0.12, 0.28, 0.22], 5800, r2, 40, dy - 18.0, [cx - 115, zMid + 160, 66, 94]);
       addPersistentForest(r2, 40, [cx - 115, zMid + 160, 68, 95], [0.10, 0.42, 0.32]);
       for (var rd = 0; rd < 620; rd++) {
@@ -1274,6 +1275,8 @@
       addMountainPeak(pathX(zMid + 40) + 225, dy - 24, zMid + 40, 120, 440, 185, [0.18, 0.28, 0.34], [0.36, 0.52, 0.58], 4000);
       addSpillwayCascade(cx - 126, cx - 84, dy + 106, zMid - 30, 24, dy - 18.0, [0.48, 0.98, 0.96], 1300);
       addSpillwayCascade(cx + 128, cx + 86, dy + 112, zMid + 40, 24, dy - 18.0, [0.48, 0.98, 0.96], 1300);
+      zoneLanterns.push({ x: cx - 84, y: dy + 16, z: zMid - 30, rad: 155, r: 0.44, g: 0.96, b: 0.94 });
+      zoneLanterns.push({ x: cx + 86, y: dy + 16, z: zMid + 40, rad: 155, r: 0.44, g: 0.96, b: 0.94 });
       for (var bv = 0; bv < 420; bv++) {
         var sideB = bv % 2 === 0 ? -1 : 1;
         var bzB = z0 + 60 + hash(sSeed, bv, 1) * (span - 120);
@@ -1316,6 +1319,7 @@
         }
       }
       addPersistentForest(r8, 38, null, [0.12, 0.40, 0.26]);
+      zoneLanterns.push({ x: cx, y: dy + 22, z: zMid, rad: 145, r: 0.46, g: 0.90, b: 0.58 });
       addAuroraCurtains(0.76);
     } else if (realmIdx === 6) {
       // 10 // HOT SPRING TERRACES (distinct steaming mineral pools beside dry rocky trail)
