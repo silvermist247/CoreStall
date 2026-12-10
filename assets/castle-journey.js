@@ -150,29 +150,37 @@
 
   function buildWorldData() {
     var trees = [];
-    for (var i = 0; i < 460; i++) {
-      var z = 20 + i * 4.3 + (hash(3, i, 1) - 0.5) * 4;
+    for (var i = 0; i < 620; i++) {
+      var z = 15 + i * 3.25 + (hash(3, i, 1) - 0.5) * 4;
       var side = i % 2 === 0 ? -1 : 1;
-      var lane = 24 + hash(3, i, 2) * 265;
+      var lane = 24 + Math.pow(hash(3, i, 2), 0.92) * 380;
       var tx = pathX(z) + side * lane;
       var ty = terrainHeight(tx, z);
       if (tarnNormDist(tx, z) < 1.07) continue;
       if (z > FOREST_END_Z - 90 && Math.abs(tx - pathX(FOREST_END_Z)) < 70) continue;
-      trees.push({ x: tx, y: ty, z: z, scale: 0.9 + hash(3, i, 3) * 1.4 });
+      var sizeTier = hash(3, i, 4);
+      var scTree = sizeTier < 0.26
+        ? (0.42 + hash(3, i, 3) * 0.42)
+        : (sizeTier < 0.74
+          ? (1.15 + hash(3, i, 3) * 0.95)
+          : (2.85 + hash(3, i, 3) * 1.75));
+      trees.push({ x: tx, y: ty, z: z, scale: scTree });
     }
 
     var flora = [];
-    for (var fl = 0; fl < 950; fl++) {
-      var flz = 22 + hash(5, fl, 1) * (FOREST_END_Z - 35);
+    for (var fl = 0; fl < 1650; fl++) {
+      var flz = 18 + hash(5, fl, 1) * (FOREST_END_Z - 26);
       var flSide = fl % 2 === 0 ? -1 : 1;
-      var flx = pathX(flz) + flSide * (10 + hash(5, fl, 2) * 68);
+      var inBackdrop = fl >= 860;
+      var flDist = inBackdrop ? (65 + hash(5, fl, 2) * 235) : (10 + hash(5, fl, 2) * 68);
+      var flx = pathX(flz) + flSide * flDist;
       if (tarnNormDist(flx, flz) < 1.04) continue;
       flora.push({
         x: flx,
         y: terrainHeight(flx, flz),
         z: flz,
-        isFlower: hash(5, fl, 3) < 0.72,
-        isMushroom: hash(5, fl, 5) < 0.42,
+        isFlower: hash(5, fl, 3) < 0.74,
+        isMushroom: hash(5, fl, 5) < 0.58,
         hueKind: hash(5, fl, 4)
       });
     }
@@ -546,71 +554,83 @@
 
       for (var ti = 0; ti < worldData.trees.length; ti++) {
         var tr = worldData.trees[ti], sc = tr.scale;
+        var isGiant = sc >= 2.7;
         var leanX = (hash(2, ti, 1) - 0.5) * 3.0 * sc;
         var leanZ = (hash(2, ti, 2) - 0.5) * 3.0 * sc;
         var trunkH = 30 * sc;
-        // Gnarled curved bark trunk + flared buttress roots
-        for (var bk = 0; bk < 46; bk++) {
-          var uT = hash(2, ti * 60 + bk, 1);
-          var ba = hash(2, ti * 60 + bk, 2) * Math.PI * 2;
-          var flare = uT < 0.15 ? (1 - uT / 0.15) * 2.0 * sc : 0;
-          var rT = (1.5 * (1 - uT * 0.62) + flare) * sc;
-          var curveX = Math.sin(uT * Math.PI) * 0.7 * sc;
-          addP(tr.x + leanX * uT + Math.cos(ba) * rT + curveX, tr.y - 1.2 + uT * trunkH, tr.z + leanZ * uT + Math.sin(ba) * rT, 0.28, 0.19, 0.13, 1.45);
+        if (sc >= 1.2) {
+          var trOcc = new THREE.Mesh(new THREE.BoxGeometry(2.6 * sc, trunkH * 0.85, 2.6 * sc), occMat);
+          trOcc.position.set(tr.x + leanX * 0.4, tr.y + trunkH * 0.42, tr.z + leanZ * 0.4);
+          trOcc.renderOrder = 0;
+          forestGroup.add(trOcc);
         }
-        // Real asymmetrical old-growth evergreen bough clusters (NO straight wireframe cones!)
-        var boughLevels = 6;
+        // Gnarled curved bark trunk + flared buttress roots (scaled for saplings up to absolute-unit elders!)
+        var barkPts = isGiant ? 72 : (sc >= 1.1 ? 46 : 26);
+        for (var bk = 0; bk < barkPts; bk++) {
+          var uT = hash(2, ti * 80 + bk, 1);
+          var ba = hash(2, ti * 80 + bk, 2) * Math.PI * 2;
+          var flare = uT < 0.16 ? (1 - uT / 0.16) * 2.2 * sc : 0;
+          var rT = (1.55 * (1 - uT * 0.62) + flare) * sc;
+          var curveX = Math.sin(uT * Math.PI) * 0.75 * sc;
+          var bTone = 0.78 + 0.36 * Math.max(0, Math.cos(ba + 0.7));
+          addP(tr.x + leanX * uT + Math.cos(ba) * rT + curveX, tr.y - 1.2 + uT * trunkH, tr.z + leanZ * uT + Math.sin(ba) * rT, 0.28 * bTone, 0.19 * bTone, 0.13 * bTone, isGiant ? 1.65 : 1.42);
+        }
+        // Real asymmetrical old-growth evergreen bough clusters with inner shadow vs outer moonlight for 3D depth
+        var boughLevels = isGiant ? 9 : (sc >= 1.1 ? 6 : 4);
         for (var tier = 0; tier < boughLevels; tier++) {
           var uB = tier / (boughLevels - 1);
-          var tierBaseY = tr.y + (12 + uB * 21) * sc;
-          var spread = (11.5 - uB * 7.2) * sc;
-          var cCount = tier === boughLevels - 1 ? 2 : 3;
+          var tierBaseY = tr.y + (11 + uB * 22) * sc;
+          var spread = (11.8 - uB * 7.4) * sc;
+          var cCount = tier === boughLevels - 1 ? 2 : (isGiant ? 4 : 3);
+          var ptsPerCluster = isGiant ? 18 : (sc >= 1.1 ? 14 : 9);
           for (var cl = 0; cl < cCount; cl++) {
             var ca = (cl / cCount) * Math.PI * 2 + tier * 1.6 + hash(2, ti * 30 + tier * 5 + cl, 1) * 0.7;
-            var distC = cl === 0 && tier > 4 ? 0.5 * sc : spread * (0.45 + hash(2, ti * 30 + tier * 5 + cl, 2) * 0.55);
+            var distC = cl === 0 && tier > boughLevels - 2 ? 0.5 * sc : spread * (0.42 + hash(2, ti * 30 + tier * 5 + cl, 2) * 0.58);
             var bxC = tr.x + leanX * (0.4 + uB * 0.6) + Math.cos(ca) * distC;
             var bzC = tr.z + leanZ * (0.4 + uB * 0.6) + Math.sin(ca) * distC;
-            for (var np = 0; np < 14; np++) {
-              var na = hash(2, ti * 200 + tier * 45 + cl * 15 + np, 1) * Math.PI * 2;
-              var nr = Math.pow(hash(2, ti * 200 + tier * 45 + cl * 15 + np, 2), 0.55) * (4.2 - uB * 1.6) * sc;
-              var ny = (hash(2, ti * 200 + tier * 45 + cl * 15 + np, 3) - 0.5) * 3.4 * sc - nr * 0.28;
-              var tint = 0.68 + uB * 0.22 + (nr / Math.max(1, 4 * sc)) * 0.24;
-              addP(bxC + Math.cos(na) * nr, tierBaseY + ny, bzC + Math.sin(na) * nr, 0.10 * tint, 0.39 * tint, 0.28 * tint, 1.5);
+            for (var np = 0; np < ptsPerCluster; np++) {
+              var na = hash(2, ti * 240 + tier * 55 + cl * 20 + np, 1) * Math.PI * 2;
+              var radFrac = Math.pow(hash(2, ti * 240 + tier * 55 + cl * 20 + np, 2), 0.55);
+              var nr = radFrac * (4.3 - uB * 1.6) * sc;
+              var ny = (hash(2, ti * 240 + tier * 55 + cl * 20 + np, 3) - 0.5) * 3.5 * sc - nr * 0.26;
+              var depthShade = 0.42 + uB * 0.28 + radFrac * 0.42;
+              addP(bxC + Math.cos(na) * nr, tierBaseY + ny, bzC + Math.sin(na) * nr, 0.10 * depthShade, 0.40 * depthShade, 0.29 * depthShade, isGiant ? 1.6 : 1.48);
             }
           }
         }
       }
 
-      // Rich glowing living forest floor: radially arching organic fern rosettes, luminous mushrooms & volumetric mossy fallen trunks
+      // Rich glowing living forest floor & deep hills: radially arching organic fern rosettes, abundant glowing mushrooms & mossy nurse trunks
       for (var fl = 0; fl < worldData.flora.length; fl++) {
         var fItem = worldData.flora[fl];
         for (var fr = 0; fr < 5; fr++) {
           var fAng = (fr / 5) * Math.PI * 2 + hash(6, fl * 13 + fr, 1) * 0.85;
-          var frondLen = 1.6 + hash(6, fl * 13 + fr, 2) * 1.5;
+          var frondLen = 1.6 + hash(6, fl * 13 + fr, 2) * 1.6;
           for (var segF = 1; segF <= 3; segF++) {
             var uF = segF / 3;
             var fArcY = Math.sin(uF * Math.PI * 0.78) * 2.2;
             wdPos.push(fItem.x + Math.cos(fAng) * uF * frondLen, fItem.y + fArcY, fItem.z + Math.sin(fAng) * uF * frondLen);
-            wdCol.push(0.13, 0.45 + uF * 0.08, 0.29); wdAmp.push(0.28 * uF); wdPhase.push(fl * 0.4 + fr);
+            wdCol.push(0.13, 0.46 + uF * 0.10, 0.30); wdAmp.push(0.28 * uF); wdPhase.push(fl * 0.4 + fr);
           }
         }
         if (fItem.isMushroom) {
-          var mCol = fItem.hueKind < 0.45 ? [0.36, 0.98, 0.80] : (fItem.hueKind < 0.78 ? [0.98, 0.74, 0.42] : [0.72, 0.60, 1.0]);
-          for (var ms = 0; ms < 4; ms++) {
-            var mAng = hash(6, fl * 23 + ms, 1) * Math.PI * 2;
-            var mRad = 0.3 + hash(6, fl * 23 + ms, 2) * 1.7;
+          var mCol = fItem.hueKind < 0.38 ? [0.36, 0.98, 0.80] : (fItem.hueKind < 0.68 ? [0.98, 0.76, 0.42] : (fItem.hueKind < 0.86 ? [0.76, 0.60, 1.0] : [0.46, 0.88, 1.0]));
+          for (var ms = 0; ms < 6; ms++) {
+            var mAng = hash(6, fl * 29 + ms, 1) * Math.PI * 2;
+            var mRad = 0.35 + hash(6, fl * 29 + ms, 2) * 2.0;
             var mx = fItem.x + Math.cos(mAng) * mRad;
             var mz = fItem.z + Math.sin(mAng) * mRad;
-            var mh = 0.9 + hash(6, fl * 23 + ms, 3) * 1.5;
-            addP(mx, fItem.y + mh * 0.45, mz, 0.72, 0.70, 0.65, 1.2);
-            addG(mx, fItem.y + mh, mz, mCol[0], mCol[1], mCol[2], 2.5);
+            var mh = 0.9 + hash(6, fl * 29 + ms, 3) * 1.8;
+            addP(mx, fItem.y + mh * 0.45, mz, 0.78, 0.76, 0.70, 1.25);
+            addG(mx, fItem.y + mh, mz, mCol[0], mCol[1], mCol[2], 2.8);
+            addG(mx + 0.25, fItem.y + mh * 0.94, mz - 0.2, mCol[0], mCol[1], mCol[2], 2.1);
           }
         } else if (fItem.isFlower) {
           var isWarm = fItem.hueKind > 0.62, br = isWarm ? [0.98, 0.74, 0.46] : [0.46, 0.96, 0.78];
           for (var bp = 0; bp < 5; bp++) {
             var bAngF = hash(6, fl * 19 + bp, 4) * Math.PI * 2;
             var bRadF = 0.4 + hash(6, fl * 19 + bp, 5) * 1.6;
-            addG(fItem.x + Math.cos(bAngF) * bRadF, fItem.y + 1.8 + hash(6, fl * 19 + bp, 6) * 1.4, fItem.z + Math.sin(bAngF) * bRadF, br[0], br[1], br[2], 2.0);
+            addG(fItem.x + Math.cos(bAngF) * bRadF, fItem.y + 1.8 + hash(6, fl * 19 + bp, 6) * 1.4, fItem.z + Math.sin(bAngF) * bRadF, br[0], br[1], br[2], 2.05);
           }
         }
       }
@@ -640,24 +660,24 @@
         }
       }
 
-      // Infrequent TOWERING OVERHEAD POI LANTERNS (28u high, only at Pine Valley Trailhead, Cedar Shrine, & Realm Gate)
+      // Infrequent TOWERING OVERHEAD POI LANTERNS (56u high, arching high above the canopy at Trailhead, Shrine & Realm Gate)
       var forestPoiZ = [260, 1520, 1880];
       for (var lpi = 0; lpi < forestPoiZ.length; lpi++) {
         var lz = forestPoiZ[lpi];
         var lSide = lpi % 2 === 0 ? -1 : 1;
-        var lx = pathX(lz) + lSide * 20, ly = terrainHeight(lx, lz);
-        for (var ps = 0; ps < 38; ps++) {
-          var pu = ps / 37;
-          var crookX = -lSide * Math.pow(pu, 2.2) * 5.6;
-          var crookY = pu * 31.0 + Math.sin(pu * Math.PI) * 1.4;
-          addP(lx + crookX, ly + crookY, lz, 0.30, 0.20, 0.13, 1.65);
+        var lx = pathX(lz) + lSide * 24, ly = terrainHeight(lx, lz);
+        for (var ps = 0; ps < 64; ps++) {
+          var pu = ps / 63;
+          var crookX = -lSide * Math.pow(pu, 1.85) * 9.5;
+          var crookY = pu * 58.0 + Math.sin(pu * Math.PI) * 2.4;
+          addP(lx + crookX, ly + crookY, lz, 0.30, 0.20, 0.13, 1.72);
         }
-        var orbX = lx - lSide * 5.6, orbY = ly + 28.2;
-        addP(orbX, orbY + 2.4, lz, 0.25, 0.28, 0.34, 1.5);
-        addP(orbX, orbY + 1.5, lz, 0.25, 0.28, 0.34, 1.4);
-        for (var lb = 0; lb < 28; lb++) {
-          var angL = hash(7, lz + lb, 1) * Math.PI * 2, radL = hash(7, lz + lb, 2) * 2.1;
-          addG(orbX + Math.cos(angL) * radL, orbY + (hash(7, lz + lb, 3) - 0.5) * 2.8, lz + Math.sin(angL) * radL, 1.0, 0.80, 0.42, 4.6);
+        var orbX = lx - lSide * 9.5, orbY = ly + 54.0;
+        addP(orbX, orbY + 3.2, lz, 0.25, 0.28, 0.34, 1.55);
+        addP(orbX, orbY + 2.0, lz, 0.25, 0.28, 0.34, 1.45);
+        for (var lb = 0; lb < 40; lb++) {
+          var angL = hash(7, lz + lb, 1) * Math.PI * 2, radL = hash(7, lz + lb, 2) * 3.0;
+          addG(orbX + Math.cos(angL) * radL, orbY + (hash(7, lz + lb, 3) - 0.5) * 3.8, lz + Math.sin(angL) * radL, 1.0, 0.80, 0.42, 6.2);
         }
       }
 
@@ -717,18 +737,19 @@
           var isMoss = by2 > ryB + bH * 0.38;
           addP(rxB + Math.cos(ba2) * br2, by2, rzB + Math.sin(ba2) * br2 * 0.85, (isMoss ? 0.12 : 0.25) * shB, (isMoss ? 0.33 : 0.28) * shB, (isMoss ? 0.21 : 0.31) * shB, 1.52);
         }
-        // Lakeside reeds & cattails growing from the wet rim bank
+        // Lakeside reeds, glowing cattail plumes & luminescent aquatic shoreline flora
         if (rk % 2 === 0) {
-          for (var rdT = 0; rdT < 9; rdT++) {
-            var rdx = rxB + (hash(24, rk * 10 + rdT, 1) - 0.5) * 10;
-            var rdz = rzB + (hash(24, rk * 10 + rdT, 2) - 0.5) * 10;
-            var rdh = 4.5 + hash(24, rk * 10 + rdT, 3) * 5.2;
+          for (var rdT = 0; rdT < 10; rdT++) {
+            var rdx = rxB + (hash(24, rk * 10 + rdT, 1) - 0.5) * 11;
+            var rdz = rzB + (hash(24, rk * 10 + rdT, 2) - 0.5) * 11;
+            var rdh = 4.8 + hash(24, rk * 10 + rdT, 3) * 5.6;
             for (var rds = 0; rds < 6; rds++) {
               var uRd = rds / 5;
               wdPos.push(rdx, TARN_Y - 0.5 + uRd * rdh, rdz);
-              wdCol.push(0.16, 0.42, 0.24); wdAmp.push(0.35 * uRd); wdPhase.push(rk + rdT * 0.4);
+              wdCol.push(0.16, 0.46, 0.28); wdAmp.push(0.35 * uRd); wdPhase.push(rk + rdT * 0.4);
             }
             addP(rdx, TARN_Y - 0.5 + rdh, rdz, 0.36, 0.20, 0.10, 1.6);
+            if (rdT % 3 === 0) addG(rdx, TARN_Y - 0.4 + rdh + 0.4, rdz, 0.40, 0.96, 0.82, 2.2);
           }
         }
       }
@@ -828,19 +849,19 @@
           }
         }
       }
-      // 2 Towering Overhead Bridgehead Gate Lanterns (27u high!) + warm reflection shimmer on the water
+      // 2 Towering Overhead Bridgehead Gate Lanterns (52u high!) + warm reflection shimmer on the water
       var brLanternZs = [700, 1160];
       for (var blI = 0; blI < brLanternZs.length; blI++) {
         var blz = brLanternZs[blI], blSide = blI % 2 === 0 ? -1 : 1;
-        var blx = pathX(blz) + blSide * 9.5, bly = walkDeckY(blz);
-        for (var psB = 0; psB < 34; psB++) {
-          var puB = psB / 33;
-          addP(blx - blSide * Math.pow(puB, 2.0) * 4.2, bly + puB * 29.0, blz, 0.28, 0.19, 0.12, 1.6);
+        var blx = pathX(blz) + blSide * 10.5, bly = walkDeckY(blz);
+        for (var psB = 0; psB < 58; psB++) {
+          var puB = psB / 57;
+          addP(blx - blSide * Math.pow(puB, 1.85) * 7.4, bly + puB * 54.0, blz, 0.28, 0.19, 0.12, 1.68);
         }
-        var bOrbX = blx - blSide * 4.2, bOrbY = bly + 26.5;
-        for (var blb = 0; blb < 26; blb++) {
-          var bAng = hash(30, blI * 30 + blb, 1) * Math.PI * 2, bRad = hash(30, blI * 30 + blb, 2) * 1.9;
-          addG(bOrbX + Math.cos(bAng) * bRad, bOrbY + (hash(30, blI * 30 + blb, 3) - 0.5) * 2.4, blz + Math.sin(bAng) * bRad, 1.0, 0.80, 0.42, 4.4);
+        var bOrbX = blx - blSide * 7.4, bOrbY = bly + 50.5;
+        for (var blb = 0; blb < 38; blb++) {
+          var bAng = hash(30, blI * 40 + blb, 1) * Math.PI * 2, bRad = hash(30, blI * 40 + blb, 2) * 2.8;
+          addG(bOrbX + Math.cos(bAng) * bRad, bOrbY + (hash(30, blI * 40 + blb, 3) - 0.5) * 3.4, blz + Math.sin(bAng) * bRad, 1.0, 0.80, 0.42, 6.0);
         }
         for (var rfl = 0; rfl < 44; rfl++) {
           var rfOffZ = (hash(30, blI * 60 + rfl, 4) - 0.5) * 60;
@@ -860,20 +881,41 @@
         wtCol.push(0.09, 0.34, 0.24); wtPhase.push(trf * 0.2); wtKind.push(0);
       }
 
-      // Lush circular lily pads (placed cleanly outside the bridge corridor!) + lotus blossoms
+      // Lush circular lily pads + glowing aquatic lotus blossoms & luminous water-blooms
       var pads = [];
-      for (var pd = 0; pd < 28; pd++) {
-        var pa = (pd / 28) * Math.PI * 2 + 0.22;
-        var pSc = tarnEdgeScale(pa), prNorm = 0.32 + (pd % 4) * 0.15;
+      for (var pd = 0; pd < 34; pd++) {
+        var pa = (pd / 34) * Math.PI * 2 + 0.22;
+        var pSc = tarnEdgeScale(pa), prNorm = 0.28 + (pd % 5) * 0.14;
         var pxP = TARN_X + Math.cos(pa) * prNorm * TARN_RX * pSc;
         var pzP = TARN_Z + Math.sin(pa) * prNorm * TARN_RZ * pSc;
-        if (Math.abs(pxP - pathX(pzP)) < 22) continue;
+        if (Math.abs(pxP - pathX(pzP)) < 20) continue;
         pads.push({ x: pxP, z: pzP });
-        for (var pp = 0; pp < 42; pp++) {
-          var pAng = hash(25, pd * 50 + pp, 1) * Math.PI * 2, pRad = Math.sqrt(hash(25, pd * 50 + pp, 2)) * 5.2;
-          addP(pxP + Math.cos(pAng) * pRad, TARN_Y + 0.26, pzP + Math.sin(pAng) * pRad, 0.14, 0.48, 0.26, 1.55);
+        for (var pp = 0; pp < 44; pp++) {
+          var pAng = hash(25, pd * 50 + pp, 1) * Math.PI * 2, pRad = Math.sqrt(hash(25, pd * 50 + pp, 2)) * 5.6;
+          addP(pxP + Math.cos(pAng) * pRad, TARN_Y + 0.26, pzP + Math.sin(pAng) * pRad, 0.14, 0.50, 0.27, 1.55);
         }
-        if (pd % 4 === 0) addP(pxP + 1.2, TARN_Y + 0.55, pzP - 0.8, 0.88, 0.58, 0.72, 1.7);
+        // Glowing lotus & pond-lily blossoms + floating aquatic star-buds
+        if (pd % 2 === 0) {
+          var isCyanLotus = pd % 4 === 2;
+          var lc = isCyanLotus ? [0.46, 0.98, 0.88] : [0.98, 0.66, 0.84];
+          addG(pxP + 1.0, TARN_Y + 0.72, pzP - 0.6, lc[0], lc[1], lc[2], 3.0);
+          for (var pt = 0; pt < 5; pt++) {
+            var ptA = (pt / 5) * Math.PI * 2;
+            addG(pxP + 1.0 + Math.cos(ptA) * 0.85, TARN_Y + 0.62, pzP - 0.6 + Math.sin(ptA) * 0.85, lc[0], lc[1], lc[2], 2.1);
+          }
+        }
+      }
+      // Glowing aquatic star-grass & floating bioluminescent water lilies across the pond surface
+      for (var aq = 0; aq < 42; aq++) {
+        var aqA = hash(37, aq, 1) * Math.PI * 2, aqR = 0.35 + hash(37, aq, 2) * 0.56;
+        var aqSc = tarnEdgeScale(aqA);
+        var aqX = TARN_X + Math.cos(aqA) * aqR * TARN_RX * aqSc;
+        var aqZ = TARN_Z + Math.sin(aqA) * aqR * TARN_RZ * aqSc;
+        if (Math.abs(aqX - pathX(aqZ)) < 18) continue;
+        for (var ab2 = 0; ab2 < 4; ab2++) {
+          var abA = hash(37, aq * 5 + ab2, 3) * Math.PI * 2;
+          addG(aqX + Math.cos(abA) * 1.4, TARN_Y + 0.28 + hash(37, aq * 5 + ab2, 4) * 0.8, aqZ + Math.sin(abA) * 1.4, 0.40, 0.96, 0.82, 2.15);
+        }
       }
 
       // Deep-swimming 3D Pond Fish (22 fish swimming deep in the translucent basin 7..18u below the surface!)
@@ -911,20 +953,37 @@
       fishPts.renderOrder = 2;
       forestGroup.add(fishPts);
 
-      // Grounded Pond Frogs (just 3 calm frogs resting quietly on select lily pads!)
+      // Expressive Articulated Pond Frogs (10 frogs with glowing amber eyes, pulsing croaking throat, tucked/kicking hind legs!)
+      var frogCount = 10;
+      var frogPtsPer = 18;
       var frogData = [];
-      for (var frg = 0; frg < 3; frg++) {
-        var pA = pads[(frg * 5) % pads.length], pB = pads[(frg * 5 + 1) % pads.length];
-        frogData.push({ ax: pA.x, az: pA.z, bx: pB.x, bz: pB.z, phase: frg * 2.1, rate: 0.08 + frg * 0.015 });
+      for (var frg = 0; frg < frogCount; frg++) {
+        var pA = pads[(frg * 3) % pads.length], pB = pads[(frg * 3 + 1) % pads.length];
+        frogData.push({ ax: pA.x, az: pA.z, bx: pB.x, bz: pB.z, phase: frg * 1.17, rate: 0.14 + (frg % 4) * 0.03 });
       }
-      var frogPos = new Float32Array(3 * 5 * 3), frogCol = new Float32Array(3 * 5 * 3), frogSz = new Float32Array(3 * 5);
-      for (var frg2 = 0; frg2 < 3; frg2++) {
-        for (var fp2 = 0; fp2 < 5; fp2++) {
-          var fIdx = (frg2 * 5 + fp2) * 3;
-          frogCol[fIdx] = fp2 === 0 ? 0.34 : 0.24;
-          frogCol[fIdx + 1] = fp2 === 0 ? 0.74 : 0.58;
-          frogCol[fIdx + 2] = 0.22;
-          frogSz[frg2 * 5 + fp2] = fp2 === 0 ? 2.0 : 1.5;
+      var frogPos = new Float32Array(frogCount * frogPtsPer * 3);
+      var frogCol = new Float32Array(frogCount * frogPtsPer * 3);
+      var frogSz = new Float32Array(frogCount * frogPtsPer);
+      for (var frg2 = 0; frg2 < frogCount; frg2++) {
+        for (var fp2 = 0; fp2 < frogPtsPer; fp2++) {
+          var fIdx = (frg2 * frogPtsPer + fp2) * 3;
+          if (fp2 === 5 || fp2 === 6) {
+            // Bright amber-gold frog eyes
+            frogCol[fIdx] = 1.0; frogCol[fIdx + 1] = 0.82; frogCol[fIdx + 2] = 0.28;
+            frogSz[frg2 * frogPtsPer + fp2] = 2.15;
+          } else if (fp2 === 7) {
+            // Cream-gold pulsing vocal throat sac
+            frogCol[fIdx] = 0.92; frogCol[fIdx + 1] = 0.88; frogCol[fIdx + 2] = 0.56;
+            frogSz[frg2 * frogPtsPer + fp2] = 2.05;
+          } else if (fp2 < 5) {
+            // Emerald-lime plump torso & head
+            frogCol[fIdx] = 0.26; frogCol[fIdx + 1] = 0.78; frogCol[fIdx + 2] = 0.30;
+            frogSz[frg2 * frogPtsPer + fp2] = fp2 === 1 ? 2.4 : 2.1;
+          } else {
+            // Darker moss-green tucked thighs, calves, forelimbs & webbed feet
+            frogCol[fIdx] = 0.16; frogCol[fIdx + 1] = 0.56; frogCol[fIdx + 2] = 0.24;
+            frogSz[frg2 * frogPtsPer + fp2] = 1.7;
+          }
         }
       }
       var frogGeo = new THREE.BufferGeometry();
@@ -1090,7 +1149,7 @@
 
         for (var zi = 0; zi < engine.zones.length; zi++) {
           var zn = engine.zones[zi];
-          zn.group.visible = (zn.zMax >= st.camZ - 240 && zn.zMin <= st.camZ + 1950);
+          zn.group.visible = ((zn.visMax || zn.zMax) >= st.camZ - 240 && zn.zMin <= st.camZ + 2400);
         }
 
         if (engine.forestGroup.visible) {
@@ -1132,25 +1191,49 @@
           }
           engine.fishGeo.attributes.position.needsUpdate = true;
 
-          // Update grounded frogs: rest calmly on lily pads 80% of the time, short low hop 20% of the time!
+          // Update 10 articulated frogs: croaking throat sac when perched + extending kicking hind legs mid-leap!
           var gArr = engine.frogGeo.attributes.position.array;
           for (var frg = 0; frg < engine.frogData.length; frg++) {
             var gd = engine.frogData[frg];
             var cyc = (t * gd.rate + gd.phase) % 2.0;
             var segDir = cyc < 1.0;
             var uSeg = segDir ? cyc : (cyc - 1.0);
-            var hopU = clamp((uSeg - 0.80) / 0.20, 0, 1);
+            var hopU = clamp((uSeg - 0.55) / 0.45, 0, 1);
             var startX = segDir ? gd.ax : gd.bx, startZ = segDir ? gd.az : gd.bz;
             var endX = segDir ? gd.bx : gd.ax, endZ = segDir ? gd.bz : gd.az;
-            var fxP = startX + (endX - startX) * smooth(hopU);
-            var fzP = startZ + (endZ - startZ) * smooth(hopU);
-            var fyP = TARN_Y + 0.42 + Math.sin(hopU * Math.PI) * 1.35;
-            var offs = [[0, 0.25, 0.3], [-0.45, 0, -0.35], [0.45, 0, -0.35], [-0.28, 0.05, 0.25], [0.28, 0.05, 0.25]];
-            for (var fp2 = 0; fp2 < 5; fp2++) {
-              var gIdx = (frg * 5 + fp2) * 3;
-              gArr[gIdx] = fxP + offs[fp2][0];
-              gArr[gIdx + 1] = fyP + offs[fp2][1];
-              gArr[gIdx + 2] = fzP + offs[fp2][2];
+            var dX = endX - startX, dZ = endZ - startZ;
+            var dLen = Math.max(0.01, Math.hypot(dX, dZ));
+            var fwdX = dX / dLen, fwdZ = dZ / dLen;
+            var rtX = -fwdZ, rtZ = fwdX;
+            var fxP = startX + dX * smooth(hopU);
+            var fzP = startZ + dZ * smooth(hopU);
+            var jumpArc = Math.sin(hopU * Math.PI);
+            var fyP = TARN_Y + 0.55 + jumpArc * 3.4;
+            var kick = Math.sin(hopU * Math.PI);
+            var croak = hopU === 0 ? Math.max(0, Math.sin(t * 5.2 + gd.phase * 3)) * 0.34 : 0;
+            var bodyPitch = hopU > 0 ? Math.cos(hopU * Math.PI) * 0.55 : 0.25;
+            var localPts = [
+              // 0..4: pelvis, plump mid-torso, upper back, shoulders, snout
+              [-0.45, 0.22, 0], [0.0, 0.52, 0], [0.22, 0.65 + bodyPitch * 0.3, 0], [0.55, 0.68 + bodyPitch * 0.45, 0], [0.95, 0.72 + bodyPitch * 0.6, 0],
+              // 5..6: wide-set bright amber-gold eyes on top of head
+              [0.72, 1.02 + bodyPitch * 0.5, 0.36], [0.72, 1.02 + bodyPitch * 0.5, -0.36],
+              // 7: pulsing croaking throat sac
+              [0.76, 0.36 - croak * 0.4, 0],
+              // 8..9: front forelegs & hands
+              [0.65, 0.12, 0.55], [0.65, 0.12, -0.55],
+              // 10..13: tucked/extending hind thighs & knees (kick back mid-leap!)
+              [-0.35 - kick * 0.55, 0.48 - kick * 0.15, 0.68], [-0.35 - kick * 0.55, 0.48 - kick * 0.15, -0.68],
+              [-0.55 - kick * 1.15, 0.22 - kick * 0.35, 0.58], [-0.55 - kick * 1.15, 0.22 - kick * 0.35, -0.58],
+              // 14..17: webbed hind feet extending back dynamically
+              [-0.42 - kick * 1.65, 0.04 - kick * 0.45, 0.76], [-0.42 - kick * 1.65, 0.04 - kick * 0.45, -0.76],
+              [-0.65 - kick * 1.80, 0.04 - kick * 0.45, 0.52], [-0.65 - kick * 1.80, 0.04 - kick * 0.45, -0.52]
+            ];
+            for (var fp2 = 0; fp2 < 18; fp2++) {
+              var lpF = localPts[fp2];
+              var gIdx = (frg * 18 + fp2) * 3;
+              gArr[gIdx] = fxP + fwdX * lpF[0] + rtX * lpF[2];
+              gArr[gIdx + 1] = fyP + lpF[1];
+              gArr[gIdx + 2] = fzP + fwdZ * lpF[0] + rtZ * lpF[2];
             }
           }
           engine.frogGeo.attributes.position.needsUpdate = true;

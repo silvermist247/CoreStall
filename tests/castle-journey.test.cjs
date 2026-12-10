@@ -30,8 +30,11 @@ test('continuous camera path & smooth elevation connect Forest -> Realms 0..14 -
 
 test('world data populates organic trees, rich glowing flora/mushrooms, 96 fireflies inside forest, and 15 realm metadata entries', () => {
   const data = buildWorldData();
-  assert.ok(data.trees.length >= 300);
-  assert.ok(data.flora.length >= 700);
+  assert.ok(data.trees.length >= 500);
+  assert.ok(data.trees.some(t => t.scale < 0.85), 'includes small understory saplings');
+  assert.ok(data.trees.some(t => t.scale >= 2.85), 'includes absolute-unit cathedral elder trees');
+  assert.ok(data.flora.length >= 1250);
+  assert.ok(data.flora.some(f => Math.abs(f.x - pathX(f.z)) > 90), 'includes backdrop plants far from the trail');
   assert.ok(data.flora.some(f => f.isMushroom), 'includes glowing forest mushrooms');
   assert.equal(data.fireflies.length, 96);
   let deepCount = 0;
@@ -52,17 +55,20 @@ test('world data populates organic trees, rich glowing flora/mushrooms, 96 firef
 test('engine uses pure Three.js Points, persistent forest across acts, inverted heavy drag, fixed-path scroll + W/S roll, and no paraglider UI', () => {
   const jSrc = fs.readFileSync(path.join(__dirname, '../assets/castle-journey.js'), 'utf8');
   const rSrc = fs.readFileSync(path.join(__dirname, '../assets/forest-realms.js'), 'utf8');
-  assert.match(jSrc, /zn\.group\.visible\s*=\s*\(zn\.zMax\s*>=\s*st\.camZ/);
+  assert.match(jSrc, /zn\.group\.visible\s*=\s*\(\(zn\.visMax\s*\|\|\s*zn\.zMax\)\s*>=\s*st\.camZ/);
   assert.match(jSrc, /skyDome\.position\.set/);
   assert.match(jSrc, /targetDragYaw\s*-=\s*dx\s*\*\s*0\.0020/);
   assert.match(jSrc, /keysHeld/);
   assert.doesNotMatch(jSrc, /steerOffsetX|targetSteerX|facingYaw/);
   assert.match(jSrc, /fishGeo/);
   assert.match(jSrc, /frogGeo/);
+  assert.match(jSrc, /frogCount\s*=\s*10/);
   assert.match(jSrc, /uRainIntensity/);
   assert.match(jSrc, /colorWrite:\s*false,\s*depthWrite:\s*true/);
   assert.doesNotMatch(jSrc, /cliffChoiceBar|pgGroup|Paraglider/);
   assert.match(rSrc, /addPersistentForest/);
+  assert.match(rSrc, /addAuroraCurtains/);
+  assert.match(rSrc, /aMacro/);
   assert.match(rSrc, /new THREE\.Points\(/);
   assert.match(rSrc, /darkWaterMat/);
   assert.match(rSrc, /rainMat/);
