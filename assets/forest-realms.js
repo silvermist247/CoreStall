@@ -1399,6 +1399,7 @@
           laY -= 1.6 + hash(sSeed + la11, ls11, 36) * 3.8;
           laZ += Math.sin(laAng) * stepR + (hash(sSeed + la11, ls11, 37) - 0.5) * 9.0;
           addLt(laX, laY, laZ, 0.88, 0.66, 1.0, laPh, 3.0 - lu11 * 1.1);
+          if (la11 % 2 === 0 && ls11 % 2 === 0) addG(laX, laY, laZ, 0.86, 0.60, 1.0, 2.8 - lu11 * 0.9, 1.0);
           if (ls11 === 6 || ls11 === 13) {
             var fbAng = laAng + (ls11 === 6 ? 0.55 : -0.55);
             var fx11 = laX, fy11 = laY, fz11 = laZ;
@@ -1477,7 +1478,10 @@
       for (var va = 0; va < 8; va++) {
         var vz = z0 + 55 + va * 102, vxP = pathX(vz) - 92;
         addColumn(vxP, dy - 16, vz, 5.4, 4.0, 118, [0.34, 0.38, 0.46], 280, true);
-        if (va % 3 === 1) addG(vxP, dy + 105, vz, 0.96, 0.82, 0.54, 3.0);
+        if (va % 3 === 1) {
+          addG(vxP, dy + 105, vz, 0.96, 0.82, 0.54, 3.0);
+          zoneLanterns.push({ x: vxP, y: dy + 88, z: vz, rad: 140, r: 0.92, g: 0.74, b: 0.44 });
+        }
         if (va < 7) {
           for (var ar12 = 0; ar12 < 150; ar12++) {
             var u12 = ar12 / 149, az12 = vz + u12 * 102, ax12 = pathX(az12) - 92;
@@ -1594,6 +1598,7 @@
         addColumn(cx + 92, dy - 18, zMid + 30, 8.8, 4.4, 114, [0.24, 0.24, 0.36], 320, true);
         addG(cx + 92, dy + 96, zMid + 30, 0.96, 0.84, 0.52, 4.0);
         zoneLanterns.push({ x: cx + 92, y: dy + 40, z: zMid + 30, rad: 95, r: 0.96, g: 0.82, b: 0.48 });
+        zoneLanterns.push({ x: cx, y: dy + 32, z: zMid, rad: 150, r: 0.68, g: 0.42, b: 0.98 });
         addPersistentForest(null, 0, [cx, zMid, 245, 340], [0.14, 0.28, 0.36]);
       } else {
         // 15 // CRYSTAL ENERGY BASIN — Warped Amethyst Spires + Radiant Biblically Accurate Angel (Ophanim) High in Open Sky!
@@ -1724,6 +1729,7 @@
       addPond(cx, dy - 6.5, zMid, 245, 345, [0.03, 0.06, 0.12], [0.92, 0.80, 0.52], 6400, [[cx + 78, zMid + 110]]);
       addOrganicTerrain([0.08, 0.12, 0.16], [0.16, 0.22, 0.26], 3800, null, 0, dy - 6.5, [cx, zMid, 250, 350]);
       var ox19 = cx + 78, oz19 = zMid + 110;
+      zoneLanterns.push({ x: ox19, y: dy + 36, z: oz19, rad: 165, r: 0.98, g: 0.80, b: 0.42 });
       addCliffMound(ox19, dy - 18, oz19, 46, 18, 46, [0.20, 0.22, 0.28], [0.30, 0.32, 0.38], 1100);
       for (var p19 = 0; p19 < 12; p19++) {
         var pa19 = (p19 / 12) * Math.PI * 2;
