@@ -284,12 +284,16 @@
     if (!bar || !btn || !track || !stage || !canvas) return;
 
     var INSPECT_POINTS = [
-      { z: 220, yaw: 0.0, pitch: -0.04, label: '1/6 Forest Lantern & Clean HUD' },
-      { z: 4780, yaw: 0.0, pitch: 0.04, label: '2/6 Aurora Marsh Bridge & Aurora' },
-      { z: 10680, yaw: 0.02, pitch: 0.14, label: '3/6 Singularity & Deep-Space BH' },
-      { z: 11540, yaw: -0.32, pitch: 0.12, label: '4/6 Crystal Basin & Full Ophanim' },
-      { z: 12420, yaw: 0.06, pitch: -0.05, label: '5/6 Act 16 Reef (Clean Sky)' },
-      { z: 14130, yaw: 0.36, pitch: 0.06, label: '6/6 Half-Sunken Orrery Rings' }
+      { z: 2220, yaw: 0.24, pitch: -0.02, label: '1/10 Act 04 Moon-Willow Lake' },
+      { z: 2980, yaw: -0.24, pitch: 0.04, label: '2/10 Act 05 Twin Falls Gorge' },
+      { z: 3960, yaw: 0.14, pitch: -0.04, label: '3/10 Act 06 Reed River Bridge' },
+      { z: 5620, yaw: 0.0, pitch: 0.06, label: '4/10 Act 08 Sky-Arch Falls' },
+      { z: 6460, yaw: -0.10, pitch: 0.02, label: '5/10 Act 09 Banyan Root Crossing' },
+      { z: 7340, yaw: 0.24, pitch: -0.02, label: '6/10 Act 10 Hot Spring Terraces' },
+      { z: 8140, yaw: 0.22, pitch: 0.08, label: '7/10 Act 11 Sunken Bell-Tower' },
+      { z: 8960, yaw: -0.22, pitch: 0.06, label: '8/10 Act 12 Rain Viaduct' },
+      { z: 9840, yaw: 0.04, pitch: 0.04, label: '9/10 Act 13 Starlit Cavern' },
+      { z: 13160, yaw: 0.04, pitch: 0.06, label: '10/10 Act 17 Veil Fjord Falls' }
     ];
     var inspectIdx = 0;
 

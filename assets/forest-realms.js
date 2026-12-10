@@ -1175,7 +1175,7 @@
         var wz0 = z0 + 50 + w * 54, wx0 = pathX(wz0) + side0 * (46 + hash(sSeed, w, 1) * 55);
         var riv0 = riverInfoAt(wz0, pathX);
         if (riv0 && Math.abs(wx0 - riv0.x) < riv0.halfW + 22) continue;
-        if (Math.hypot((wx0 - (cx + 150)) / 132, (wz0 - zMid) / 258) < 1.05) continue;
+        if (Math.hypot((wx0 - (cx + 150)) / 132, (wz0 - zMid) / 258) < 1.22) continue;
         addTree(wx0, dy - 2.4, wz0, 1.35, [0.20, 0.52, 0.44], true);
       }
       addPersistentForest(null, 0, [cx + 150, zMid, 132, 258], [0.12, 0.40, 0.30]);
@@ -1239,7 +1239,7 @@
         var tz3 = z0 + 50 + t3 * 65, tx3 = pathX(tz3) + (t3 % 2 === 0 ? -74 : 78);
         var riv3 = riverInfoAt(tz3, pathX);
         if (riv3 && Math.abs(tx3 - riv3.x) < riv3.halfW + 22) continue;
-        if (Math.hypot((tx3 - (cx + 96)) / 136, (tz3 - (zMid + 60)) / 248) < 1.05) continue;
+        if (Math.hypot((tx3 - (cx + 96)) / 136, (tz3 - (zMid + 60)) / 248) < 1.22) continue;
         addTree(tx3, dy - 2.2, tz3, 1.3, [0.12, 0.30, 0.26], false);
       }
       addPersistentForest(r3, 44, [cx + 96, zMid + 60, 136, 248], [0.11, 0.34, 0.26]);
