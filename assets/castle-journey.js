@@ -274,18 +274,24 @@
     if (!bar || !btn || !track || !stage || !canvas) return;
 
     var INSPECT_POINTS = [
-      { z: 220, yaw: 0.0, pitch: -0.04, label: '1/12 Act 01 Forest Lantern' },
-      { z: 890, yaw: -0.18, pitch: -0.04, label: '2/12 Act 02 Black Tarn Bridge' },
-      { z: 2220, yaw: 0.16, pitch: -0.02, label: '3/12 Act 04 Moon-Willow Curve' },
-      { z: 3960, yaw: 0.14, pitch: -0.04, label: '4/12 Act 06 Reed River Bridge' },
-      { z: 4780, yaw: 0.0, pitch: 0.04, label: '5/12 Act 07 Aurora Marsh' },
-      { z: 6460, yaw: -0.10, pitch: 0.02, label: '6/12 Act 09 Banyan Crossing' },
-      { z: 7340, yaw: 0.18, pitch: -0.02, label: '7/12 Act 10 Hot Springs' },
-      { z: 8140, yaw: 0.22, pitch: 0.08, label: '8/12 Act 11 Bell-Tower Ford' },
-      { z: 8960, yaw: -0.14, pitch: 0.05, label: '9/12 Act 12 Rain Viaduct' },
-      { z: 9840, yaw: 0.04, pitch: 0.04, label: '10/12 Act 13 Starlit Cavern' },
-      { z: 10680, yaw: 0.02, pitch: 0.14, label: '11/12 Act 14 Singularity BH' },
-      { z: 11540, yaw: -0.32, pitch: 0.12, label: '12/12 Act 15 Ophanim Angel' }
+      { z: 220, yaw: 0.0, pitch: -0.04, label: '1/18 Act 01 Forest Lantern' },
+      { z: 890, yaw: -0.18, pitch: -0.04, label: '2/18 Act 02 Black Tarn Bridge' },
+      { z: 1620, yaw: 0.08, pitch: -0.02, label: '3/18 Act 03 Forest Clearing' },
+      { z: 2220, yaw: 0.16, pitch: -0.02, label: '4/18 Act 04 Moon-Willow Curve' },
+      { z: 3140, yaw: -0.12, pitch: 0.06, label: '5/18 Act 05 Twin Falls Gorge' },
+      { z: 3960, yaw: 0.14, pitch: -0.04, label: '6/18 Act 06 Reed River Bridge' },
+      { z: 4780, yaw: 0.0, pitch: 0.04, label: '7/18 Act 07 Aurora Marsh' },
+      { z: 5620, yaw: -0.10, pitch: 0.08, label: '8/18 Act 08 Sky-Arch Falls' },
+      { z: 6460, yaw: -0.10, pitch: 0.02, label: '9/18 Act 09 Banyan Crossing' },
+      { z: 7340, yaw: 0.18, pitch: -0.02, label: '10/18 Act 10 Hot Springs' },
+      { z: 8140, yaw: 0.22, pitch: 0.08, label: '11/18 Act 11 Bell-Tower Ford' },
+      { z: 8960, yaw: -0.14, pitch: 0.05, label: '12/18 Act 12 Rain Viaduct' },
+      { z: 9840, yaw: 0.04, pitch: 0.04, label: '13/18 Act 13 Starlit Cavern' },
+      { z: 10680, yaw: 0.02, pitch: 0.14, label: '14/18 Act 14 Singularity BH' },
+      { z: 11540, yaw: -0.32, pitch: 0.12, label: '15/18 Act 15 Ophanim Angel' },
+      { z: 12360, yaw: 0.10, pitch: -0.02, label: '16/18 Act 16 Tidal Reef' },
+      { z: 13200, yaw: -0.14, pitch: 0.06, label: '17/18 Act 17 Veil Fjord' },
+      { z: 14120, yaw: 0.06, pitch: 0.04, label: '18/18 Act 18 Sunken Orrery' }
     ];
     var inspectIdx = 0;
     var inspectAutoOn = false;
