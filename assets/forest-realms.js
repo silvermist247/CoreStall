@@ -667,16 +667,17 @@
       sSeed += 13;
     }
 
+    function pondEdgeScale(ang, shoreSeed) {
+      return 1.0 + 0.18 * Math.sin(ang * 3 + shoreSeed) + 0.11 * Math.cos(ang * 5 - shoreSeed * 0.7) + 0.06 * Math.sin(ang * 7 + 1.2);
+    }
+
     function addPond(lx, ly, lz, rx, rz, darkCol, glintCol, basePts, ringCenters) {
       var shoreSeed = sSeed * 0.37;
-      function pondEdgeScale(ang) {
-        return 1.0 + 0.18 * Math.sin(ang * 3 + shoreSeed) + 0.11 * Math.cos(ang * 5 - shoreSeed * 0.7) + 0.06 * Math.sin(ang * 7 + 1.2);
-      }
       var densePts = Math.round(basePts * 1.65);
       for (var i = 0; i < densePts; i++) {
         var a = hash(sSeed, i * 2 + 1, 1) * Math.PI * 2;
         var r = Math.sqrt(hash(sSeed, i * 2 + 2, 2));
-        var scEdge = pondEdgeScale(a);
+        var scEdge = pondEdgeScale(a, shoreSeed);
         var wx = lx + Math.cos(a) * r * rx * scEdge;
         var wz = lz + Math.sin(a) * r * rz * scEdge;
         var ph = hash(sSeed, i, 3) * 6.283;
@@ -697,7 +698,7 @@
       for (var rb = 0; rb < rimPts; rb++) {
         var raR = hash(sSeed + 3, rb, 1) * Math.PI * 2;
         var rNormR = 0.96 + Math.pow(hash(sSeed + 3, rb, 2), 0.72) * 0.36;
-        var scRim = pondEdgeScale(raR);
+        var scRim = pondEdgeScale(raR, shoreSeed);
         var bxR = lx + Math.cos(raR) * rNormR * rx * scRim;
         var bzR = lz + Math.sin(raR) * rNormR * rz * scRim;
         var slopeH = Math.sin(clamp((rNormR - 0.95) / 0.36, 0, 1) * Math.PI) * 3.8;
@@ -710,7 +711,7 @@
       var boulderCount = Math.min(18, Math.max(6, Math.round(basePts / 340)));
       for (var rk = 0; rk < boulderCount; rk++) {
         var baR = (rk / boulderCount) * Math.PI * 2 + hash(sSeed + 5, rk, 1) * 0.25;
-        var scB = pondEdgeScale(baR);
+        var scB = pondEdgeScale(baR, shoreSeed);
         var bRad = 5.5 + hash(sSeed + 5, rk, 2) * 9.0;
         var rxB = lx + Math.cos(baR) * rx * scB * 1.02;
         var rzB = lz + Math.sin(baR) * rz * scB * 1.02;
@@ -728,7 +729,7 @@
       for (var kp = 0; kp < kelpCount; kp++) {
         var ka = hash(sSeed, kp, 5) * Math.PI * 2;
         var kr = 0.22 + hash(sSeed, kp, 6) * 0.62;
-        var kSc = pondEdgeScale(ka);
+        var kSc = pondEdgeScale(ka, shoreSeed);
         var kx = lx + Math.cos(ka) * kr * rx * kSc;
         var kz = lz + Math.sin(ka) * kr * rz * kSc;
         var bedY = ly - (14 * (1 - kr * kr * 0.85) + 2);
@@ -744,7 +745,7 @@
       for (var blP = 0; blP < bloomCount; blP++) {
         var baP = hash(sSeed + 11, blP, 1) * Math.PI * 2;
         var brP = 0.25 + hash(sSeed + 11, blP, 2) * 0.64;
-        var bSc = pondEdgeScale(baP);
+        var bSc = pondEdgeScale(baP, shoreSeed);
         var bxP = lx + Math.cos(baP) * brP * rx * bSc, bzP = lz + Math.sin(baP) * brP * rz * bSc;
         if (Math.abs(bxP - pathX(bzP)) < 16) continue;
         for (var lpP = 0; lpP < 12; lpP++) {
@@ -758,7 +759,7 @@
       for (var st = 0; st < stoneCount; st++) {
         var saS = hash(sSeed + 7, st, 1) * Math.PI * 2;
         var srS = 0.25 + hash(sSeed + 7, st, 2) * 0.55;
-        var sSc = pondEdgeScale(saS);
+        var sSc = pondEdgeScale(saS, shoreSeed);
         var sxS = lx + Math.cos(saS) * srS * rx * sSc, szS = lz + Math.sin(saS) * srS * rz * sSc;
         var syS = ly - (14 * (1 - srS * srS * 0.85) + 2);
         var sRad = 3.2 + hash(sSeed + 7, st, 3) * 4.5;
@@ -827,7 +828,7 @@
     // Elevated pixel timber & stone bridge carrying the path cleanly OVER rivers & flooded basins (occMat deck occlusion!)
     function addRiverBridge(bz0, bz1, waterY, pierCount) {
       var bSpan = bz1 - bz0;
-      var segs = Math.max(6, Math.round(bSpan / 36));
+      var segs = Math.max(10, Math.round(bSpan / 22));
       for (var s = 0; s < segs; s++) {
         var zA = bz0 + (s / segs) * bSpan;
         var zB = bz0 + ((s + 1) / segs) * bSpan;
@@ -894,6 +895,18 @@
       sSeed += 29;
     }
 
+    function terrainFbm(x, z, pxC, dist) {
+      var bank = smooth((dist - 10) / 52);
+      var dxP = x - pxC;
+      var fbm = (
+        Math.sin(dxP * 0.0095 + Math.sin(z * 0.0072) * 1.9) * 28 +
+        Math.cos(x * 0.013 - z * 0.0085) * 18 +
+        Math.sin(x * 0.026 + z * 0.021) * 7.5 +
+        14
+      ) * bank;
+      return fbm;
+    }
+
     function addOrganicTerrain(colLow, colHigh, pointCount, riverFn, riverHalfW, basinY, pondKeepOut) {
       // Pure occMat terrain occluder underneath pixel hills (exact z0..z1 span so adjacent realms NEVER clip, tight -0.55 offset so hills NEVER leak stars!)
       var gxN = 76, gzN = 56;
@@ -906,8 +919,7 @@
           var uX = (ixG / gxN) * 2 - 1;
           var gxT = pxC + Math.sign(uX) * Math.pow(Math.abs(uX), 1.45) * 440;
           var distT = Math.abs(gxT - pxC);
-          var bank = smooth((distT - 10) / 55);
-          var fbm = (Math.sin(gxT * 0.008 + gzT * 0.006) * 26 + Math.cos(gxT * 0.017 - gzT * 0.013) * 13 + Math.sin(gxT * 0.032 + gzT * 0.025) * 5.5 + 16) * bank;
+          var fbm = terrainFbm(gxT, gzT, pxC, distT);
           var tyG = pyC - 3.3 + fbm;
           var rInf = riverFn ? riverFn(gzT) : null;
           var rActive = riverFn ? Math.abs(gxT - rInf) : 999;
@@ -949,8 +961,7 @@
         var x = pxC2 + side * dist;
         if (riverFn && Math.abs(x - riverFn(z)) < (riverHalfW || 24) + 10) continue;
         if (pondKeepOut && Math.hypot((x - pondKeepOut[0]) / pondKeepOut[2], (z - pondKeepOut[1]) / pondKeepOut[3]) < 1.03) continue;
-        var bank2 = smooth((dist - 10) / 55);
-        var fbm2 = (Math.sin(x * 0.008 + z * 0.006) * 26 + Math.cos(x * 0.017 - z * 0.013) * 13 + Math.sin(x * 0.032 + z * 0.025) * 5.5 + 16) * bank2;
+        var fbm2 = terrainFbm(x, z, pxC2, dist);
         var py = walkDeckY(z) - 2.8 + fbm2;
         var tH2 = clamp((py - (walkDeckY(z) - 4)) / 42, 0, 1);
         var sh = 0.8 + hash(sSeed, i * 3 + 3, 3) * 0.42;
@@ -977,8 +988,7 @@
         if (riverFn && Math.abs(fx - riverFn(fz)) < (riverHalfW || 26) + 22) continue;
         if (gRiv && Math.abs(fx - gRiv.x) < gRiv.halfW + 22) continue;
         if (pondKeepOut && Math.hypot((fx - pondKeepOut[0]) / (pondKeepOut[2] * 1.18), (fz - pondKeepOut[1]) / (pondKeepOut[3] * 1.18)) < 1.10) continue;
-        var bank = smooth((lane - 10) / 55);
-        var fY = walkDeckY(fz) - 2.6 + (Math.sin(fx * 0.008 + fz * 0.006) * 24 + Math.cos(fx * 0.017 - fz * 0.013) * 12 + 10) * bank;
+        var fY = walkDeckY(fz) - 2.6 + terrainFbm(fx, fz, pathX(fz), lane);
         var tierPick = hash(sSeed, ft, 14);
         var treeSc = tierPick < 0.25
           ? (0.48 + hash(sSeed, ft, 2) * 0.38)
@@ -1309,27 +1319,34 @@
       addOrganicTerrain([0.14, 0.14, 0.16], [0.26, 0.22, 0.24], 5600, null, 0, dy - 3.6);
       var poolSpecs = [[-76, z0 + 210, 36], [76, z0 + 320, 40], [-78, z0 + 480, 42], [78, z0 + 610, 38]];
       for (var ps = 0; ps < poolSpecs.length; ps++) {
-        var sp = poolSpecs[ps], px9 = pathX(sp[1]) + sp[0], pz9 = sp[1], pr9 = sp[2], py9 = dy - 3.6 + ps * 0.4;
-        addPond(px9, py9, pz9, pr9, pr9 * 0.85, [0.06, 0.16, 0.22], [0.48, 0.94, 0.98], 1050, [[px9, pz9]]);
+        var sp = poolSpecs[ps], px9 = pathX(sp[1]) + sp[0], pz9 = sp[1], pr9 = sp[2], py9 = walkDeckY(sp[1]) - 3.6 + ps * 0.4;
+        var rimSeed9 = sSeed * 0.37;
+        addPond(px9, py9, pz9, pr9, pr9 * 0.85, [0.06, 0.16, 0.22], [0.48, 0.94, 0.98], 1250, [[px9, pz9]]);
+        for (var rm9 = 0; rm9 < 42; rm9++) {
+          var aRm9 = (rm9 / 42) * Math.PI * 2;
+          var rSc9 = pondEdgeScale(aRm9, rimSeed9);
+          addG(px9 + Math.cos(aRm9) * (pr9 * rSc9 + 1.5), py9 + 0.65, pz9 + Math.sin(aRm9) * (pr9 * 0.85 * rSc9 + 1.5), 0.96, 0.72, 0.42, 2.2, 1.0);
+        }
         for (var sm = 0; sm < 80; sm++) {
           var sa = hash(sSeed, ps * 100 + sm, 1) * Math.PI * 2, sr = hash(sSeed, ps * 100 + sm, 2) * pr9 * 0.65;
           addSt(px9 + Math.cos(sa) * sr, py9 + 0.5, pz9 + Math.sin(sa) * sr, 0, 11, 0, 1.0, 0.72, 0.82, 0.92, hash(sSeed, sm, 5));
         }
       }
-      var bx9 = cx + 58, bz9 = zMid + 20;
-      addCliffMound(bx9, dy - 10, bz9, 30, 8.8, 34, [0.22, 0.24, 0.28], [0.32, 0.34, 0.38], 520);
+      var bx9 = cx + 58, bz9 = zMid + 20, by9 = walkDeckY(bz9);
+      addCliffMound(bx9, by9 - 10, bz9, 30, 8.8, 34, [0.22, 0.24, 0.28], [0.32, 0.34, 0.38], 520);
       for (var cp = 0; cp < 4; cp++) {
         var ox = cp < 2 ? -16 : 16, oz = cp % 2 === 0 ? -20 : 20;
-        addColumn(bx9 + ox, dy - 4, bz9 + oz, 1.0, 0.8, 26, [0.34, 0.22, 0.14], 75, true);
-        addG(bx9 + ox, dy + 17, bz9 + oz, 0.98, 0.78, 0.44, 2.6);
-        zoneLanterns.push({ x: bx9 + ox, y: dy + 12, z: bz9 + oz, rad: 48, r: 0.98, g: 0.76, b: 0.42 });
+        addColumn(bx9 + ox, by9 - 4, bz9 + oz, 1.0, 0.8, 26, [0.34, 0.22, 0.14], 75, true);
+        addG(bx9 + ox, by9 + 17, bz9 + oz, 0.98, 0.78, 0.44, 2.6);
+        zoneLanterns.push({ x: bx9 + ox, y: by9 + 12, z: bz9 + oz, rad: 48, r: 0.98, g: 0.76, b: 0.42 });
       }
       for (var rf = 0; rf < 620; rf++) {
         var u9 = (hash(sSeed, rf, 1) - 0.5) * 2, v9 = (hash(sSeed, rf, 2) - 0.5) * 2;
         var peak9 = 1 - Math.max(Math.abs(u9), Math.abs(v9)), eaveLift = Math.pow(Math.max(Math.abs(u9), Math.abs(v9)), 3) * 4.5;
-        addS(bx9 + u9 * 26, dy + 20 + peak9 * 14 + eaveLift, bz9 + v9 * 30, 0.36, 0.24, 0.18, 1.45);
+        addS(bx9 + u9 * 26, by9 + 20 + peak9 * 14 + eaveLift, bz9 + v9 * 30, 0.36, 0.24, 0.18, 1.45);
       }
-      addFantasyLantern(bx9 - 18, dy - 2, bz9, [0.98, 0.76, 0.42]);
+      addFantasyLantern(bx9 - 18, by9 - 2, bz9, [0.98, 0.76, 0.42]);
+      addFantasyLantern(pathX(z0 + 210) + 18, walkDeckY(z0 + 210) - 2, z0 + 210, [0.98, 0.76, 0.42]);
       addPersistentForest(null, 0, [cx + 58, zMid + 20, 95, 95], [0.14, 0.34, 0.26]);
       addAuroraCurtains(0.62);
     } else if (realmIdx === 7) {

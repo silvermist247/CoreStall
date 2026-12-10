@@ -40,10 +40,14 @@
   function pathX(z) {
     if (z <= FOREST_END_Z) {
       var u = clamp(z / FOREST_END_Z, 0, 1);
-      return (Math.sin(u * Math.PI * 1.45) * -175 - (1 - smooth(u / 0.48)) * 125) * (1 - smooth((u - 0.85) / 0.15));
+      var envF = 1 - smooth((u - 0.85) / 0.15);
+      var baseF = Math.sin(u * Math.PI * 1.45) * -175 - (1 - smooth(u / 0.48)) * 125;
+      var weaveF = Math.sin(u * Math.PI * 4.5) * 78 * Math.sin(u * Math.PI);
+      return (baseF + weaveF) * envF;
     }
     var rZ = z - FOREST_END_Z;
-    return Math.sin(rZ * 0.0020) * 80;
+    var env = smooth(rZ / 240);
+    return (Math.sin(rZ * 0.0044) * 135 + Math.sin(rZ * 0.0092 + 0.7) * 52 + Math.cos(rZ * 0.0021) * 38 - 38) * env;
   }
 
   function walkDeckY(z) {
@@ -60,61 +64,44 @@
       }
       return fY * (1 - blendOut) + 8.5 * blendOut;
     }
-    var base = 8.5;
-    if (z > 3280 && z < 3580) {
-      var u1 = clamp((z - 3280) / 300, 0, 1);
-      base += (1 - Math.cos(u1 * Math.PI * 2)) * 3.8;
+    var rZ = z - FOREST_END_Z;
+    // Rolling dry-trail elevation between bridges & basins so the trail dips and climbs naturally
+    var hillEnv = smooth(rZ / 180);
+    var bridges = [
+      [2040, 2780, 0.0],
+      [3280, 3580, 3.8], [3920, 4360, 3.8], [4630, 5100, 3.4], [5440, 6120, 3.4],
+      [6340, 6840, 3.6], [7960, 8640, 1.9], [10490, 11150, 2.1], [12160, 12840, 1.8],
+      [12990, 13690, 2.8], [13840, 14480, 2.0]
+    ];
+    var onBridge = 0;
+    var archLift = 0;
+    for (var bi = 0; bi < bridges.length; bi++) {
+      var b0 = bridges[bi][0], b1 = bridges[bi][1];
+      if (z >= b0 - 160 && z <= b1 + 160) {
+        var fadeB = smooth((z - (b0 - 160)) / 160) * (1 - smooth((z - b1) / 160));
+        if (fadeB > onBridge) onBridge = fadeB;
+      }
+      if (z > b0 && z < b1) {
+        var uBr = clamp((z - b0) / (b1 - b0), 0, 1);
+        archLift += (1 - Math.cos(uBr * Math.PI * 2)) * bridges[bi][2];
+      }
     }
-    if (z > 3920 && z < 4360) {
-      var u2 = clamp((z - 3920) / 440, 0, 1);
-      base += (1 - Math.cos(u2 * Math.PI * 2)) * 3.8;
-    }
-    if (z > 4630 && z < 5100) {
-      var u3 = clamp((z - 4630) / 470, 0, 1);
-      base += (1 - Math.cos(u3 * Math.PI * 2)) * 3.4;
-    }
-    if (z > 5440 && z < 6120) {
-      var u4 = clamp((z - 5440) / 680, 0, 1);
-      base += (1 - Math.cos(u4 * Math.PI * 2)) * 3.4;
-    }
-    if (z > 6340 && z < 6840) {
-      var u5 = clamp((z - 6340) / 500, 0, 1);
-      base += (1 - Math.cos(u5 * Math.PI * 2)) * 3.6;
-    }
-    if (z > 7960 && z < 8640) {
-      var u7 = clamp((z - 7960) / 680, 0, 1);
-      base += (1 - Math.cos(u7 * Math.PI * 2)) * 1.9;
-    }
-    if (z > 10490 && z < 11150) {
-      var u10 = clamp((z - 10490) / 660, 0, 1);
-      base += (1 - Math.cos(u10 * Math.PI * 2)) * 2.1;
-    }
-    if (z > 12160 && z < 12840) {
-      var u12 = clamp((z - 12160) / 680, 0, 1);
-      base += (1 - Math.cos(u12 * Math.PI * 2)) * 1.8;
-    }
-    if (z > 12990 && z < 13690) {
-      var u13 = clamp((z - 12990) / 700, 0, 1);
-      base += (1 - Math.cos(u13 * Math.PI * 2)) * 2.8;
-    }
-    if (z > 13840 && z < 14480) {
-      var u14 = clamp((z - 13840) / 640, 0, 1);
-      base += (1 - Math.cos(u14 * Math.PI * 2)) * 2.0;
-    }
-    return base;
+    var hillRoll = (Math.sin(rZ * 0.0046) * 2.2 + Math.cos(rZ * 0.0094 + 0.4) * 1.1 + 3.3) * hillEnv * (1 - onBridge);
+    return 8.5 + hillRoll + archLift;
   }
 
   function terrainHeight(x, z) {
-    var trailDist = z <= FOREST_END_Z + 80 ? Math.abs(x - pathX(clamp(z, 0, FOREST_END_Z))) : 999;
-    var carve = z <= FOREST_END_Z + 80 ? smooth((trailDist - 12) / 68) : 1;
+    var trailX = z <= FOREST_END_Z + 80 ? pathX(clamp(z, 0, FOREST_END_Z)) : 0;
+    var trailDist = z <= FOREST_END_Z + 80 ? Math.abs(x - trailX) : 999;
+    var carve = z <= FOREST_END_Z + 80 ? smooth((trailDist - 12) / 64) : 1;
     var rolling = (
-      Math.sin(x * 0.0045 + z * 0.0033) * 34 +
-      Math.cos(x * 0.0092 - z * 0.0064) * 18 +
-      Math.sin(x * 0.019 + z * 0.015) * 8.5 +
-      Math.cos(x * 0.036 + z * 0.029) * 3.5 +
+      Math.sin((x - trailX) * 0.0075 + Math.sin(z * 0.006) * 1.6) * 34 +
+      Math.cos(x * 0.011 - z * 0.0078) * 20 +
+      Math.sin(x * 0.022 + z * 0.017) * 9.5 +
+      Math.cos(x * 0.038 + z * 0.031) * 4.0 +
       24
     ) * carve;
-    var rollingTrail = Math.sin(z * 0.0044) * 9.5 + Math.cos(z * 0.0105) * 4.2 + 8.5;
+    var rollingTrail = Math.sin(z * 0.0048) * 8.4 + Math.cos(z * 0.0096) * 3.8 + 8.5;
     var h = Math.max(rollingTrail, rolling);
 
     var rNorm = tarnNormDist(x, z);
@@ -170,7 +157,7 @@
     var fr = frissonThresholds(camZ);
     var camY = walkDeckY(camZ) + 12.5 + fr.camOffset + (camZ <= FOREST_END_Z ? Math.sin(p * Math.PI * 160) * 0.28 : 0);
 
-    var az = Math.min(TOTAL_END_Z + 140, camZ + 145);
+    var az = Math.min(TOTAL_END_Z + 120, camZ + 92);
     var lookX = pathX(az);
     var lookY = walkDeckY(az) + 13.5;
     var lookZ = az;
@@ -284,16 +271,11 @@
     if (!bar || !btn || !track || !stage || !canvas) return;
 
     var INSPECT_POINTS = [
-      { z: 2220, yaw: 0.24, pitch: -0.02, label: '1/10 Act 04 Moon-Willow Lake' },
-      { z: 2980, yaw: -0.24, pitch: 0.04, label: '2/10 Act 05 Twin Falls Gorge' },
-      { z: 3960, yaw: 0.14, pitch: -0.04, label: '3/10 Act 06 Reed River Bridge' },
-      { z: 5620, yaw: 0.0, pitch: 0.06, label: '4/10 Act 08 Sky-Arch Falls' },
-      { z: 6460, yaw: -0.10, pitch: 0.02, label: '5/10 Act 09 Banyan Root Crossing' },
-      { z: 7340, yaw: 0.24, pitch: -0.02, label: '6/10 Act 10 Hot Spring Terraces' },
-      { z: 8140, yaw: 0.22, pitch: 0.08, label: '7/10 Act 11 Sunken Bell-Tower' },
-      { z: 8960, yaw: -0.22, pitch: 0.06, label: '8/10 Act 12 Rain Viaduct' },
-      { z: 9840, yaw: 0.04, pitch: 0.04, label: '9/10 Act 13 Starlit Cavern' },
-      { z: 13160, yaw: 0.04, pitch: 0.06, label: '10/10 Act 17 Veil Fjord Falls' }
+      { z: 260, yaw: 0.0, pitch: -0.04, label: '1/5 Winding Forest Trail & Hills' },
+      { z: 2220, yaw: 0.16, pitch: -0.02, label: '2/5 Winding Moon-Willow Lake' },
+      { z: 7340, yaw: 0.18, pitch: -0.02, label: '3/5 Winding Hot Spring Terraces' },
+      { z: 8960, yaw: -0.14, pitch: 0.05, label: '4/5 Winding Viaduct & Hills' },
+      { z: 13160, yaw: 0.02, pitch: 0.05, label: '5/5 Winding Veil Fjord Curve' }
     ];
     var inspectIdx = 0;
 
