@@ -568,10 +568,6 @@
         colorWrite: false, depthWrite: true,
         polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4
       });
-      var barkMat = new THREE.MeshBasicMaterial({ color: 0x150d08 });
-      var moundMat = new THREE.MeshBasicMaterial({ color: 0x060b10 });
-      var stoneMat = new THREE.MeshBasicMaterial({ color: 0x0d1218 });
-      var floorMeshMat = new THREE.MeshBasicMaterial({ vertexColors: true });
 
       var shaders = Realms.createShaders(THREE, sharedUniforms);
 
@@ -636,33 +632,21 @@
       function addP(x, y, z, r, g, b, sz) { wPos.push(x, y, z); wCol.push(r, g, b); wSize.push(sz || 1.45); }
       function addG(x, y, z, r, g, b, sz) { gPos.push(x, y, z); gCol.push(r, g, b); gSize.push(sz || 2.2); }
 
-      // Solid opaque dark nocturnal forest terrain mesh (blocks stars & pond beds from bleeding through hills!)
-      var terrGeo = new THREE.PlaneGeometry(2800, 2240, 110, 100);
-      terrGeo.rotateX(-Math.PI / 2);
-      terrGeo.translate(0, 0, 1020);
-      var tPos = terrGeo.attributes.position;
-      var tCols = new Float32Array(tPos.count * 3);
-      for (var vi = 0; vi < tPos.count; vi++) {
-        var txV = tPos.getX(vi), tzV = tPos.getZ(vi);
-        var tyV = terrainHeight(txV, tzV) - 0.45;
-        tPos.setY(vi, tyV);
-        var inTrail = Math.abs(txV - pathX(clamp(tzV, 0, FOREST_END_Z))) < 12;
-        var slopeV = clamp(tyV / 65, 0, 1);
-        tCols[vi * 3] = inTrail ? 0.08 : (0.025 + 0.035 * slopeV);
-        tCols[vi * 3 + 1] = inTrail ? 0.065 : (0.065 + 0.055 * slopeV);
-        tCols[vi * 3 + 2] = inTrail ? 0.055 : (0.055 + 0.045 * slopeV);
-      }
-      terrGeo.setAttribute('color', new THREE.BufferAttribute(tCols, 3));
-      var terrMesh = new THREE.Mesh(terrGeo, floorMeshMat);
-      terrMesh.renderOrder = 0;
-      forestGroup.add(terrMesh);
+      var terrOccGeo = new THREE.PlaneGeometry(2800, 2240, 110, 100);
+      terrOccGeo.rotateX(-Math.PI / 2);
+      terrOccGeo.translate(0, 0, 1020);
+      var tPos = terrOccGeo.attributes.position;
+      for (var vi = 0; vi < tPos.count; vi++) tPos.setY(vi, terrainHeight(tPos.getX(vi), tPos.getZ(vi)) - 2.2);
+      var terrOccMesh = new THREE.Mesh(terrOccGeo, occMat);
+      terrOccMesh.renderOrder = 0;
+      forestGroup.add(terrOccMesh);
 
-      // Colossal Alpine Mountains framing the Forest valley (solid tapered ConeGeometry cores + snow ridges)
+      // Colossal Alpine Mountains framing the Forest valley (pure pixel peaks + occMat depth occlusion)
       for (var fm = 0; fm < 6; fm++) {
         var fSide = fm % 2 === 0 ? -1 : 1, fmz = 220 + fm * 310;
         var fmx = pathX(fmz) + fSide * (380 + hash(14, fm, 1) * 140), fmh = 340 + hash(14, fm, 2) * 120;
-        var mCone = new THREE.Mesh(new THREE.ConeGeometry(135, fmh * 0.90, 9), moundMat);
-        mCone.position.set(fmx, fmh * 0.45 - 16, fmz); mCone.renderOrder = 0; forestGroup.add(mCone);
+        var mOcc = new THREE.Mesh(new THREE.ConeGeometry(135, fmh * 0.88, 9), occMat);
+        mOcc.position.set(fmx, fmh * 0.44 - 16, fmz); mOcc.renderOrder = 0; forestGroup.add(mOcc);
         for (var mp = 0; mp < 1600; mp++) {
           var mu = Math.pow(hash(14, fm * 2000 + mp, 1), 0.82), ma = hash(14, fm * 2000 + mp, 2) * Math.PI * 2;
           var mr = (0.35 + hash(14, fm * 2000 + mp, 3) * 0.65) * (1 - mu * 0.85) * (0.75 + Math.abs(Math.cos(ma * 2.5 + mu * 2)) * 0.35);
@@ -705,22 +689,22 @@
         var leanX = (hash(2, ti, 1) - 0.5) * 3.0 * sc;
         var leanZ = (hash(2, ti, 2) - 0.5) * 3.0 * sc;
         var trunkH = 30 * sc;
-        // Solid tapered cylindrical wooden trunk core + dense outer bark points (solid trunks, zero box cutouts!)
-        var trunkMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.42 * sc, 1.42 * sc, trunkH + 2.0, 7), barkMat);
-        trunkMesh.position.set(tr.x + leanX * 0.5, tr.y + trunkH * 0.5 - 1.0, tr.z + leanZ * 0.5);
-        trunkMesh.rotation.z = -Math.atan2(leanX, trunkH);
-        trunkMesh.rotation.x = Math.atan2(leanZ, trunkH);
-        trunkMesh.renderOrder = 0;
-        forestGroup.add(trunkMesh);
-        var barkPts = isGiant ? 96 : (sc >= 1.1 ? 58 : 30);
+        // Sleek tapered dark cylindrical occluder + dense pixel bark points (crisp dark trunks in pure pixel theme!)
+        var trunkOcc = new THREE.Mesh(new THREE.CylinderGeometry(0.45 * sc, 1.38 * sc, trunkH, 7), occMat);
+        trunkOcc.position.set(tr.x + leanX * 0.5, tr.y + trunkH * 0.5 - 1.0, tr.z + leanZ * 0.5);
+        trunkOcc.rotation.z = -Math.atan2(leanX, trunkH);
+        trunkOcc.rotation.x = Math.atan2(leanZ, trunkH);
+        trunkOcc.renderOrder = 0;
+        forestGroup.add(trunkOcc);
+        var barkPts = isGiant ? 210 : (sc >= 1.1 ? 130 : 65);
         for (var bk = 0; bk < barkPts; bk++) {
           var uT = hash(2, ti * 80 + bk, 1);
           var ba = hash(2, ti * 80 + bk, 2) * Math.PI * 2;
           var flare = uT < 0.16 ? (1 - uT / 0.16) * 2.2 * sc : 0;
           var rT = (1.55 * (1 - uT * 0.62) + flare) * sc;
           var curveX = Math.sin(uT * Math.PI) * 0.75 * sc;
-          var bTone = 0.82 + 0.36 * Math.max(0, Math.cos(ba + 0.7));
-          addP(tr.x + leanX * uT + Math.cos(ba) * rT + curveX, tr.y - 1.2 + uT * trunkH, tr.z + leanZ * uT + Math.sin(ba) * rT, 0.32 * bTone, 0.21 * bTone, 0.14 * bTone, isGiant ? 1.7 : 1.45);
+          var bTone = 0.72 + 0.36 * Math.max(0, Math.cos(ba + 0.7));
+          addP(tr.x + leanX * uT + Math.cos(ba) * rT + curveX, tr.y - 1.2 + uT * trunkH, tr.z + leanZ * uT + Math.sin(ba) * rT, 0.25 * bTone, 0.17 * bTone, 0.11 * bTone, isGiant ? 1.85 : 1.55);
         }
         // Real asymmetrical old-growth evergreen bough clusters with inner shadow vs outer moonlight for 3D depth
         var boughLevels = isGiant ? 9 : (sc >= 1.1 ? 6 : 4);
@@ -897,37 +881,8 @@
           }
         }
       }
-      // Solid reflective Black Tarn water surface mesh so bottom bowls never show through empty air
-      var tarnSeg = 42, tarnRings = 4;
-      var twPos = [TARN_X, TARN_Y - 0.06, TARN_Z], twCol = [0.02, 0.06, 0.12], twEdge = [0.0], twIdx = [];
-      for (var trW = 1; trW <= tarnRings; trW++) {
-        var fracT = trW / tarnRings;
-        for (var saT = 0; saT < tarnSeg; saT++) {
-          var angT = (saT / tarnSeg) * Math.PI * 2, scT = tarnEdgeScale(angT);
-          twPos.push(TARN_X + Math.cos(angT) * fracT * TARN_RX * scT, TARN_Y - 0.06, TARN_Z + Math.sin(angT) * fracT * TARN_RZ * scT);
-          twCol.push(0.02 + 0.04 * fracT, 0.06 + 0.12 * fracT, 0.12 + 0.12 * fracT);
-          twEdge.push(fracT);
-        }
-      }
-      for (var ts0 = 0; ts0 < tarnSeg; ts0++) {
-        var ts1 = (ts0 + 1) % tarnSeg;
-        twIdx.push(0, 1 + ts1, 1 + ts0);
-        for (var tr0 = 0; tr0 < tarnRings - 1; tr0++) {
-          var rA = 1 + tr0 * tarnSeg, rB = 1 + (tr0 + 1) * tarnSeg;
-          twIdx.push(rA + ts0, rA + ts1, rB + ts1, rA + ts0, rB + ts1, rB + ts0);
-        }
-      }
-      var twGeo = new THREE.BufferGeometry();
-      twGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(twPos), 3));
-      twGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(twCol), 3));
-      twGeo.setAttribute('aEdge', new THREE.BufferAttribute(new Float32Array(twEdge), 1));
-      if (twGeo.setIndex) twGeo.setIndex(twIdx);
-      var twMesh = new THREE.Mesh(twGeo, shaders.waterSurfaceMat);
-      twMesh.renderOrder = 1;
-      forestGroup.add(twMesh);
-
-      // Liquid mirror water surface: 12,000 directional wave-stroked particles + turquoise shallows -> deep indigo center
-      for (var tp = 0; tp < 12000; tp++) {
+      // Liquid mirror water surface: 21,000 directional wave-stroked pixel particles + turquoise shallows -> deep indigo center
+      for (var tp = 0; tp < 21000; tp++) {
         var ta = hash(22, tp, 1) * Math.PI * 2, trN = Math.sqrt(hash(22, tp, 2));
         var eScW = tarnEdgeScale(ta);
         var wxT = TARN_X + Math.cos(ta) * trN * TARN_RX * eScW;
@@ -950,12 +905,12 @@
         var zB = BRIDGE_Z0 + ((bzSeg + 1) / 11) * bridgeDeckSpan;
         var zM = (zA + zB) * 0.5;
         var segLen = (zB - zA) + 2;
-        var deckSlab = new THREE.Mesh(new THREE.BoxGeometry(15.2, 2.0, segLen), barkMat);
-        deckSlab.position.set(pathX(zM), walkDeckY(zM) - 1.1, zM);
-        deckSlab.rotation.y = Math.atan2(pathX(zB) - pathX(zA), zB - zA);
-        deckSlab.rotation.x = -Math.atan2(walkDeckY(zB) - walkDeckY(zA), zB - zA);
-        deckSlab.renderOrder = 1;
-        forestGroup.add(deckSlab);
+        var deckOcc = new THREE.Mesh(new THREE.BoxGeometry(15.2, 2.2, segLen), occMat);
+        deckOcc.position.set(pathX(zM), walkDeckY(zM) - 1.2, zM);
+        deckOcc.rotation.y = Math.atan2(pathX(zB) - pathX(zA), zB - zA);
+        deckOcc.rotation.x = -Math.atan2(walkDeckY(zB) - walkDeckY(zA), zB - zA);
+        deckOcc.renderOrder = 0;
+        forestGroup.add(deckOcc);
       }
       // Solid stone & earth bridgehead abutment ramps at both shorelines (z 665..715 and 1145..1195)
       var abutRanges = [[665, 715], [1145, 1195]];
@@ -963,10 +918,10 @@
         var ab0 = abutRanges[ab][0], ab1 = abutRanges[ab][1];
         var abMid = (ab0 + ab1) * 0.5;
         var abH = walkDeckY(abMid) + 6;
-        var abStone = new THREE.Mesh(new THREE.BoxGeometry(17.5, abH, (ab1 - ab0) + 4), stoneMat);
-        abStone.position.set(pathX(abMid), walkDeckY(abMid) - abH * 0.5 - 0.3, abMid);
-        abStone.renderOrder = 0;
-        forestGroup.add(abStone);
+        var abOcc = new THREE.Mesh(new THREE.BoxGeometry(17.5, abH, (ab1 - ab0) + 4), occMat);
+        abOcc.position.set(pathX(abMid), walkDeckY(abMid) - abH * 0.5 - 0.3, abMid);
+        abOcc.renderOrder = 0;
+        forestGroup.add(abOcc);
         for (var az = ab0; az <= ab1; az += 1.5) {
           var axA = pathX(az), ayA = walkDeckY(az);
           for (var aw = -8.6; aw <= 8.6; aw += 1.4) {
@@ -984,9 +939,9 @@
         var pzBr = pierZs[pi], pxBr = pathX(pzBr), pyBr = walkDeckY(pzBr);
         for (var psBr = -1; psBr <= 1; psBr += 2) {
           var pierX = pxBr + psBr * 7.6;
-          var pCyl = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.3, pyBr + 26, 8), stoneMat);
-          pCyl.position.set(pierX, (pyBr - 26) * 0.5, pzBr);
-          pCyl.renderOrder = 0; forestGroup.add(pCyl);
+          var pOcc = new THREE.Mesh(new THREE.BoxGeometry(4.2, pyBr + 26, 4.2), occMat);
+          pOcc.position.set(pierX, (pyBr - 26) * 0.5, pzBr);
+          pOcc.renderOrder = 0; forestGroup.add(pOcc);
           for (var ppBr = 0; ppBr < 210; ppBr++) {
             var pU = hash(28, pi * 400 + psBr * 200 + ppBr, 1);
             var pA = hash(28, pi * 400 + psBr * 200 + ppBr, 2) * Math.PI * 2;

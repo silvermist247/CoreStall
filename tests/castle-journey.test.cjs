@@ -75,8 +75,9 @@ test('engine uses pure Three.js Points, persistent forest across acts, inverted 
   assert.match(jSrc, /uFrissonBloom/);
   assert.match(jSrc, /uSingularity/);
   assert.match(jSrc, /uRainTime/);
-  assert.match(jSrc, /barkMat/);
-  assert.match(jSrc, /waterSurfaceMat/);
+  assert.match(jSrc, /trunkOcc/);
+  assert.match(jSrc, /CylinderGeometry/);
+  assert.doesNotMatch(jSrc, /floorMeshMat|barkMat|waterSurfaceMat/);
   assert.doesNotMatch(jSrc, /trOcc/);
   assert.match(jSrc, /uRainIntensity/);
   assert.match(jSrc, /colorWrite:\s*false,\s*depthWrite:\s*true/);
@@ -85,9 +86,8 @@ test('engine uses pure Three.js Points, persistent forest across acts, inverted 
   assert.match(rSrc, /addAuroraCurtains/);
   assert.match(rSrc, /addRiverBridge/);
   assert.match(rSrc, /riverInfoAt/);
-  assert.match(rSrc, /waterSurfaceMat/);
-  assert.match(rSrc, /terrainMeshMat/);
-  assert.match(rSrc, /barkMat/);
+  assert.match(rSrc, /trunkOcc/);
+  assert.doesNotMatch(rSrc, /terrainMeshMat|barkMat|stoneDarkMat/);
   assert.doesNotMatch(rSrc, /addOccBox/);
   assert.match(rSrc, /pondEdgeScale/);
   assert.match(rSrc, /aMacro/);
