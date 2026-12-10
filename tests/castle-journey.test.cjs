@@ -26,8 +26,15 @@ test('continuous camera path & smooth elevation connect Forest -> Realms 0..14 -
   assert.ok(Math.abs(walkDeckY(1190) - Math.max(5.6, northGround)) < 0.5, 'north bridgehead connects solidly to ground');
   assert.ok(Number.isFinite(walkDeckY(6000)));
   assert.ok(Number.isFinite(pathX(8000)));
-  assert.ok(walkDeckY(3490) > walkDeckY(3360) + 3.0, 'Twin Falls outflow bridge arches visibly above river');
-  assert.ok(walkDeckY(4080) > walkDeckY(3940) + 3.0, 'Bioluminescent Reed River bridge arches visibly above river');
+  assert.ok(walkDeckY(3430) > walkDeckY(3280) + 3.0, 'Twin Falls outflow bridge arches visibly above river');
+  assert.ok(walkDeckY(4140) > walkDeckY(3920) + 3.0, 'Bioluminescent Reed River bridge arches visibly above river');
+  assert.ok(walkDeckY(4865) > walkDeckY(4630) + 3.0, 'Aurora Marsh boardwalk bridge arches cleanly above river');
+  for (let z = 2000; z <= 14600; z += 20) {
+    const riv = realms.riverInfoAt(z, pathX);
+    if (riv && Math.abs(riv.x - pathX(z)) < riv.halfW + 4) {
+      assert.ok(walkDeckY(z) >= 8.65, `river crossing at z=${z} must be bridged (walkDeckY=${walkDeckY(z)})`);
+    }
+  }
 });
 
 test('world data populates organic trees, rich glowing flora/mushrooms, 96 fireflies inside forest, and 15 realm metadata entries', () => {

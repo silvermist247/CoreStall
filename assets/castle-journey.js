@@ -61,21 +61,25 @@
       return fY * (1 - blendOut) + 8.5 * blendOut;
     }
     var base = 8.5;
-    if (z > 3380 && z < 3600) {
-      var u1 = clamp((z - 3380) / 220, 0, 1);
-      base += (1 - Math.cos(u1 * Math.PI * 2)) * 3.6;
+    if (z > 3280 && z < 3580) {
+      var u1 = clamp((z - 3280) / 300, 0, 1);
+      base += (1 - Math.cos(u1 * Math.PI * 2)) * 3.8;
     }
-    if (z > 3960 && z < 4200) {
-      var u2 = clamp((z - 3960) / 240, 0, 1);
-      base += (1 - Math.cos(u2 * Math.PI * 2)) * 3.6;
+    if (z > 3920 && z < 4360) {
+      var u2 = clamp((z - 3920) / 440, 0, 1);
+      base += (1 - Math.cos(u2 * Math.PI * 2)) * 3.8;
     }
-    if (z > 5700 && z < 6150) {
-      var u4 = clamp((z - 5700) / 450, 0, 1);
-      base += (1 - Math.cos(u4 * Math.PI * 2)) * 2.5;
+    if (z > 4630 && z < 5100) {
+      var u3 = clamp((z - 4630) / 470, 0, 1);
+      base += (1 - Math.cos(u3 * Math.PI * 2)) * 3.4;
     }
-    if (z > 6480 && z < 6740) {
-      var u5 = clamp((z - 6480) / 260, 0, 1);
-      base += (1 - Math.cos(u5 * Math.PI * 2)) * 3.4;
+    if (z > 5440 && z < 6120) {
+      var u4 = clamp((z - 5440) / 680, 0, 1);
+      base += (1 - Math.cos(u4 * Math.PI * 2)) * 3.4;
+    }
+    if (z > 6340 && z < 6840) {
+      var u5 = clamp((z - 6340) / 500, 0, 1);
+      base += (1 - Math.cos(u5 * Math.PI * 2)) * 3.6;
     }
     if (z > 7960 && z < 8640) {
       var u7 = clamp((z - 7960) / 680, 0, 1);
@@ -89,8 +93,8 @@
       var u12 = clamp((z - 12160) / 680, 0, 1);
       base += (1 - Math.cos(u12 * Math.PI * 2)) * 1.8;
     }
-    if (z > 13030 && z < 13650) {
-      var u13 = clamp((z - 13030) / 620, 0, 1);
+    if (z > 12990 && z < 13690) {
+      var u13 = clamp((z - 12990) / 700, 0, 1);
       base += (1 - Math.cos(u13 * Math.PI * 2)) * 2.8;
     }
     if (z > 13840 && z < 14480) {
@@ -219,6 +223,7 @@
       var tx = pathX(z) + side * lane;
       var ty = terrainHeight(tx, z);
       if (tarnNormDist(tx, z) < 1.07) continue;
+      if (ty < 0.2) continue;
       if (z > FOREST_END_Z - 90 && Math.abs(tx - pathX(FOREST_END_Z)) < 70) continue;
       var sizeTier = hash(3, i, 4);
       var scTree = sizeTier < 0.26

@@ -40,11 +40,11 @@
       return { x: pathX(z) - 64 + smooth(u3) * 144, halfW: 38 + smooth(u3) * 28, yDepth: 18.0, active: true };
     }
     if (z >= 5340 && z <= 7060) {
-      // Realm 4 Sky-Arch gorge -> flows continuously into Realm 5 Banyan Crossing under both bridges
+      // Realm 4 Sky-Arch gorge -> sweeps from left bank under Sky-Arch bridge (5440..6120) -> flows seamlessly into Realm 5 Banyan Crossing
       if (z <= 6200) {
         var u4 = clamp((z - 5360) / 840, 0, 1);
         var s4 = smooth(u4);
-        return { x: pathX(z) + Math.sin(z * 0.01) * 14 * (1 - s4) - s4 * 58, halfW: 42, yDepth: 18.0, active: true };
+        return { x: pathX(z) - 68 + Math.pow(Math.sin(u4 * Math.PI), 2.0) * 86 + s4 * 10, halfW: 40, yDepth: 18.0, active: true };
       }
       var u5 = clamp((z - 6200) / 840, 0, 1);
       return { x: pathX(z) - 58 + smooth(u5) * 124, halfW: 38, yDepth: 18.0, active: true };
@@ -54,7 +54,8 @@
       return { x: pathX(z) - 66 + Math.sin(z * 0.011) * 10, halfW: 30, yDepth: 14.0, active: true };
     }
     if (z >= 12900 && z <= 13780) {
-      return { x: pathX(z) + Math.sin(z * 0.008) * 14, halfW: 50, yDepth: 18.0, active: true };
+      var u13 = clamp((z - 12920) / 840, 0, 1);
+      return { x: pathX(z) - 78 + Math.pow(Math.sin(u13 * Math.PI), 2.2) * 96, halfW: 46, yDepth: 18.0, active: true };
     }
     return null;
   }
@@ -922,10 +923,6 @@
               tyG = Math.min(tyG, (typeof basinY === 'number' ? basinY : pyC - 10) - 10 * carveP);
             }
           }
-          if (typeof basinY === 'number' && distT < 280) {
-            var carveB = (1 - smooth((distT - 120) / 160)) * seamEnv;
-            tyG = tyG * (1 - carveB) + Math.min(tyG, basinY - 12) * carveB;
-          }
           tPos.push(gxT, tyG, gzT);
         }
       }
@@ -945,11 +942,10 @@
 
       for (var i = 0; i < pointCount; i++) {
         var uZ = hash(sSeed, i * 3 + 1, 1);
-        if ((uZ < 0.08 && hash(sSeed, i, 9) > uZ * 12) || (uZ > 0.92 && hash(sSeed, i, 9) > (1 - uZ) * 12)) continue;
         var z = z0 + uZ * span;
         var pxC2 = pathX(z);
         var side = (i % 2 === 0 ? -1 : 1);
-        var dist = 7 + Math.pow(hash(sSeed, i * 3 + 2, 2), 1.32) * 330;
+        var dist = 4.5 + Math.pow(hash(sSeed, i * 3 + 2, 2), 1.32) * 332;
         var x = pxC2 + side * dist;
         if (riverFn && Math.abs(x - riverFn(z)) < (riverHalfW || 24) + 10) continue;
         if (pondKeepOut && Math.hypot((x - pondKeepOut[0]) / pondKeepOut[2], (z - pondKeepOut[1]) / pondKeepOut[3]) < 1.03) continue;
@@ -1188,7 +1184,7 @@
       // 05 // TWIN FALLS GORGE (visible moonlit cliffs -> twin waterfalls -> plunge pond -> deep continuous outflow river UNDER raised bridge!)
       addBackdropRange([0.12, 0.17, 0.22], [0.30, 0.40, 0.48], 430);
       var plungeZ = z0 + 280;
-      var bridgeZ0 = z0 + 540, bridgeZ1 = z0 + 760;
+      var bridgeZ0 = z0 + 440, bridgeZ1 = z0 + 740;
       var r1 = addContinuousRiver(function (z) {
         var inf = riverInfoAt(z, pathX);
         return inf ? inf.x : (pathX(z) - 82);
@@ -1212,7 +1208,7 @@
         return inf ? inf.x : (pathX(z) + 76);
       }, 36, [0.02, 0.08, 0.12], [0.36, 0.92, 0.82], [0.12, 0.28, 0.22], -28, -28, 18.0);
       addNaturalPath('boardwalk', [0.20, 0.26, 0.22], [0.42, 0.95, 0.82]);
-      addRiverBridge(z0 + 280, z0 + 520, dy - 18.0, 3);
+      addRiverBridge(z0 + 240, z0 + 680, dy - 18.0, 4);
       addPond(cx - 115, dy - 18.0, zMid + 160, 60, 88, [0.02, 0.08, 0.11], [0.38, 0.92, 0.82], 2600, [[cx - 108, zMid + 160]]);
       addOrganicTerrain([0.06, 0.16, 0.14], [0.12, 0.28, 0.22], 5800, r2, 40, dy - 18.0, [cx - 115, zMid + 160, 66, 94]);
       addPersistentForest(r2, 40, [cx - 115, zMid + 160, 68, 95], [0.10, 0.42, 0.32]);
@@ -1236,6 +1232,7 @@
         return inf ? inf.x : (pathX(z) + 80);
       }, 42, [0.02, 0.08, 0.12], [0.36, 0.88, 0.72], [0.12, 0.24, 0.18], -28, 220, 18.0);
       addNaturalPath('boardwalk', [0.22, 0.24, 0.26], [0.46, 0.96, 0.76]);
+      addRiverBridge(z0 + 110, z0 + 580, dy - 18.0, 4);
       addPond(cx + 96, dy - 18.0, zMid + 60, 128, 240, [0.03, 0.09, 0.12], [0.36, 0.86, 0.68], 5600, [[cx + 96, zMid + 60]]);
       addOrganicTerrain([0.07, 0.16, 0.14], [0.12, 0.24, 0.22], 5800, r3, 44, dy - 18.0, [cx + 96, zMid + 60, 134, 246]);
       for (var t3 = 0; t3 < 12; t3++) {
@@ -1255,7 +1252,7 @@
         return inf ? inf.x : pathX(z);
       }, 42, [0.02, 0.09, 0.17], [0.42, 0.96, 0.92], [0.18, 0.32, 0.34], -16, -28, 18.0);
       addNaturalPath('boardwalk', [0.24, 0.30, 0.34], [0.42, 0.98, 0.92]);
-      addRiverBridge(z0 + 120, z1 - 120, dy - 18.0, 6);
+      addRiverBridge(z0 + 80, z1 - 80, dy - 18.0, 6);
       addPond(cx, dy - 18.0, zMid, 125, 205, [0.02, 0.09, 0.17], [0.44, 0.98, 0.94], 5400, [[cx - 72, zMid - 30], [cx + 72, zMid + 40]]);
       addOrganicTerrain([0.09, 0.18, 0.22], [0.20, 0.34, 0.38], 5200, r6, 46, dy - 18.0, [cx, zMid, 130, 210]);
       addMountainPeak(cx - 175, dy - 24, zMid - 30, 130, 420, 220, [0.18, 0.28, 0.34], [0.36, 0.52, 0.58], 4000);
@@ -1280,7 +1277,7 @@
         return inf ? inf.x : (pathX(z) - 58);
       }, 38, [0.02, 0.08, 0.09], [0.32, 0.72, 0.56], [0.12, 0.24, 0.16], -28, 60, 18.0);
       addNaturalPath('boardwalk', [0.24, 0.20, 0.14], [0.52, 0.92, 0.68]);
-      addRiverBridge(z0 + 280, z0 + 540, dy - 18.0, 3);
+      addRiverBridge(z0 + 140, z0 + 640, dy - 18.0, 5);
       addPond(pathX(z1 - 110) + 60, dy - 18.0, z1 - 110, 76, 110, [0.02, 0.08, 0.09], [0.32, 0.72, 0.56], 2400, [[pathX(z1 - 110) + 60, z1 - 110]]);
       addOrganicTerrain([0.06, 0.15, 0.12], [0.12, 0.24, 0.18], 5600, r8, 42, dy - 18.0, [pathX(z1 - 110) + 60, z1 - 110, 82, 116]);
       for (var bt = 0; bt < 16; bt++) {
@@ -1605,7 +1602,7 @@
         return inf ? inf.x : pathX(z);
       }, 50, [0.02, 0.08, 0.16], [0.58, 0.86, 0.98], [0.16, 0.22, 0.28], 0, 0, 18.0);
       addNaturalPath('boardwalk', [0.22, 0.26, 0.30], [0.68, 0.90, 1.0]);
-      addRiverBridge(z0 + 110, z1 - 110, dy - 18.0, 5);
+      addRiverBridge(z0 + 70, z1 - 70, dy - 18.0, 5);
       addPond(cx, dy - 18.0, zMid, 120, 185, [0.02, 0.08, 0.16], [0.62, 0.92, 1.0], 3400, [[cx - 64, zMid - 12], [cx + 66, zMid + 35]]);
       addOrganicTerrain([0.08, 0.12, 0.18], [0.18, 0.26, 0.34], 4200, r17, 54, dy - 18.0, [cx, zMid, 125, 190]);
       addMountainPeak(cx - 165, dy - 20, zMid - 15, 120, 390, 230, [0.18, 0.24, 0.32], [0.36, 0.48, 0.58], 4000);
