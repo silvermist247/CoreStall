@@ -34,22 +34,17 @@
     { id: 'twin-falls', title: '[ 05 // TWIN FALLS GORGE ]', hint: 'Upper canyon spillways pouring twin falls into an emerald plunge lake', bg: 0x040b14, fog: 0x06101c, density: 0.00072, sky: 0.92 },
     { id: 'biolum-river', title: '[ 06 // BIOLUMINESCENT REED RIVER ]', hint: 'A slow glowing river winding beneath massive cliff walls and marsh reeds', bg: 0x030910, fog: 0x040e16, density: 0.00070, sky: 0.92 },
     { id: 'aurora-marsh', title: '[ 07 // AURORA MARSH ]', hint: 'Abundant northern lights rippling across a starry sky and marsh waters', bg: 0x040b12, fog: 0x06121a, density: 0.00064, sky: 1.00 },
-    { id: 'drowned-cathedral', title: '[ 08 // DROWNED CATHEDRAL NAVE ]', hint: 'Vaulted stone cathedral roof, gothic ribs, and quiet flooded nave', bg: 0x04070e, fog: 0x060a14, density: 0.00080, sky: 0.12 },
-    { id: 'tide-wall', title: '[ 09 // CRESTING SEA WALL ]', hint: 'Stone coastal headland and quiet tidal pools beneath sea cliffs', bg: 0x040a14, fog: 0x06101c, density: 0.00070, sky: 0.88 },
-    { id: 'sky-arch-falls', title: '[ 10 // SKY-ARCH FALLS & BIOLUMINESCENT GORGE ]', hint: 'Towering glowing canyon walls and massive peaks framing twin cascades', bg: 0x050c18, fog: 0x081424, density: 0.00062, sky: 1.00 },
-    { id: 'lantern-cove', title: '[ 11 // LANTERN COVE ]', hint: 'A serene stone breakwater and lantern-lit pier overlooking a calm harbor river', bg: 0x030810, fog: 0x050d16, density: 0.00070, sky: 0.90 },
-    { id: 'banyan-crossing', title: '[ 12 // BANYAN ROOT CROSSING ]', hint: 'Colossal weeping banyans anchored along a wide braided valley river', bg: 0x04090b, fog: 0x060e10, density: 0.00075, sky: 0.58 },
-    { id: 'hot-springs', title: '[ 13 // HOT SPRING TERRACES ]', hint: 'Steaming mineral pools feeding a warm creek beside a cedar pavilion', bg: 0x070812, fog: 0x0a0d1a, density: 0.00072, sky: 0.84 },
-    { id: 'obsidian-basin', title: '[ 14 // OBSIDIAN MIRROR BASIN ]', hint: 'Volcanic caldera peaks, basalt colonnades, and a dark shrine promontory', bg: 0x050408, fog: 0x09070d, density: 0.00068, sky: 0.88 },
-    { id: 'sunken-belfry', title: '[ 15 // SUNKEN BELL-TOWER FORD ]', hint: 'Monumental stone belfry spire and flooded cloister arches across the ford', bg: 0x050912, fog: 0x080f1c, density: 0.00070, sky: 0.88 },
-    { id: 'rain-viaduct', title: '[ 16 // VIADUCT OF MIST & RAIN ]', hint: 'Two-tiered aqueduct arches under rain that gathers as you cross the valley', bg: 0x050810, fog: 0x070c16, density: 0.00074, sky: 0.65 },
-    { id: 'cavern-river', title: '[ 17 // STARLIT CAVERN RIVER ]', hint: 'Deep high-vaulted limestone cavern roof above a dark underground river', bg: 0x03040a, fog: 0x050610, density: 0.00078, sky: 0.10 },
-    { id: 'eclipse-harbor', title: '[ 18 // SINGULARITY HARBOR ]', hint: 'Swirling black-hole accretion rings mirrored across a wide dark bay', bg: 0x04050b, fog: 0x070912, density: 0.00062, sky: 1.00 },
-    { id: 'crystal-geyser', title: '[ 19 // CRYSTAL ENERGY BASIN ]', hint: 'Colossal amethyst crystals radiating energy beside a spinning ring orb', bg: 0x050614, fog: 0x08091c, density: 0.00068, sky: 0.84 },
-    { id: 'tidal-reef', title: '[ 20 // TIDAL CAUSEWAY & DUSK REEF ]', hint: 'Sculpted coral shelves, swaying sea fans, and clear tidal lagoon channels', bg: 0x040914, fog: 0x060f1d, density: 0.00068, sky: 0.92 },
-    { id: 'veil-fjord', title: '[ 21 // VEIL FJORD CASCADES ]', hint: 'Glacier-carved 450m granite fjord cliffs ascending toward the high pass', bg: 0x040b15, fog: 0x071220, density: 0.00064, sky: 0.88 },
-    { id: 'salt-mirror', title: '[ 22 // HIGHLAND SUMMIT & FOREST PASS ]', hint: 'Granite ridges and ancient pines descending gently toward the sanctuary basin', bg: 0x060914, fog: 0x090e1c, density: 0.00058, sky: 1.00 },
-    { id: 'sunken-orrery', title: '[ 23 // THE HALF-SUNKEN ORRERY ]', hint: 'Colonnaded forest sanctuary framing turning brass astronomical rings', bg: 0x05070e, fog: 0x080b15, density: 0.00060, sky: 1.00 }
+    { id: 'sky-arch-falls', title: '[ 08 // SKY-ARCH FALLS & BIOLUMINESCENT GORGE ]', hint: 'Towering glowing canyon walls and massive peaks framing twin cascades', bg: 0x050c18, fog: 0x081424, density: 0.00062, sky: 1.00 },
+    { id: 'banyan-crossing', title: '[ 09 // BANYAN ROOT CROSSING ]', hint: 'Colossal weeping banyans anchored along a wide braided valley river', bg: 0x04090b, fog: 0x060e10, density: 0.00075, sky: 0.58 },
+    { id: 'hot-springs', title: '[ 10 // HOT SPRING TERRACES ]', hint: 'Steaming mineral pools feeding a warm creek beside a cedar pavilion', bg: 0x070812, fog: 0x0a0d1a, density: 0.00072, sky: 0.84 },
+    { id: 'sunken-belfry', title: '[ 11 // SUNKEN BELL-TOWER FORD ]', hint: 'Monumental stone belfry spire and flooded cloister arches across the ford', bg: 0x050912, fog: 0x080f1c, density: 0.00070, sky: 0.88 },
+    { id: 'rain-viaduct', title: '[ 12 // VIADUCT OF MIST & RAIN ]', hint: 'Two-tiered aqueduct arches under rain that gathers as you cross the valley', bg: 0x050810, fog: 0x070c16, density: 0.00074, sky: 0.65 },
+    { id: 'cavern-river', title: '[ 13 // STARLIT CAVERN RIVER ]', hint: 'Deep high-vaulted limestone cavern roof above a dark underground river', bg: 0x03040a, fog: 0x050610, density: 0.00078, sky: 0.10 },
+    { id: 'eclipse-harbor', title: '[ 14 // SINGULARITY HARBOR ]', hint: 'Swirling black-hole accretion rings mirrored across a wide dark bay', bg: 0x04050b, fog: 0x070912, density: 0.00062, sky: 1.00 },
+    { id: 'crystal-geyser', title: '[ 15 // CRYSTAL ENERGY BASIN ]', hint: 'Colossal amethyst crystals radiating energy beside a spinning ring orb', bg: 0x050614, fog: 0x08091c, density: 0.00068, sky: 0.84 },
+    { id: 'tidal-reef', title: '[ 16 // TIDAL CAUSEWAY & DUSK REEF ]', hint: 'Sculpted coral shelves, swaying sea fans, and clear tidal lagoon channels', bg: 0x040914, fog: 0x060f1d, density: 0.00068, sky: 0.92 },
+    { id: 'veil-fjord', title: '[ 17 // VEIL FJORD CASCADES ]', hint: 'Glacier-carved 450m granite fjord cliffs framing glacial cascades', bg: 0x040b15, fog: 0x071220, density: 0.00064, sky: 0.88 },
+    { id: 'sunken-orrery', title: '[ 18 // THE HALF-SUNKEN ORRERY ]', hint: 'Colonnaded forest sanctuary framing turning brass astronomical rings', bg: 0x05070e, fog: 0x080b15, density: 0.00060, sky: 1.00 }
   ];
 
   function createShaders(THREE, uniforms) {
@@ -537,7 +532,7 @@
           addS(wx, ly - bedDepth, wz, 0.05 + glintCol[0] * 0.08, 0.10 + glintCol[1] * 0.09, 0.16 + glintCol[2] * 0.10, 1.45);
         }
       }
-      // Swaying underwater pondweed rising from the submerged basin floor
+      // Swaying underwater pondweed + submerged mossy stones + faint glowing pond-bed spores
       var kelpCount = Math.min(28, Math.max(8, Math.round(basePts / 260)));
       for (var kp = 0; kp < kelpCount; kp++) {
         var ka = hash(sSeed, kp, 5) * Math.PI * 2;
@@ -548,7 +543,21 @@
         var kH = 5 + hash(sSeed, kp, 7) * 6;
         for (var ks = 0; ks < 6; ks++) {
           var ku = ks / 5;
-          addWd(kx, bedY + ku * kH, kz, 0.07, 0.26 + ku * 0.10, 0.22, 0.35 * ku, kp + ks * 0.2);
+          addWd(kx, bedY + ku * kH, kz, 0.07, 0.28 + ku * 0.12, 0.23, 0.38 * ku, kp + ks * 0.2);
+        }
+        if (kp % 3 === 0) addG(kx, bedY + kH * 0.72, kz, glintCol[0] * 0.7, glintCol[1] * 0.95, glintCol[2] * 0.9, 1.85);
+      }
+      var stoneCount = Math.min(8, Math.max(3, Math.round(kelpCount / 3)));
+      for (var st = 0; st < stoneCount; st++) {
+        var saS = hash(sSeed + 7, st, 1) * Math.PI * 2;
+        var srS = 0.25 + hash(sSeed + 7, st, 2) * 0.55;
+        var sxS = lx + Math.cos(saS) * srS * rx, szS = lz + Math.sin(saS) * srS * rz;
+        var syS = ly - (14 * (1 - srS * srS * 0.85) + 2);
+        var sRad = 3.2 + hash(sSeed + 7, st, 3) * 4.5;
+        for (var spS = 0; spS < 26; spS++) {
+          var paS = hash(sSeed + 7, st * 30 + spS, 1) * Math.PI * 2;
+          var prS = Math.pow(hash(sSeed + 7, st * 30 + spS, 2), 0.55) * sRad;
+          addS(sxS + Math.cos(paS) * prS, syS + (1 - prS / sRad) * 2.4, szS + Math.sin(paS) * prS, 0.09, 0.20, 0.24, 1.45);
         }
       }
       if (ringCenters) {
@@ -671,23 +680,30 @@
         var fY = walkDeckY(fz) - 2.6 + (Math.sin(fx * 0.008 + fz * 0.006) * 24 + Math.cos(fx * 0.017 - fz * 0.013) * 12 + 10) * bank;
         addTree(fx, fY, fz, 0.95 + hash(sSeed, ft, 2) * 1.15, colLeaf, false);
       }
-      // Glowing forest-floor mushrooms, swaying ferns & bioluminescent plant buds
+      // Glowing forest-floor mushrooms & radially arching organic fern rosettes (no straight dot lines!)
       for (var gp = 0; gp < 95; gp++) {
         var gz = z0 + 16 + hash(sSeed, gp * 3 + 1, 3) * (span - 32);
         var gSide = gp % 2 === 0 ? -1 : 1;
-        var gDist = 9 + hash(sSeed, gp * 3 + 2, 4) * 75;
+        var gDist = 11 + hash(sSeed, gp * 3 + 2, 4) * 75;
         var gx = pathX(gz) + gSide * gDist;
         if (riverFn && Math.abs(gx - riverFn(gz)) < (riverHalfW || 22) + 4) continue;
         if (pondKeepOut && Math.hypot((gx - pondKeepOut[0]) / pondKeepOut[2], (gz - pondKeepOut[1]) / pondKeepOut[3]) < 1.02) continue;
         var gy = walkDeckY(gz) - 2.6 + (Math.sin(gx * 0.008 + gz * 0.006) * 24 + Math.cos(gx * 0.017 - gz * 0.013) * 12 + 10) * smooth((gDist - 10) / 55);
         var huePick = hash(sSeed, gp, 5);
         var gc = huePick < 0.45 ? [0.38, 0.96, 0.78] : (huePick < 0.78 ? [0.98, 0.74, 0.42] : [0.68, 0.62, 0.98]);
-        for (var fn = 0; fn < 7; fn++) {
-          var fh = 0.6 + hash(sSeed, gp * 10 + fn, 6) * 2.4;
-          addWd(gx + (hash(sSeed, gp * 10 + fn, 7) - 0.5) * 3.8, gy + fh, gz + (hash(sSeed, gp * 10 + fn, 8) - 0.5) * 3.8, 0.14, 0.46, 0.30, 0.25, gp + fn);
+        for (var fr = 0; fr < 5; fr++) {
+          var fAng = (fr / 5) * Math.PI * 2 + hash(sSeed, gp * 13 + fr, 6) * 0.8;
+          for (var segF = 1; segF <= 3; segF++) {
+            var uF = segF / 3;
+            var fRad = uF * (1.8 + hash(sSeed, gp * 13 + fr, 7) * 1.4);
+            var fArcY = Math.sin(uF * Math.PI * 0.75) * 2.1;
+            addWd(gx + Math.cos(fAng) * fRad, gy + fArcY, gz + Math.sin(fAng) * fRad, 0.13, 0.44 + uF * 0.08, 0.28, 0.25 * uF, gp + fr);
+          }
         }
         for (var gm = 0; gm < 4; gm++) {
-          addG(gx + (hash(sSeed, gp * 10 + gm, 9) - 0.5) * 2.5, gy + 1.4 + hash(sSeed, gp * 10 + gm, 10) * 1.4, gz + (hash(sSeed, gp * 10 + gm, 11) - 0.5) * 2.5, gc[0], gc[1], gc[2], 2.1);
+          var mAng = hash(sSeed, gp * 10 + gm, 9) * Math.PI * 2;
+          var mRad = 0.4 + hash(sSeed, gp * 10 + gm, 10) * 1.8;
+          addG(gx + Math.cos(mAng) * mRad, gy + 0.9 + hash(sSeed, gp * 10 + gm, 11) * 1.4, gz + Math.sin(mAng) * mRad, gc[0], gc[1], gc[2], 2.1);
         }
       }
       sSeed += 41;
@@ -717,8 +733,8 @@
         if (kind === 'boardwalk') {
           var halfW = 6.4;
           for (var b = 0; b < 8; b++) {
-            var u = (b / 7 - 0.5) * 2 + (hash(sSeed, i * 9 + b, 1) - 0.5) * 0.18;
-            addS(px + u * halfW, py, z + (hash(sSeed, i * 9 + b, 2) - 0.5) * 1.4, pathCol[0], pathCol[1], pathCol[2], 1.35);
+            var u = (hash(sSeed, i * 9 + b, 1) - 0.5) * 2.0;
+            addS(px + u * halfW, py + (hash(sSeed, i * 9 + b, 3) - 0.5) * 0.14, z + (hash(sSeed, i * 9 + b, 2) - 0.5) * 2.2, pathCol[0], pathCol[1], pathCol[2], 1.35);
           }
         } else {
           for (var t = 0; t < 7; t++) {
@@ -732,7 +748,7 @@
       sSeed += 37;
     }
 
-    // ==================== ALL 20 MONUMENTAL REALMS ====================
+    // ==================== ALL 15 MONUMENTAL REALMS ====================
 
     if (realmIdx === 0) {
       // 04 // MOON-WILLOW LAKE (visible steep cliff faces + large lakeside bay + weeping willows)
@@ -808,51 +824,15 @@
         }
       }
     } else if (realmIdx === 4) {
-      // 08 // DROWNED CATHEDRAL NAVE (vaulted ribbed stone roof + NO 3 orange triangles!)
-      addNaturalPath('trail', [0.22, 0.25, 0.30], [0.92, 0.78, 0.50]);
-      addPond(cx, dy - 2.6, zMid, 145, 340, [0.03, 0.06, 0.12], [0.68, 0.78, 0.92], 5800, null);
-      addOrganicTerrain([0.08, 0.11, 0.16], [0.16, 0.20, 0.26], 3400, null, 0);
-      // Vaulted stone cathedral roof + cross-ribs spanning continuously over bays 0..9
-      for (var bay = 0; bay < 10; bay++) {
-        var bz = z0 + 50 + bay * 80, bx = pathX(bz);
-        addColumn(bx - 46, dy - 3, bz, 4.4, 3.4, 88, [0.34, 0.38, 0.46], 280, true);
-        addColumn(bx + 46, dy - 3, bz, 4.4, 3.4, 88, [0.34, 0.38, 0.46], 280, true);
-        for (var ar = 0; ar < 90; ar++) {
-          var u4 = ar / 89, rx4 = (u4 - 0.5) * 92;
-          var archY = dy + 84 + (1 - Math.abs(u4 - 0.5) * 2) * 42 - Math.pow(u4 - 0.5, 2) * 22;
-          addS(bx + rx4, archY, bz, 0.42, 0.46, 0.54, 1.55);
-        }
-        // Continuous ribbed vaulted roof shell between bays
-        if (bay < 9) {
-          addOccBox(bx, dy + 114, bz + 40, 96, 12, 82, 0);
-          for (var rf4 = 0; rf4 < 340; rf4++) {
-            var ru = hash(sSeed, bay * 400 + rf4, 1), rv = hash(sSeed, bay * 400 + rf4, 2);
-            var rxR = (ru - 0.5) * 92, rzR = bz + rv * 80;
-            var ryR = dy + 84 + (1 - Math.abs(ru - 0.5) * 2) * 42 - Math.pow(ru - 0.5, 2) * 22;
-            addS(pathX(rzR) + rxR, ryR, rzR, 0.26, 0.30, 0.38, 1.45);
-          }
-        }
-      }
-    } else if (realmIdx === 5) {
-      // 09 // CRESTING SEA WALL (coastal headland & open sea bay on the left)
-      addBackdropRange([0.10, 0.15, 0.22], [0.26, 0.34, 0.42], 360);
-      addNaturalPath('boardwalk', [0.26, 0.24, 0.22], [0.58, 0.90, 0.98]);
-      addPond(cx - 105, dy - 2.6, zMid, 155, 290, [0.03, 0.10, 0.16], [0.56, 0.92, 0.98], 5400, [[cx - 82, zMid - 50], [cx - 72, zMid + 65]]);
-      addOrganicTerrain([0.10, 0.16, 0.22], [0.22, 0.28, 0.34], 5200, null, 0);
-      addCliffMound(cx + 92, dy - 4, zMid, 62, 130, 220, [0.14, 0.18, 0.24], [0.28, 0.34, 0.40], 3000);
-      addPersistentForest(null, 0, [cx - 105, zMid, 160, 295], [0.12, 0.34, 0.28]);
-    } else if (realmIdx === 6) {
-      // 10 // SKY-ARCH FALLS & BIOLUMINESCENT GORGE (deep canyon river below the high gorge cliffs)
+      // 08 // SKY-ARCH FALLS & BIOLUMINESCENT GORGE (deep canyon river below the high gorge cliffs)
       addBackdropRange([0.10, 0.22, 0.26], [0.34, 0.54, 0.56], 560);
       var r6 = addContinuousRiver(function (z) { return pathX(z) + Math.sin(z * 0.01) * 18; }, 42, [0.02, 0.10, 0.18], [0.42, 0.96, 0.92], [0.16, 0.32, 0.34], 140, 140);
       addNaturalPath('boardwalk', [0.24, 0.30, 0.34], [0.42, 0.98, 0.92]);
       addPond(cx, dy - 18, zMid, 195, 290, [0.02, 0.10, 0.18], [0.44, 0.98, 0.94], 5400, [[cx - 72, zMid - 30], [cx + 72, zMid + 40]]);
-      // Massive readable canyon cliff walls (+/- 185u wide sky corridor for birds later!)
       addMountainPeak(cx - 190, dy - 22, zMid - 40, 120, 420, 220, [0.12, 0.24, 0.28], [0.30, 0.48, 0.52], 3800);
       addMountainPeak(cx + 195, dy - 22, zMid + 40, 120, 440, 220, [0.12, 0.24, 0.28], [0.30, 0.48, 0.52], 3800);
       addSpillwayCascade(cx - 140, cx - 86, dy + 110, zMid - 30, 22, dy - 18, [0.48, 0.98, 0.96], 1300);
       addSpillwayCascade(cx + 144, cx + 88, dy + 116, zMid + 40, 22, dy - 18, [0.48, 0.98, 0.96], 1300);
-      // Bioluminescent cliff vines, glowing moss seams, and canyon ferns
       for (var bv = 0; bv < 420; bv++) {
         var sideB = bv % 2 === 0 ? -1 : 1;
         var bzB = z0 + 60 + hash(sSeed, bv, 1) * (span - 120);
@@ -866,21 +846,8 @@
         addColumn(px6 + 10, dy - 20, pz6, 2.4, 1.7, 24, [0.28, 0.34, 0.40], 110, true);
       }
       addPersistentForest(r6, 46, [cx, zMid, 195, 290], [0.10, 0.40, 0.34]);
-    } else if (realmIdx === 7) {
-      // 11 // LANTERN COVE (calm stone pier & harbor cove on the left)
-      addBackdropRange([0.08, 0.13, 0.18], [0.24, 0.32, 0.40], 360);
-      addNaturalPath('boardwalk', [0.26, 0.22, 0.16], [0.98, 0.80, 0.44]);
-      addPond(cx - 88, dy - 2.6, zMid, 185, 290, [0.03, 0.08, 0.14], [0.92, 0.78, 0.48], 5400, [[cx - 76, zMid]]);
-      addOrganicTerrain([0.08, 0.15, 0.16], [0.16, 0.24, 0.26], 5400, null, 0);
-      // Stone breakwater & glowing lantern boathouse pier on the left harbor shore (POI lanterns only)
-      for (var pk = 0; pk < 6; pk++) {
-        var pz7 = zMid - 110 + pk * 44, px7 = pathX(pz7) - 36;
-        addColumn(px7, dy - 4, pz7, 2.4, 1.8, 18, [0.26, 0.28, 0.34], 90, true);
-        if (pk === 0 || pk === 3 || pk === 5) addFantasyLantern(px7, dy - 1, pz7, [0.98, 0.80, 0.44]);
-      }
-      addPersistentForest(null, 0, [cx - 88, zMid, 185, 290], [0.11, 0.36, 0.26]);
-    } else if (realmIdx === 8) {
-      // 12 // BANYAN ROOT CROSSING
+    } else if (realmIdx === 5) {
+      // 09 // BANYAN ROOT CROSSING
       addBackdropRange([0.07, 0.14, 0.12], [0.18, 0.30, 0.26], 340);
       var r8 = addContinuousRiver(function (z) { return pathX(z) + Math.sin(z * 0.012) * 32; }, 34, [0.02, 0.08, 0.09], [0.32, 0.72, 0.56], [0.12, 0.24, 0.16], 160, 160);
       addNaturalPath('boardwalk', [0.24, 0.20, 0.14], [0.52, 0.92, 0.68]);
@@ -904,8 +871,8 @@
         }
       }
       addPersistentForest(r8, 38, null, [0.12, 0.40, 0.26]);
-    } else if (realmIdx === 9) {
-      // 13 // HOT SPRING TERRACES (distinct steaming mineral pools beside dry rocky trail)
+    } else if (realmIdx === 6) {
+      // 10 // HOT SPRING TERRACES (distinct steaming mineral pools beside dry rocky trail)
       addBackdropRange([0.12, 0.12, 0.16], [0.28, 0.24, 0.30], 390);
       addNaturalPath('trail', [0.24, 0.22, 0.22], [0.98, 0.72, 0.46]);
       addOrganicTerrain([0.14, 0.14, 0.16], [0.26, 0.22, 0.24], 5600, null, 0);
@@ -935,29 +902,8 @@
       }
       addFantasyLantern(bx9 - 18, dy - 2, bz9, [0.98, 0.76, 0.42]);
       addPersistentForest(null, 0, [cx + 58, zMid + 20, 95, 95], [0.14, 0.34, 0.26]);
-    } else if (realmIdx === 10) {
-      // 14 // OBSIDIAN MIRROR BASIN
-      addBackdropRange([0.08, 0.07, 0.12], [0.26, 0.18, 0.24], 420);
-      addNaturalPath('trail', [0.18, 0.16, 0.22], [0.96, 0.58, 0.28]);
-      addPond(cx, dy - 2.6, zMid, 225, 310, [0.02, 0.02, 0.05], [0.94, 0.56, 0.28], 5800, [[cx - 46, zMid]]);
-      addOrganicTerrain([0.08, 0.07, 0.10], [0.16, 0.14, 0.20], 4800, null, 0);
-      for (var ob = 0; ob < 34; ob++) {
-        var oz = z0 + 45 + ob * 22, sideO = ob % 2 === 0 ? -1 : 1;
-        var ox10 = pathX(oz) + sideO * (38 + hash(sSeed, ob, 1) * 68), oh10 = 26 + hash(sSeed, ob, 2) * 64;
-        addColumn(ox10, dy - 3, oz, 5.4, 4.8, oh10, [0.16, 0.15, 0.20], 140, true);
-        if (ob % 3 === 0) addG(ox10, dy - 2.1, oz, 0.96, 0.44, 0.18, 2.5);
-      }
-      var gx10 = cx - 56, gz10 = zMid + 15;
-      addColumn(gx10 - 15, dy - 3, gz10, 2.4, 2.0, 42, [0.18, 0.16, 0.22], 130, true);
-      addColumn(gx10 + 15, dy - 3, gz10, 2.4, 2.0, 42, [0.18, 0.16, 0.22], 130, true);
-      for (var bm10 = 0; bm10 < 180; bm10++) {
-        var bu10 = (bm10 / 179) * 2 - 1;
-        addS(gx10 + bu10 * 24, dy + 39 + Math.pow(bu10, 2) * 4, gz10, 0.24, 0.20, 0.28, 1.45);
-        addG(gx10 + bu10 * 18, dy + 31, gz10, 0.96, 0.50, 0.22, 1.9);
-      }
-      addPersistentForest(null, 0, [cx, zMid, 225, 310], [0.14, 0.30, 0.26]);
-    } else if (realmIdx === 11) {
-      // 15 // SUNKEN BELL-TOWER FORD (taller spire & larger cloister arches)
+    } else if (realmIdx === 7) {
+      // 11 // SUNKEN BELL-TOWER FORD (taller spire & larger cloister arches)
       addBackdropRange([0.08, 0.12, 0.18], [0.24, 0.30, 0.40], 390);
       addNaturalPath('boardwalk', [0.22, 0.24, 0.28], [0.96, 0.80, 0.46]);
       addPond(cx, dy - 2.4, zMid, 230, 315, [0.03, 0.07, 0.14], [0.76, 0.84, 0.96], 5800, [[cx + 56, zMid]]);
@@ -985,8 +931,8 @@
         }
       }
       addPersistentForest(null, 0, [cx, zMid, 230, 315], [0.11, 0.36, 0.28]);
-    } else if (realmIdx === 12) {
-      // 16 // VIADUCT OF MIST & RAIN (river flows alongside viaduct pillars on the left, not under the path)
+    } else if (realmIdx === 8) {
+      // 12 // VIADUCT OF MIST & RAIN (river flows alongside viaduct pillars on the left, not under the path)
       addBackdropRange([0.08, 0.11, 0.16], [0.22, 0.28, 0.36], 410);
       var r12 = addContinuousRiver(function (z) { return pathX(z) - 42 + Math.sin(z * 0.01) * 14; }, 32, [0.03, 0.07, 0.13], [0.54, 0.78, 0.94], [0.16, 0.20, 0.26], 110, 110);
       addNaturalPath('trail', [0.22, 0.24, 0.28], [0.66, 0.82, 0.96]);
@@ -1004,7 +950,6 @@
           }
         }
       }
-      // Progressive valley-wide rain (NOT a small block! Gradually thickens with uRainIntensity as user scrolls!)
       for (var rn12 = 0; rn12 < 2400; rn12++) {
         var rz12 = z0 + hash(sSeed, rn12, 1) * span;
         var rx12 = pathX(rz12) + (hash(sSeed, rn12, 2) - 0.5) * 420;
@@ -1014,12 +959,11 @@
         rnThresh.push(hash(sSeed, rn12, 4));
       }
       addPersistentForest(r12, 36, null, [0.10, 0.34, 0.28]);
-    } else if (realmIdx === 13) {
-      // 17 // STARLIT CAVERN RIVER (195u tall cavern roof with 3 nested layered depth ribs & stalactites!)
+    } else if (realmIdx === 9) {
+      // 13 // STARLIT CAVERN RIVER (195u tall cavern roof with 3 nested layered depth ribs & stalactites!)
       var r13 = addContinuousRiver(function (z) { return pathX(z) - 24 + Math.sin(z * 0.014) * 14; }, 32, [0.02, 0.05, 0.12], [0.44, 0.78, 0.96], [0.14, 0.16, 0.22]);
       addNaturalPath('trail', [0.16, 0.18, 0.24], [0.58, 0.86, 1.0]);
       addOrganicTerrain([0.07, 0.08, 0.13], [0.14, 0.16, 0.24], 4400, r13, 34);
-      // 3 layered cavern roof shells (inner ribbed vault, mid stone shell, outer deep limestone ceiling up to 195u!)
       for (var layer = 0; layer < 3; layer++) {
         var rCav = 130 + layer * 32;
         var ptsCount = 3400 - layer * 700;
@@ -1036,8 +980,8 @@
         addColumn(sx13, dy + 126, sz13, 4.2, 0.6, -54, [0.22, 0.24, 0.34], 130, false);
         addColumn(sx13, dy - 3, sz13, 4.2, 0.7, 34, [0.20, 0.22, 0.32], 110, true);
       }
-    } else if (realmIdx === 14) {
-      // 18 // SINGULARITY HARBOR (animated swirling Black Hole accretion disk + photon rings!)
+    } else if (realmIdx === 10) {
+      // 14 // SINGULARITY HARBOR (animated swirling Black Hole accretion disk + photon rings!)
       addBackdropRange([0.06, 0.07, 0.13], [0.20, 0.24, 0.34], 400);
       addNaturalPath('boardwalk', [0.20, 0.22, 0.26], [0.96, 0.84, 0.58]);
       addPond(cx, dy - 2.6, zMid, 245, 340, [0.02, 0.04, 0.09], [0.76, 0.82, 0.96], 6200, [[cx, zMid]]);
@@ -1050,12 +994,9 @@
       addG(cx - 76, dy + 96, zMid - 20, 0.96, 0.84, 0.52, 4.0);
       addColumn(cx + 80, dy - 4, zMid + 30, 8.8, 4.4, 98, [0.24, 0.26, 0.34], 320, true);
       addG(cx + 80, dy + 96, zMid + 30, 0.96, 0.84, 0.52, 4.0);
-
-      // Animated Swirling Black Hole: pitch-black event horizon + orbiting accretion plasma & gravitational lens rings
       var ex14 = pathX(z1 - 30), ey14 = dy + 145, ez14 = z1 - 30;
       var disc = new THREE.Mesh(new THREE.SphereGeometry(42, 28, 28), occMat);
       disc.position.set(ex14, ey14, ez14); disc.renderOrder = 0; group.add(disc);
-      // Swirling equatorial accretion disk
       for (var bh = 0; bh < 2200; bh++) {
         var rDisk = 44 + Math.pow(hash(sSeed, bh, 1), 1.6) * 86;
         var phDisk = hash(sSeed, bh, 2) * Math.PI * 2;
@@ -1063,18 +1004,16 @@
         var heat = 1 - clamp((rDisk - 44) / 86, 0, 1);
         addOrbPt(ex14, ey14, ez14, 1.32, 0.12, 0.22, rDisk, spd, phDisk, 0.88 + 0.12 * heat, 0.46 + 0.44 * heat, 0.28 + 0.56 * (1 - heat), 1.6 + heat * 1.4);
       }
-      // Vertical gravitational-lensing photon rings spinning tightly around the event horizon
       for (var gr = 0; gr < 750; gr++) {
         var rLens = 43.2 + hash(sSeed, gr, 3) * 8.0;
         addOrbPt(ex14, ey14, ez14, 0.08, 0.04, 0.1, rLens, 0.42, hash(sSeed, gr, 4) * Math.PI * 2, 0.98, 0.86, 0.64, 2.0);
       }
       addPersistentForest(null, 0, [cx, zMid, 245, 340], [0.10, 0.32, 0.28]);
-    } else if (realmIdx === 15) {
-      // 19 // CRYSTAL ENERGY BASIN (dry amethyst stone valley + radiating energy crystals + animated Ring Orb on the left!)
+    } else if (realmIdx === 11) {
+      // 15 // CRYSTAL ENERGY BASIN (dry amethyst stone valley + radiating energy crystals + animated Ring Orb on the left!)
       addBackdropRange([0.12, 0.08, 0.22], [0.34, 0.24, 0.52], 430);
       addNaturalPath('trail', [0.22, 0.20, 0.30], [0.84, 0.52, 1.0]);
       addOrganicTerrain([0.12, 0.08, 0.20], [0.24, 0.16, 0.38], 5800, null, 0);
-      // Giant amethyst crystal cathedrals (80..145u tall!) with energy rising from tips & seams
       for (var cr15 = 0; cr15 < 24; cr15++) {
         var cz15 = z0 + 45 + cr15 * 32, cs15 = cr15 % 2 === 0 ? -1 : 1;
         var cx15 = pathX(cz15) + cs15 * (42 + hash(sSeed, cr15, 1) * 62), ch15 = 48 + hash(sSeed, cr15, 2) * 86;
@@ -1085,7 +1024,6 @@
           addSt(cx15 + Math.cos(ea15) * 3, dy + ch15 * 0.6, cz15 + Math.sin(ea15) * 3, Math.cos(ea15) * 14, 42 + hash(sSeed, en, 2) * 24, Math.sin(ea15) * 14, 1.0, 0.82, 0.54, 1.0, hash(sSeed, en, 3));
         }
       }
-      // Animated Glowing Ring Orb hovering on the left above the basin
       var orbX = cx - 64, orbY = dy + 44, orbZ = zMid;
       addG(orbX, orbY, orbZ, 0.92, 0.72, 1.0, 5.2);
       var orbRings = [
@@ -1100,8 +1038,8 @@
         }
       }
       addPersistentForest(null, 0, null, [0.16, 0.30, 0.36]);
-    } else if (realmIdx === 16) {
-      // 20 // TIDAL CAUSEWAY & DUSK REEF
+    } else if (realmIdx === 12) {
+      // 16 // TIDAL CAUSEWAY & DUSK REEF
       addBackdropRange([0.08, 0.14, 0.20], [0.24, 0.34, 0.40], 370);
       addNaturalPath('trail', [0.30, 0.26, 0.22], [0.46, 0.92, 0.88]);
       addPond(cx, dy - 2.4, zMid, 225, 315, [0.02, 0.08, 0.14], [0.46, 0.88, 0.94], 5800, [[cx - 52, zMid - 40], [cx + 55, zMid + 45]]);
@@ -1116,8 +1054,8 @@
         }
       }
       addPersistentForest(null, 0, [cx, zMid, 225, 315], [0.11, 0.38, 0.32]);
-    } else if (realmIdx === 17) {
-      // 21 // VEIL FJORD CASCADES (ascending gently toward the highland pass)
+    } else if (realmIdx === 13) {
+      // 17 // VEIL FJORD CASCADES
       addBackdropRange([0.12, 0.18, 0.26], [0.34, 0.44, 0.56], 480);
       var r17 = addContinuousRiver(function (z) { return pathX(z) + Math.sin(z * 0.008) * 16; }, 52, [0.02, 0.08, 0.16], [0.58, 0.86, 0.98], [0.16, 0.22, 0.28]);
       addNaturalPath('boardwalk', [0.22, 0.26, 0.30], [0.68, 0.90, 1.0]);
@@ -1127,23 +1065,8 @@
       addSpillwayCascade(cx - 118, cx - 72, dy + 120, zMid - 12, 20, dy - 2.8, [0.68, 0.92, 1.0], 1300);
       addSpillwayCascade(cx + 120, cx + 74, dy + 110, zMid + 35, 18, dy - 2.8, [0.68, 0.92, 1.0], 1200);
       addPersistentForest(r17, 56, [cx - 58, zMid - 10, 76, 105], [0.11, 0.35, 0.30]);
-    } else if (realmIdx === 18) {
-      // 22 // HIGHLAND SUMMIT & FOREST PASS (granite ridges & old-growth pines descending gently into the sanctuary)
-      addBackdropRange([0.12, 0.16, 0.24], [0.32, 0.40, 0.54], 470);
-      addNaturalPath('trail', [0.26, 0.28, 0.34], [0.76, 0.86, 0.98]);
-      addOrganicTerrain([0.10, 0.14, 0.22], [0.22, 0.28, 0.38], 5200, null, 0);
-      for (var mt = 0; mt < 6; mt++) {
-        var ms = mt % 2 === 0 ? -1 : 1;
-        var mz18 = z0 + 95 + mt * 120;
-        addMountainPeak(pathX(mz18) + ms * (215 + mt * 18), walkDeckY(mz18) - 8, mz18, 130, 240 + mt * 28, 130, [0.12, 0.16, 0.24], [0.28, 0.36, 0.48], 1700);
-      }
-      for (var ss18 = 0; ss18 < 12; ss18++) {
-        var sz18 = z0 + 60 + ss18 * 64, sx18 = pathX(sz18) + (ss18 % 2 === 0 ? -42 : 44);
-        addColumn(sx18, walkDeckY(sz18) - 3, sz18, 3.2, 1.5, 36, [0.24, 0.28, 0.36], 110, true);
-      }
-      addPersistentForest(null, 0, null, [0.11, 0.34, 0.28]);
-    } else if (realmIdx === 19) {
-      // 23 // THE HALF-SUNKEN ORRERY (grand finale forest sanctuary basin!)
+    } else if (realmIdx === 14) {
+      // 18 // THE HALF-SUNKEN ORRERY (grand finale forest sanctuary basin!)
       addBackdropRange([0.10, 0.13, 0.20], [0.28, 0.34, 0.46], 440);
       addNaturalPath('boardwalk', [0.26, 0.22, 0.16], [0.98, 0.84, 0.50]);
       addPond(cx, dy - 2.4, zMid, 270, 380, [0.03, 0.06, 0.12], [0.92, 0.80, 0.52], 6400, [[cx + 56, zMid + 20]]);

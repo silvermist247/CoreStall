@@ -17,7 +17,7 @@
   };
 
   var FOREST_END_Z = 2000;
-  var TOTAL_END_Z = 18800;
+  var TOTAL_END_Z = 14600;
   var TARN_X = -115;
   var TARN_Z = 930;
   var TARN_RX = 240;
@@ -61,13 +61,9 @@
       return fY * (1 - blendOut) + 8.5 * blendOut;
     }
     var base = 8.5;
-    if (z > 7440 && z < 8240) {
-      var u6 = clamp((z - 7440) / 800, 0, 1);
-      base += (1 - Math.cos(u6 * Math.PI * 2)) * 2.5;
-    }
-    if (z > 16280 && z <= 17960) {
-      var uh = clamp((z - 16280) / 1680, 0, 1);
-      base += Math.sin(uh * Math.PI) * 14.0;
+    if (z > 5700 && z < 6150) {
+      var u4 = clamp((z - 5700) / 450, 0, 1);
+      base += (1 - Math.cos(u4 * Math.PI * 2)) * 2.0;
     }
     return base;
   }
@@ -125,7 +121,7 @@
     if (camZ < FOREST_END_Z) {
       act = camZ < 640 ? 1 : (camZ < 1350 ? 2 : 3);
     } else {
-      realmIdx = clamp(Math.floor((camZ - FOREST_END_Z) / 840), 0, 19);
+      realmIdx = clamp(Math.floor((camZ - FOREST_END_Z) / 840), 0, 14);
       act = 4 + realmIdx;
     }
 
@@ -136,14 +132,13 @@
       if (realmIdx === 0) { lookX += focus * 18; lookY -= focus * 3; }
       else if (realmIdx === 1) { lookX -= focus * 24; lookY += focus * 16; }
       else if (realmIdx === 3) { lookY += focus * 30; }
-      else if (realmIdx === 4) { lookY += focus * 14; }
-      else if (realmIdx === 6) { lookY += focus * 16; }
-      else if (realmIdx === 11) { lookX += focus * 22; lookY += focus * 14; }
-      else if (realmIdx === 13) { lookY += focus * 22; }
-      else if (realmIdx === 14) { lookY += focus * 26; }
-      else if (realmIdx === 15) { lookX -= focus * 24; lookY += focus * 14; }
-      else if (realmIdx === 17) { lookY += focus * 28; }
-      else if (realmIdx === 19) { lookX += focus * 22; lookY -= focus * 4; }
+      else if (realmIdx === 4) { lookY += focus * 16; }
+      else if (realmIdx === 7) { lookX += focus * 22; lookY += focus * 14; }
+      else if (realmIdx === 9) { lookY += focus * 22; }
+      else if (realmIdx === 10) { lookY += focus * 26; }
+      else if (realmIdx === 11) { lookX -= focus * 24; lookY += focus * 14; }
+      else if (realmIdx === 13) { lookY += focus * 28; }
+      else if (realmIdx === 14) { lookX += focus * 22; lookY -= focus * 4; }
     }
 
     return {
@@ -215,7 +210,7 @@
     var unlocked = false, promptShown = false, raf = 0, lastSub = '', endShown = false;
     var lookOffsetX = 0, lookOffsetY = 0, targetLookX = 0, targetLookY = 0;
     var dragYaw = 0, dragPitch = 0, targetDragYaw = 0, targetDragPitch = 0;
-    var steerOffsetX = 0, targetSteerX = 0;
+    var keysHeld = { w: false, s: false };
     var isDragging = false, lastPtrX = 0, lastPtrY = 0;
     var engine = null, initStarted = false;
 
@@ -246,7 +241,7 @@
         audioState.gain.gain.setTargetAtTime(0.0001, t, 0.25);
         return;
       }
-      var isWaterfall = st.realmIdx === 1 || st.realmIdx === 6 || st.realmIdx === 17;
+      var isWaterfall = st.realmIdx === 1 || st.realmIdx === 4 || st.realmIdx === 13;
       audioState.filter.frequency.setTargetAtTime(isWaterfall ? 680 : 320, t, 0.25);
       audioState.gain.gain.setTargetAtTime(isWaterfall ? 0.018 : 0.008, t, 0.25);
     }
@@ -292,7 +287,6 @@
       if (media) media.scrollIntoView({ behavior: 'smooth' });
     });
     replayBtn && replayBtn.addEventListener('click', function () {
-      targetSteerX = 0; steerOffsetX = 0;
       targetDragYaw = 0; targetDragPitch = 0;
       var r = track.getBoundingClientRect();
       win.scrollTo({ top: Math.max(0, r.top + win.scrollY), behavior: 'smooth' });
@@ -336,32 +330,33 @@
       if (e.target && e.target.closest && e.target.closest('button, a')) return;
       targetDragYaw = 0;
       targetDragPitch = 0;
-      targetSteerX = 0;
     });
-    // Camera-facing scroll steering: scroll down moves forward in the direction camera is facing (scroll up backward)
-    win.addEventListener('wheel', function (e) {
-      if (!unlocked) return;
-      var rect = track.getBoundingClientRect();
-      var trackRange = Math.max(1, track.offsetHeight - vh);
-      var vis = clamp((-rect.top + vh * 0.5) / (vh * 0.6), 0, 1);
-      if (vis <= 0.35) return;
-      var rawP = clamp((-rect.top) / trackRange, 0, 1);
-      var curZ = rawP * TOTAL_END_Z;
-      var dyW = e.deltaMode === 1 ? e.deltaY * 32 : (e.deltaMode === 2 ? e.deltaY * vh : e.deltaY);
-      if (curZ <= 4 && dyW < 0) return;
-      if (curZ >= TOTAL_END_Z - 4 && dyW > 0 && Math.cos(dragYaw) >= 0) return;
-      e.preventDefault();
-      var baseSt = cameraState(rawP);
-      var bDx = baseSt.lookX - baseSt.camX, bDz = baseSt.lookZ - baseSt.camZ;
-      var facingYaw = Math.atan2(bDx, bDz) + lookOffsetX + dragYaw;
-      var step = clamp(dyW, -180, 180) * 0.85;
-      targetSteerX = clamp(targetSteerX + Math.sin(facingYaw) * step, -240, 240);
-      if (Math.abs(targetDragYaw) < 0.05) targetSteerX *= 0.96;
-      var nextZ = clamp(curZ + Math.cos(facingYaw) * step, 0, TOTAL_END_Z);
-      var trackTop = rect.top + win.scrollY;
-      win.scrollTo({ top: Math.round(trackTop + (nextZ / TOTAL_END_Z) * trackRange), behavior: 'auto' });
-      queue();
-    }, { passive: false });
+    // W rolls forward along the fixed world path, S rolls backward
+    function isTypingTarget(el) {
+      if (!el || !el.tagName) return false;
+      var tag = el.tagName.toUpperCase();
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+    }
+    win.addEventListener('keydown', function (e) {
+      if (!unlocked || isTypingTarget(e.target)) return;
+      var k = (e.key || '').toLowerCase();
+      if (k === 'w' || e.key === 'ArrowUp') {
+        keysHeld.w = true;
+        queue();
+      } else if (k === 's' || e.key === 'ArrowDown') {
+        keysHeld.s = true;
+        queue();
+      }
+    });
+    win.addEventListener('keyup', function (e) {
+      var k = (e.key || '').toLowerCase();
+      if (k === 'w' || e.key === 'ArrowUp') keysHeld.w = false;
+      else if (k === 's' || e.key === 'ArrowDown') keysHeld.s = false;
+    });
+    win.addEventListener('blur', function () {
+      keysHeld.w = false;
+      keysHeld.s = false;
+    });
     win.addEventListener('corestall:footer-overscroll', showPrompt);
     win.addEventListener('scroll', function () {
       var max = Math.max(0, doc.documentElement.scrollHeight - win.innerHeight);
@@ -586,45 +581,62 @@
         }
       }
 
-      // Rich glowing living forest floor: swaying ferns, luminous mushrooms, glowing flower buds & mossy nurse logs
+      // Rich glowing living forest floor: radially arching organic fern rosettes, luminous mushrooms & volumetric mossy fallen trunks
       for (var fl = 0; fl < worldData.flora.length; fl++) {
         var fItem = worldData.flora[fl];
-        for (var fp = 0; fp < 9; fp++) {
-          var fh = hash(6, fl * 12 + fp, 3) * 3.2;
-          wdPos.push(fItem.x + (hash(6, fl * 12 + fp, 1) - 0.5) * 4.6, fItem.y + fh, fItem.z + (hash(6, fl * 12 + fp, 2) - 0.5) * 4.6);
-          wdCol.push(0.14, 0.48, 0.32); wdAmp.push(0.28 * (fh / 3.2)); wdPhase.push(fl * 0.4);
+        for (var fr = 0; fr < 5; fr++) {
+          var fAng = (fr / 5) * Math.PI * 2 + hash(6, fl * 13 + fr, 1) * 0.85;
+          var frondLen = 1.6 + hash(6, fl * 13 + fr, 2) * 1.5;
+          for (var segF = 1; segF <= 3; segF++) {
+            var uF = segF / 3;
+            var fArcY = Math.sin(uF * Math.PI * 0.78) * 2.2;
+            wdPos.push(fItem.x + Math.cos(fAng) * uF * frondLen, fItem.y + fArcY, fItem.z + Math.sin(fAng) * uF * frondLen);
+            wdCol.push(0.13, 0.45 + uF * 0.08, 0.29); wdAmp.push(0.28 * uF); wdPhase.push(fl * 0.4 + fr);
+          }
         }
         if (fItem.isMushroom) {
           var mCol = fItem.hueKind < 0.45 ? [0.36, 0.98, 0.80] : (fItem.hueKind < 0.78 ? [0.98, 0.74, 0.42] : [0.72, 0.60, 1.0]);
           for (var ms = 0; ms < 4; ms++) {
-            var mx = fItem.x + (hash(6, fl * 23 + ms, 1) - 0.5) * 2.6;
-            var mz = fItem.z + (hash(6, fl * 23 + ms, 2) - 0.5) * 2.6;
-            var mh = 1.0 + hash(6, fl * 23 + ms, 3) * 1.6;
+            var mAng = hash(6, fl * 23 + ms, 1) * Math.PI * 2;
+            var mRad = 0.3 + hash(6, fl * 23 + ms, 2) * 1.7;
+            var mx = fItem.x + Math.cos(mAng) * mRad;
+            var mz = fItem.z + Math.sin(mAng) * mRad;
+            var mh = 0.9 + hash(6, fl * 23 + ms, 3) * 1.5;
             addP(mx, fItem.y + mh * 0.45, mz, 0.72, 0.70, 0.65, 1.2);
             addG(mx, fItem.y + mh, mz, mCol[0], mCol[1], mCol[2], 2.5);
           }
         } else if (fItem.isFlower) {
           var isWarm = fItem.hueKind > 0.62, br = isWarm ? [0.98, 0.74, 0.46] : [0.46, 0.96, 0.78];
-          for (var bp = 0; bp < 6; bp++) {
-            addG(fItem.x + (hash(6, fl * 19 + bp, 4) - 0.5) * 2.4, fItem.y + 2.4 + hash(6, fl * 19 + bp, 5) * 1.4, fItem.z + (hash(6, fl * 19 + bp, 6) - 0.5) * 2.4, br[0], br[1], br[2], 2.1);
+          for (var bp = 0; bp < 5; bp++) {
+            var bAngF = hash(6, fl * 19 + bp, 4) * Math.PI * 2;
+            var bRadF = 0.4 + hash(6, fl * 19 + bp, 5) * 1.6;
+            addG(fItem.x + Math.cos(bAngF) * bRadF, fItem.y + 1.8 + hash(6, fl * 19 + bp, 6) * 1.4, fItem.z + Math.sin(bAngF) * bRadF, br[0], br[1], br[2], 2.0);
           }
         }
       }
-      // Fallen mossy nurse logs dotted with glowing woodland shelf-fungi
+      // Volumetric mossy fallen nurse trunks with organic bark, moss cushions & glowing shelf-fungi (zero straight dot lines!)
       for (var nl = 0; nl < 26; nl++) {
         var nlz = 60 + nl * 72 + hash(8, nl, 1) * 35;
         var nlSide = nl % 2 === 0 ? -1 : 1;
-        var nlx = pathX(nlz) + nlSide * (18 + hash(8, nl, 2) * 34);
-        if (tarnNormDist(nlx, nlz) < 1.06) continue;
-        var nly = terrainHeight(nlx, nlz);
+        var nlx = pathX(nlz) + nlSide * (20 + hash(8, nl, 2) * 36);
+        if (tarnNormDist(nlx, nlz) < 1.08) continue;
         var nlAng = hash(8, nl, 3) * Math.PI;
-        for (var lp = 0; lp < 42; lp++) {
-          var lu = (lp / 41 - 0.5) * 16;
-          var lxL = nlx + Math.cos(nlAng) * lu, lzL = nlz + Math.sin(nlAng) * lu;
-          var lyL = terrainHeight(lxL, lzL) + 1.0;
-          addP(lxL, lyL, lzL, 0.22, 0.17, 0.11, 1.65);
-          addP(lxL, lyL + 0.55, lzL, 0.12, 0.42, 0.26, 1.45);
-          if (lp % 6 === 0) addG(lxL, lyL + 1.1, lzL, 0.42, 0.96, 0.78, 2.3);
+        var cosA = Math.cos(nlAng), sinA = Math.sin(nlAng);
+        for (var lp = 0; lp < 160; lp++) {
+          var lu = (hash(8, nl * 200 + lp, 1) - 0.5) * 15.0;
+          var cylAng = hash(8, nl * 200 + lp, 2) * Math.PI * 2;
+          var cylR = (0.75 + hash(8, nl * 200 + lp, 3) * 0.65) * (1 - Math.abs(lu) / 22);
+          var perpX = -sinA * Math.cos(cylAng) * cylR;
+          var perpZ = cosA * Math.cos(cylAng) * cylR;
+          var lxL = nlx + cosA * lu + perpX;
+          var lzL = nlz + sinA * lu + perpZ;
+          var lyL = terrainHeight(lxL, lzL) + Math.max(0.05, 0.75 + Math.sin(cylAng) * cylR);
+          var isMossTop = Math.sin(cylAng) > 0.25;
+          var nSh = 0.75 + hash(8, nl * 200 + lp, 4) * 0.4;
+          addP(lxL, lyL, lzL, (isMossTop ? 0.11 : 0.24) * nSh, (isMossTop ? 0.39 : 0.17) * nSh, (isMossTop ? 0.24 : 0.11) * nSh, 1.5);
+          if (isMossTop && lp % 18 === 0) {
+            addG(lxL + (hash(8, lp, 5) - 0.5) * 0.9, lyL + 0.5 + hash(8, lp, 6) * 0.6, lzL + (hash(8, lp, 7) - 0.5) * 0.9, 0.42, 0.96, 0.78, 2.2);
+          }
         }
       }
 
@@ -649,30 +661,44 @@
         }
       }
 
-      // Deep Black Tarn basin: carved deep underwater bed (-26u), submerged mossy boulders, swaying kelp & deep caustics
-      for (var ub = 0; ub < 6400; ub++) {
+      // Deep Black Tarn basin: carved deep underwater bed (-26u), submerged boulders, sunken logs, swaying kelp & bioluminescent spores
+      for (var ub = 0; ub < 7200; ub++) {
         var ua = hash(21, ub, 1) * Math.PI * 2, urN = Math.sqrt(hash(21, ub, 2)) * 0.99;
         var eSc = tarnEdgeScale(ua);
         var ux = TARN_X + Math.cos(ua) * urN * TARN_RX * eSc, uz = TARN_Z + Math.sin(ua) * urN * TARN_RZ * eSc;
         var uy = terrainHeight(ux, uz);
         var shallow = clamp((uy + 26) / 30, 0, 1);
-        var caust = ub % 7 === 0 ? 0.08 : 0;
-        addP(ux, uy, uz, 0.04 + 0.14 * shallow + caust * 0.5, 0.09 + 0.17 * shallow + caust, 0.14 + 0.13 * shallow + caust * 1.1, 1.48);
+        var caust = ub % 6 === 0 ? 0.10 : 0;
+        addP(ux, uy, uz, 0.04 + 0.15 * shallow + caust * 0.5, 0.09 + 0.19 * shallow + caust, 0.15 + 0.14 * shallow + caust * 1.1, 1.5);
       }
-      // Underwater swaying pondweed / kelp & sunken boulders visible through the translucent water surface
-      for (var kp = 0; kp < 54; kp++) {
+      // Submerged mossy boulders & sunken driftwood resting on the deep pond floor
+      for (var sb = 0; sb < 18; sb++) {
+        var saB = hash(36, sb, 1) * Math.PI * 2, srB = 0.20 + hash(36, sb, 2) * 0.62;
+        var scB = tarnEdgeScale(saB);
+        var sxB = TARN_X + Math.cos(saB) * srB * TARN_RX * scB, szB = TARN_Z + Math.sin(saB) * srB * TARN_RZ * scB;
+        var syB = terrainHeight(sxB, szB);
+        var rRock = 5 + hash(36, sb, 3) * 8;
+        for (var spB = 0; spB < 55; spB++) {
+          var paB = hash(36, sb * 60 + spB, 1) * Math.PI * 2, prB = Math.pow(hash(36, sb * 60 + spB, 2), 0.55) * rRock;
+          var pyB = syB + (1 - prB / rRock) * 3.5;
+          addP(sxB + Math.cos(paB) * prB, pyB, szB + Math.sin(paB) * prB, 0.09, 0.22, 0.24, 1.48);
+        }
+      }
+      // Underwater swaying pondweed / kelp & faint glowing pond-bed spores visible through translucent water
+      for (var kp = 0; kp < 68; kp++) {
         var ka = hash(27, kp, 1) * Math.PI * 2;
-        var kr = 0.18 + hash(27, kp, 2) * 0.68;
+        var kr = 0.16 + hash(27, kp, 2) * 0.70;
         var kSc = tarnEdgeScale(ka);
         var kx = TARN_X + Math.cos(ka) * kr * TARN_RX * kSc;
         var kz = TARN_Z + Math.sin(ka) * kr * TARN_RZ * kSc;
         var kBed = terrainHeight(kx, kz);
-        var kH = 7.0 + hash(27, kp, 3) * 10.0;
+        var kH = 8.0 + hash(27, kp, 3) * 11.0;
         for (var ks = 0; ks < 8; ks++) {
           var ku = ks / 7;
-          wdPos.push(kx + (hash(27, kp * 10 + ks, 4) - 0.5) * 1.4, kBed + ku * kH, kz + (hash(27, kp * 10 + ks, 5) - 0.5) * 1.4);
-          wdCol.push(0.08, 0.30 + ku * 0.12, 0.22); wdAmp.push(0.42 * ku); wdPhase.push(kp + ks * 0.2);
+          wdPos.push(kx + (hash(27, kp * 10 + ks, 4) - 0.5) * 1.5, kBed + ku * kH, kz + (hash(27, kp * 10 + ks, 5) - 0.5) * 1.5);
+          wdCol.push(0.08, 0.34 + ku * 0.14, 0.24); wdAmp.push(0.45 * ku); wdPhase.push(kp + ks * 0.2);
         }
+        if (kp % 3 === 0) addG(kx, kBed + kH * 0.75, kz, 0.32, 0.88, 0.78, 1.9);
       }
       // Sculpted rocky shoreline boulders, mossy bank stones & lakeside cattail reeds around the enlarged organic rim
       for (var rk = 0; rk < 46; rk++) {
@@ -706,20 +732,20 @@
           }
         }
       }
-      // Liquid mirror water surface: 18,000 directional wave-stroked particles + shallow turquoise shore edge
-      for (var tp = 0; tp < 18000; tp++) {
+      // Liquid mirror water surface: 21,000 directional wave-stroked particles + turquoise shallows -> deep indigo center
+      for (var tp = 0; tp < 21000; tp++) {
         var ta = hash(22, tp, 1) * Math.PI * 2, trN = Math.sqrt(hash(22, tp, 2));
         var eScW = tarnEdgeScale(ta);
         var wxT = TARN_X + Math.cos(ta) * trN * TARN_RX * eScW;
         var wzT = TARN_Z + Math.sin(ta) * trN * TARN_RZ * eScW;
         var phT = hash(22, tp, 4) * 6.283;
-        var edgeT = smooth((trN - 0.72) / 0.28);
+        var edgeT = smooth((trN - 0.66) / 0.34);
         dwPos.push(wxT, TARN_Y, wzT);
-        dwCol.push(0.018 + 0.045 * edgeT, 0.055 + 0.14 * edgeT, 0.10 + 0.16 * edgeT);
+        dwCol.push(0.015 + 0.055 * edgeT, 0.052 + 0.18 * edgeT, 0.11 + 0.17 * edgeT);
         dwPhase.push(phT);
-        if (tp % 14 === 0 || (trN > 0.94 && tp % 4 === 0)) {
+        if (tp % 12 === 0 || (trN > 0.93 && tp % 3 === 0)) {
           wtPos.push(wxT, TARN_Y + 0.10, wzT);
-          wtCol.push(0.42, 0.76, 0.90); wtPhase.push(phT); wtKind.push(0);
+          wtCol.push(0.42 + 0.14 * edgeT, 0.78 + 0.10 * edgeT, 0.92); wtPhase.push(phT); wtKind.push(0);
         }
       }
 
@@ -940,14 +966,14 @@
       addGroupPts(forestGroup, wtPos, wtCol, shaders.waterMat, 2, { aPhase: wtPhase, aKind: wtKind });
       scene.add(forestGroup);
 
-      // ---- REALMS 0..19 CONTINUOUS PERSISTENT FOREST PROGRESSION (z 2000..18800) ----
+      // ---- REALMS 0..14 CONTINUOUS PERSISTENT FOREST PROGRESSION (z 2000..14600) ----
       var zones = [{
         group: forestGroup, zMin: -60, zMax: FOREST_END_Z + 420,
         bgColor: new THREE.Color(0x060b12), fogColor: new THREE.Color(0x070d15), fogDensity: 0.00070, skyAlpha: 0.94,
         particleCount: (wPos.length + gPos.length + wdPos.length + dwPos.length + wtPos.length + ffPos.length) / 3
       }];
 
-      for (var ri = 0; ri < 20; ri++) {
+      for (var ri = 0; ri < 15; ri++) {
         var rZone = Realms.buildRealmZone(THREE, ri, pathX, walkDeckY, shaders, occMat);
         rZone.bgColor = new THREE.Color(rZone.meta.bg);
         rZone.fogColor = new THREE.Color(rZone.meta.fog);
@@ -975,13 +1001,13 @@
       var ch = '', hint = '';
       if (st.act === 1) {
         ch = '[ 01 // PINE VALLEY HILLS ]';
-        hint = 'Scroll moves forward in view direction · Drag slowly to look around';
+        hint = 'Scroll or hold W / S to roll along the trail · Drag slowly to look around';
       } else if (st.act === 2) {
         ch = '[ 02 // THE BLACK TARN ]';
-        hint = 'Cross the grounded bridge above deep swimming fish · Drag slowly to look around';
+        hint = 'Cross the grounded bridge above deep swimming fish · Scroll or W / S · Drag to look';
       } else if (st.act === 3) {
         ch = '[ 03 // DEEP CEDAR CLEARING ]';
-        hint = 'Persistent old-growth woods weaving onward through twenty nocturnal realms';
+        hint = 'Persistent old-growth woods weaving onward through fifteen nocturnal realms';
       } else {
         var meta = Realms.REALM_META[st.realmIdx];
         ch = meta.title;
@@ -1006,6 +1032,19 @@
       if (!unlocked || doc.hidden) return;
       var rect = track.getBoundingClientRect();
       var trackRange = Math.max(1, track.offsetHeight - vh);
+      if (keysHeld.w || keysHeld.s) {
+        var dirW = (keysHeld.w ? 1 : 0) - (keysHeld.s ? 1 : 0);
+        if (dirW !== 0) {
+          var stepPx = dirW * Math.max(4, Math.round(vh * 0.014));
+          var minTop = rect.top + win.scrollY;
+          var maxTop = minTop + trackRange;
+          var targetScroll = clamp(win.scrollY + stepPx, minTop, maxTop);
+          if (Math.abs(targetScroll - win.scrollY) > 0.5) {
+            win.scrollTo({ top: targetScroll, behavior: 'auto' });
+            rect = track.getBoundingClientRect();
+          }
+        }
+      }
       var rawP = clamp((-rect.top) / trackRange, -0.15, 1);
       var vis = clamp((-rect.top + vh * 0.5) / (vh * 0.6), 0, 1);
       stage.classList.toggle('is-active', vis > 0.01);
@@ -1024,21 +1063,14 @@
       lookOffsetY += (targetLookY - lookOffsetY) * 0.06;
       dragYaw += (targetDragYaw - dragYaw) * 0.055;
       dragPitch += (targetDragPitch - dragPitch) * 0.055;
-      steerOffsetX += (targetSteerX - steerOffsetX) * 0.07;
-
-      var effCamX = st.camX + steerOffsetX;
-      var effCamY = st.camY;
-      if (Math.abs(steerOffsetX) > 2 && st.camZ <= FOREST_END_Z) {
-        effCamY = Math.max(st.camY, Math.max(TARN_Y + 4.5, terrainHeight(effCamX, st.camZ)) + 12.5);
-      }
 
       if (engine) {
         var t = now * 0.001;
         engine.uniforms.uTime.value = t;
 
         if (Realms && Realms.realmBounds) {
-          var r12b = Realms.realmBounds(12);
-          var rainU = clamp((st.camZ - r12b.z0) / (r12b.z1 - r12b.z0), 0, 1);
+          var r8b = Realms.realmBounds(8);
+          var rainU = clamp((st.camZ - r8b.z0) / (r8b.z1 - r8b.z0), 0, 1);
           engine.uniforms.uRainIntensity.value = 0.12 + rainU * 0.88;
         }
 
@@ -1054,7 +1086,7 @@
         engine.uniforms.uFogDensity.value = engine.scene.fog.density;
         engine.uniforms.uSkyAlpha.value = activeZ.skyAlpha * (1 - blendNext) + nextZ.skyAlpha * blendNext;
 
-        engine.skyDome.position.set(effCamX, 0, st.camZ);
+        engine.skyDome.position.set(st.camX, 0, st.camZ);
 
         for (var zi = 0; zi < engine.zones.length; zi++) {
           var zn = engine.zones[zi];
@@ -1124,15 +1156,15 @@
           engine.frogGeo.attributes.position.needsUpdate = true;
         }
 
-        engine.camera.position.set(effCamX, effCamY, st.camZ);
+        engine.camera.position.set(st.camX, st.camY, st.camZ);
         var dx = st.lookX - st.camX, dy = st.lookY - st.camY, dz = st.lookZ - st.camZ;
         var baseYaw = Math.atan2(dx, dz), basePitch = Math.atan2(dy, Math.max(1, Math.hypot(dx, dz)));
         var yaw = baseYaw + lookOffsetX + dragYaw;
         var pitch = clamp(basePitch + lookOffsetY + dragPitch, -1.42, 1.42);
         var dist = Math.max(10, Math.hypot(dx, dy, dz));
         engine.camera.lookAt(
-          effCamX + Math.sin(yaw) * Math.cos(pitch) * dist,
-          effCamY + Math.sin(pitch) * dist,
+          st.camX + Math.sin(yaw) * Math.cos(pitch) * dist,
+          st.camY + Math.sin(pitch) * dist,
           st.camZ + Math.cos(yaw) * Math.cos(pitch) * dist
         );
         engine.renderer.render(engine.scene, engine.camera);

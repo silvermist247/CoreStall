@@ -7,7 +7,7 @@ const realms = require('../assets/forest-realms.js');
 const journey = require('../assets/castle-journey.js');
 const { pathX, walkDeckY, terrainHeight, cameraState, buildWorldData } = journey;
 
-test('continuous camera path & smooth elevation connect Forest -> Realms 0..19 -> Orrery with zero jumps and grounded bridgeheads', () => {
+test('continuous camera path & smooth elevation connect Forest -> Realms 0..14 -> Orrery with zero jumps and grounded bridgeheads', () => {
   let prev = cameraState(0);
   for (let i = 1; i <= 500; i++) {
     const cur = cameraState(i / 500);
@@ -17,8 +17,8 @@ test('continuous camera path & smooth elevation connect Forest -> Realms 0..19 -
     prev = cur;
   }
   assert.equal(cameraState(0.05).realmIdx, -1);
-  assert.equal(cameraState(0.12).realmIdx, 0);
-  assert.equal(cameraState(0.99).realmIdx, 19);
+  assert.equal(cameraState(0.15).realmIdx, 0);
+  assert.equal(cameraState(0.99).realmIdx, 14);
   assert.ok(terrainHeight(-115, 930) < -10, 'Black Tarn carves a deep translucent basin beside the forest trail');
   const southGround = terrainHeight(pathX(670), 670);
   const northGround = terrainHeight(pathX(1190), 1190);
@@ -28,7 +28,7 @@ test('continuous camera path & smooth elevation connect Forest -> Realms 0..19 -
   assert.ok(Number.isFinite(pathX(8000)));
 });
 
-test('world data populates organic trees, rich glowing flora/mushrooms, 96 fireflies inside forest, and 20 realm metadata entries', () => {
+test('world data populates organic trees, rich glowing flora/mushrooms, 96 fireflies inside forest, and 15 realm metadata entries', () => {
   const data = buildWorldData();
   assert.ok(data.trees.length >= 300);
   assert.ok(data.flora.length >= 700);
@@ -40,18 +40,23 @@ test('world data populates organic trees, rich glowing flora/mushrooms, 96 firef
     if (Math.abs(ff.x - pathX(ff.z)) > 110) deepCount++;
   }
   assert.ok(deepCount >= 35, 'fireflies populate deep forest background among trees');
-  assert.equal(realms.REALM_META.length, 20);
+  assert.equal(realms.REALM_META.length, 15);
   assert.equal(realms.REALM_META[0].title, '[ 04 // MOON-WILLOW LAKE ]');
-  assert.equal(realms.REALM_META[19].title, '[ 23 // THE HALF-SUNKEN ORRERY ]');
+  assert.equal(realms.REALM_META[14].title, '[ 18 // THE HALF-SUNKEN ORRERY ]');
+  const slugs = realms.REALM_META.map(m => m.id);
+  for (const removed of ['drowned-cathedral', 'tide-wall', 'lantern-cove', 'obsidian-basin', 'salt-mirror']) {
+    assert.ok(!slugs.includes(removed), `${removed} should be removed`);
+  }
 });
 
-test('engine uses pure Three.js Points, persistent forest across acts, inverted heavy drag, camera-facing scroll, and no paraglider UI', () => {
+test('engine uses pure Three.js Points, persistent forest across acts, inverted heavy drag, fixed-path scroll + W/S roll, and no paraglider UI', () => {
   const jSrc = fs.readFileSync(path.join(__dirname, '../assets/castle-journey.js'), 'utf8');
   const rSrc = fs.readFileSync(path.join(__dirname, '../assets/forest-realms.js'), 'utf8');
   assert.match(jSrc, /zn\.group\.visible\s*=\s*\(zn\.zMax\s*>=\s*st\.camZ/);
   assert.match(jSrc, /skyDome\.position\.set/);
   assert.match(jSrc, /targetDragYaw\s*-=\s*dx\s*\*\s*0\.0020/);
-  assert.match(jSrc, /facingYaw/);
+  assert.match(jSrc, /keysHeld/);
+  assert.doesNotMatch(jSrc, /steerOffsetX|targetSteerX|facingYaw/);
   assert.match(jSrc, /fishGeo/);
   assert.match(jSrc, /frogGeo/);
   assert.match(jSrc, /uRainIntensity/);
