@@ -386,10 +386,80 @@
       transparent: true, depthWrite: false, depthTest: true
     });
 
+    var auroraMat = new THREE.ShaderMaterial({
+      uniforms: uniforms,
+      vertexShader: [
+        'attribute vec3 color; attribute float aAmp; attribute float aPhase; attribute float aSize;',
+        'uniform float uTime; uniform float uPixelRatio; uniform float uScale;',
+        'varying vec3 vCol; varying float mvDepth; varying float vBand;',
+        'void main(){',
+        '  vec3 p = position;',
+        '  float wave = sin(uTime * 0.52 + aPhase + p.z * 0.012);',
+        '  float ripple = cos(uTime * 0.95 + aPhase * 1.7 - p.y * 0.03);',
+        '  p.x += wave * aAmp + ripple * (aAmp * 0.35);',
+        '  p.y += sin(uTime * 0.42 + aPhase * 0.8) * 3.5;',
+        '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
+        '  mvDepth = max(1.0, -mv.z);',
+        '  vCol = color * (0.82 + 0.30 * sin(uTime * 0.85 + aPhase * 2.1));',
+        '  vBand = aSize;',
+        '  gl_PointSize = clamp((aSize * uScale / mvDepth) * uPixelRatio, 3.0, 14.5);',
+        '  gl_Position = projectionMatrix * mv;',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'uniform vec3 uFogColor; uniform float uFogDensity;',
+        'varying vec3 vCol; varying float mvDepth; varying float vBand;',
+        'void main(){',
+        '  vec2 uv = gl_PointCoord - 0.5;',
+        '  uv.x *= 1.55;',
+        '  float d = length(uv); if(d > 0.5) discard;',
+        '  float soft = pow(max(0.0, 1.0 - d * 2.0), 1.45);',
+        fogChunk,
+        '  vec3 col = mix(vCol, uFogColor * 0.12, clamp(fogF * 0.45, 0.0, 0.55));',
+        '  gl_FragColor = vec4(col, soft * 0.36);',
+        '}'
+      ].join('\n'),
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true
+    });
+
+    var lightningMat = new THREE.ShaderMaterial({
+      uniforms: uniforms,
+      vertexShader: [
+        'attribute vec3 color; attribute float aPhase; attribute float aSize;',
+        'uniform float uTime; uniform float uPixelRatio; uniform float uScale;',
+        'varying vec3 vCol; varying float vFlash; varying float mvDepth;',
+        'void main(){',
+        '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
+        '  mvDepth = max(1.0, -mv.z);',
+        '  float s1 = max(0.0, sin(uTime * 1.15 + aPhase));',
+        '  float s2 = max(0.0, sin(uTime * 5.8 + aPhase * 2.3));',
+        '  float dbl = max(0.0, sin(uTime * 14.0 + aPhase * 4.1));',
+        '  vFlash = pow(s1, 10.0) * (0.45 + 0.55 * pow(s2, 3.0)) * (0.55 + 0.45 * dbl);',
+        '  vCol = color * (0.6 + 1.8 * vFlash);',
+        '  gl_PointSize = clamp((aSize * (0.8 + 0.7 * vFlash) * uScale / mvDepth) * uPixelRatio, 1.2, 11.0);',
+        '  gl_Position = projectionMatrix * mv;',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'uniform vec3 uFogColor; uniform float uFogDensity;',
+        'varying vec3 vCol; varying float vFlash; varying float mvDepth;',
+        'void main(){',
+        '  if(vFlash < 0.03) discard;',
+        '  float d = length(gl_PointCoord - 0.5); if(d > 0.5) discard;',
+        '  float halo = pow(max(0.0, 1.0 - d * 2.0), 1.35);',
+        fogChunk,
+        '  vec3 col = mix(vCol, uFogColor * 0.2, clamp(fogF * 0.35, 0.0, 0.45));',
+        '  gl_FragColor = vec4(col, halo * clamp(vFlash * 1.15, 0.0, 0.95));',
+        '}'
+      ].join('\n'),
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true
+    });
+
     return {
       staticMat: staticMat, glowMat: glowMat,
       darkWaterMat: darkWaterMat, waterMat: waterMat,
-      streamMat: streamMat, rainMat: rainMat, orbitMat: orbitMat, windMat: windMat
+      streamMat: streamMat, rainMat: rainMat, orbitMat: orbitMat, windMat: windMat,
+      auroraMat: auroraMat, lightningMat: lightningMat
     };
   }
 
@@ -412,11 +482,19 @@
     var wdPos = [], wdCol = [], wdAmp = [], wdPhase = [];
     var rnPos = [], rnCol = [], rnSeed = [], rnThresh = [];
     var obCenter = [], obTilt = [], obMacro = [], obCol = [], obRad = [], obSpd = [], obPh = [], obSz = [];
+    var auPos = [], auCol = [], auAmp = [], auPhase = [], auSize = [];
+    var ltPos = [], ltCol = [], ltPhase = [], ltSize = [];
     var zoneLanterns = [];
     var sSeed = 200 + realmIdx * 43;
 
     function addS(x, y, z, r, g, b, sz) { sPos.push(x, y, z); sCol.push(r, g, b); sSize.push(sz || 1.45); }
     function addG(x, y, z, r, g, b, sz, pulse) { gPos.push(x, y, z); gCol.push(r, g, b); gSize.push(sz || 2.0); gPulse.push(pulse || 0); }
+    function addAu(x, y, z, r, g, b, amp, ph, sz) {
+      auPos.push(x, y, z); auCol.push(r, g, b); auAmp.push(amp); auPhase.push(ph); auSize.push(sz || 8.5);
+    }
+    function addLt(x, y, z, r, g, b, ph, sz) {
+      ltPos.push(x, y, z); ltCol.push(r, g, b); ltPhase.push(ph); ltSize.push(sz || 3.2);
+    }
     function addDW(x, y, z, r, g, b, ph) { dwPos.push(x, y, z); dwCol.push(r, g, b); dwPhase.push(ph || 0); }
     function addW(x, y, z, r, g, b, ph, kind) { wPos.push(x, y, z); wCol.push(r, g, b); wPhase.push(ph || 0); wKind.push(kind || 0); }
     function addSt(x, y, z, vx, vy, vz, sp, r, g, b, seed) {
@@ -947,32 +1025,93 @@
       sSeed += 41;
     }
 
-    // Organic silky Northern Lights curtains placed visibly in the upper sky above the treetops (Acts 5..14)!
+    // Cohesive, shimmering vertical Northern Lights curtains rippling cleanly across the night sky!
     function addAuroraCurtains(intensity) {
       if (intensity <= 0.02) return;
-      var ribbons = Math.max(3, Math.round(3 + intensity * 6));
-      var ptsPerRibbon = Math.round(280 + intensity * 520);
+      var ribbons = Math.max(2, Math.round(2 + intensity * 3));
+      var colsPerRibbon = Math.round(95 + intensity * 75);
+      var rowsPerCol = Math.round(14 + intensity * 10);
       for (var ac = 0; ac < ribbons; ac++) {
-        var cOff = (ac - (ribbons - 1) * 0.5) * (72 - intensity * 10);
-        var altBase = dy + 44 + (ac % 3) * 18 + (1 - intensity) * 20;
-        var tall = 56 + intensity * 72;
-        for (var p = 0; p < ptsPerRibbon; p++) {
-          var uZ = hash(sSeed + ac * 17, p, 1);
-          var az = z0 + 25 + uZ * (span - 30);
-          var fold = Math.sin(az * 0.011 + ac * 1.35) * (88 + intensity * 70) + Math.cos(az * 0.023 - ac) * 28;
-          var uH = Math.pow(hash(sSeed + ac * 17, p, 2), 0.78);
-          var ax = pathX(az) + cOff + fold + (hash(sSeed + ac * 17, p, 3) - 0.5) * 16 + Math.sin(uH * 3.1 + az * 0.015) * 12;
-          var ay = altBase + uH * tall + Math.cos(az * 0.013 + ac) * 12;
-          var fadeEnv = Math.sin(uZ * Math.PI) * Math.sin(uH * Math.PI);
-          var bri = (0.45 + 0.55 * fadeEnv) * (0.55 + 0.45 * intensity);
-          var rCol = (ac % 2 === 0 ? (0.14 + uH * 0.30) : (0.32 + uH * 0.42)) * bri;
-          var gCol = (0.98 - uH * 0.30) * bri;
-          var bCol = (ac % 2 === 0 ? (0.62 + uH * 0.34) : (0.82 + uH * 0.18)) * bri;
-          addWd(ax, ay, az, rCol, gCol, bCol, 7.5 * (0.4 + 0.6 * intensity), uZ * 8.0 + ac * 1.1 + hash(sSeed, p, 4) * 0.8);
-          if (p % 4 === 0) addG(ax, ay, az, rCol * 0.55, gCol * 0.65, bCol * 0.65, 2.8);
+        var cOff = (ac - (ribbons - 1) * 0.5) * (105 - intensity * 15);
+        var altBase = dy + 54 + (ac % 3) * 20 + (1 - intensity) * 18;
+        var tall = 72 + intensity * 78;
+        for (var col = 0; col < colsPerRibbon; col++) {
+          var uZ = (col + 0.5) / colsPerRibbon;
+          var az = z0 + 20 + uZ * (span - 40);
+          var fold = Math.sin(az * 0.0085 + ac * 1.45) * (95 + intensity * 75) + Math.cos(az * 0.019 - ac * 0.9) * 34;
+          var baseX = pathX(az) + cOff + fold;
+          var baseY = altBase + Math.cos(az * 0.011 + ac) * 14;
+          var colShade = 0.65 + 0.35 * Math.sin(uZ * 18.0 + ac * 2.3);
+          var endEnv = Math.sin(uZ * Math.PI);
+          for (var row = 0; row < rowsPerCol; row++) {
+            var uH = row / (rowsPerCol - 1);
+            var hCurve = Math.pow(uH, 1.15);
+            var ax = baseX + Math.sin(uH * 2.8 + uZ * 11.0 + ac) * 9.0;
+            var ay = baseY + hCurve * tall;
+            var vertEnv = Math.sin(Math.pow(uH, 0.65) * Math.PI);
+            var bri = (0.38 + 0.62 * vertEnv) * endEnv * colShade * (0.55 + 0.45 * intensity);
+            var rCol, gCol, bCol;
+            if (uH < 0.28) {
+              var bT = uH / 0.28;
+              rCol = (0.10 + 0.08 * bT) * bri * 1.25;
+              gCol = (1.00 - 0.08 * bT) * bri * 1.25;
+              bCol = (0.48 + 0.34 * bT) * bri * 1.25;
+            } else if (uH < 0.68) {
+              var mT = (uH - 0.28) / 0.40;
+              rCol = (0.18 + 0.40 * mT) * bri;
+              gCol = (0.92 - 0.38 * mT) * bri;
+              bCol = (0.82 + 0.16 * mT) * bri;
+            } else {
+              var tT = (uH - 0.68) / 0.32;
+              rCol = (0.58 + 0.34 * tT) * bri * 0.85;
+              gCol = (0.54 - 0.34 * tT) * bri * 0.85;
+              bCol = (0.98 - 0.12 * tT) * bri * 0.85;
+            }
+            addAu(ax, ay, az, rCol, gCol, bCol, 9.0 * (0.45 + 0.55 * intensity), uZ * 9.5 + ac * 1.35, 8.5 + (1 - uH) * 5.0);
+          }
+          if (col % 3 === 0) {
+            addG(baseX, baseY + tall * 0.14, az, 0.18 * endEnv, 0.96 * endEnv, 0.64 * endEnv, 4.2 * (0.5 + 0.5 * intensity), 1.0);
+          }
         }
       }
       sSeed += 47;
+    }
+
+    // Dramatic branching sky-lightning bolts + sheet-lightning cloud flashes overhead!
+    function addSkyLightning(boltCount, boltColor) {
+      var colB = boltColor || [0.76, 0.88, 1.0];
+      for (var bi = 0; bi < boltCount; bi++) {
+        var bz = z0 + 60 + ((bi + 0.5) / boltCount) * (span - 120);
+        var bSide = bi % 2 === 0 ? -1 : 1;
+        var bx = pathX(bz) + bSide * (120 + hash(sSeed + 71, bi, 1) * 190);
+        var byTop = dy + 235 + hash(sSeed + 71, bi, 2) * 85;
+        var byBot = dy + 92 + hash(sSeed + 71, bi, 3) * 45;
+        var phB = hash(sSeed + 71, bi, 4) * 6.283;
+        var segs = 38;
+        var curX = bx, curZ = bz;
+        for (var bs = 0; bs <= segs; bs++) {
+          var bu = bs / segs;
+          var by = byTop * (1 - bu) + byBot * bu;
+          curX += (hash(sSeed + 71, bi * 60 + bs, 5) - 0.5) * 18;
+          curZ += (hash(sSeed + 71, bi * 60 + bs, 6) - 0.5) * 14;
+          addLt(curX, by, curZ, colB[0], colB[1], colB[2], phB, 4.2 - bu * 1.4);
+          if (bs > 6 && bs < 28 && bs % 7 === 0) {
+            var brX = curX, brY = by, brZ = curZ;
+            var dirBr = (bs % 14 === 0 ? 1 : -1) * 9.5;
+            for (var bk = 1; bk <= 12; bk++) {
+              brX += dirBr + (hash(sSeed + 71, bi * 100 + bs + bk, 7) - 0.5) * 8;
+              brY -= 6.5;
+              brZ += (hash(sSeed + 71, bi * 100 + bs + bk, 8) - 0.5) * 8;
+              addLt(brX, brY, brZ, colB[0] * 0.9, colB[1] * 0.9, colB[2], phB, 2.8);
+            }
+          }
+        }
+        // Sheet-lightning cloud flash halo around top of bolt
+        for (var cl = 0; cl < 18; cl++) {
+          addLt(bx + (hash(sSeed + 71, bi * 30 + cl, 9) - 0.5) * 95, byTop + (hash(sSeed + 71, bi * 30 + cl, 10) - 0.5) * 28, bz + (hash(sSeed + 71, bi * 30 + cl, 11) - 0.5) * 75, colB[0] * 0.6, colB[1] * 0.72, colB[2], phB, 9.5);
+        }
+      }
+      sSeed += 53;
     }
 
     // High overhead POI lantern + real dynamic point light casting warm glow across ground, trees & water!
@@ -1128,6 +1267,7 @@
       }
       addPersistentForest(r6, 48, [cx, zMid, 135, 215], [0.10, 0.40, 0.34]);
       addAuroraCurtains(1.00);
+      addSkyLightning(4, [0.48, 0.96, 0.96]);
     } else if (realmIdx === 5) {
       // 09 // BANYAN ROOT CROSSING (continuous deep river seamlessly sweeping UNDER a raised banyan-root bridge into an estuary basin!)
       addBackdropRange([0.07, 0.14, 0.12], [0.18, 0.30, 0.26], 340);
@@ -1227,6 +1367,7 @@
       }
       addPersistentForest(null, 0, [cx, zMid, 230, 315], [0.11, 0.36, 0.28]);
       addAuroraCurtains(0.42);
+      addSkyLightning(5, [0.76, 0.88, 1.0]);
     } else if (realmIdx === 8) {
       // 12 // VIADUCT OF MIST & RAIN (deep river recessed cleanly in canyon on the left, seamlessly entering Cavern River!)
       addBackdropRange([0.08, 0.11, 0.16], [0.22, 0.28, 0.36], 410);
@@ -1259,6 +1400,7 @@
       }
       addPersistentForest(r12, 36, null, [0.10, 0.34, 0.28]);
       addAuroraCurtains(0.24);
+      addSkyLightning(6, [0.68, 0.88, 1.0]);
     } else if (realmIdx === 9) {
       // 13 // STARLIT CAVERN RIVER (underground river continuing seamlessly from Viaduct in a deep carved cavern channel on the left!)
       var r13 = addContinuousRiver(function (z) {
@@ -1284,94 +1426,84 @@
         addColumn(sx13, dy - 3, sz13, 4.2, 0.7, 34, [0.20, 0.22, 0.32], 110, true);
       }
     } else if (realmIdx === 10 || realmIdx === 11) {
-      // 14 & 15 // STEPPING INTO A NEW DIMENSION: Inside-a-Black-Hole Basin + Orbiting Companion Black Holes around a Colossal Sky Singularity!
+      // 14 & 15 // DEEP-SPACE SINGULARITY REALMS: Distant Colossal Black Hole + Orbiting Black Holes in Space + Biblically Accurate Ophanim Angel!
       var isAct14 = realmIdx === 10;
-      addAuroraCurtains(isAct14 ? 0.08 : 0);
+      addAuroraCurtains(isAct14 ? 0.14 : 0.10);
+      addSkyLightning(isAct14 ? 5 : 7, isAct14 ? [0.64, 0.84, 1.0] : [0.84, 0.68, 1.0]);
 
-      // Shared Colossal Gargantuan Black Hole far out in the sky + 5 smaller black holes orbiting high overhead (never on the path!)
+      // Shared Colossal Gargantuan Black Hole positioned FAR AWAY in deep space + 5 smaller black holes orbiting high in space (never on the path!)
       if (isAct14) {
-        var megaZ = z1 + 980;
-        var megaX = pathX(megaZ) + 45;
-        var megaY = dy + 310;
-        var megaOcc = new THREE.Mesh(new THREE.SphereGeometry(84, 24, 24), new THREE.MeshBasicMaterial({ color: 0x020205 }));
+        var megaZ = z1 + 1980;
+        var megaX = pathX(megaZ) - 180;
+        var megaY = dy + 560;
+        var megaOcc = new THREE.Mesh(new THREE.SphereGeometry(142, 28, 28), new THREE.MeshBasicMaterial({ color: 0x020205 }));
         megaOcc.position.set(megaX, megaY, megaZ); megaOcc.renderOrder = 0; group.add(megaOcc);
-        // Colossal central accretion disk & blazing gravitational photon ring
-        for (var mbh = 0; mbh < 2400; mbh++) {
-          var mRad = 92 + Math.pow(hash(sSeed, mbh, 1), 1.55) * 190;
+        // Colossal distant accretion disk & blazing gravitational photon ring
+        for (var mbh = 0; mbh < 2800; mbh++) {
+          var mRad = 156 + Math.pow(hash(sSeed, mbh, 1), 1.55) * 290;
           var mPh = hash(sSeed, mbh, 2) * Math.PI * 2;
-          var mSpd = 0.42 * (100 / mRad);
-          var mHeat = 1 - clamp((mRad - 92) / 190, 0, 1);
-          addOrbPt(megaX, megaY, megaZ, 1.32, 0.14, 0.20, mRad, mSpd, mPh, 0.92 + 0.08 * mHeat, 0.42 + 0.48 * mHeat, 0.32 + 0.62 * (1 - mHeat), 2.1 + mHeat * 1.8);
+          var mSpd = 0.38 * (160 / mRad);
+          var mHeat = 1 - clamp((mRad - 156) / 290, 0, 1);
+          addOrbPt(megaX, megaY, megaZ, 1.32, 0.14, 0.20, mRad, mSpd, mPh, 0.94 + 0.06 * mHeat, 0.44 + 0.48 * mHeat, 0.32 + 0.62 * (1 - mHeat), 2.4 + mHeat * 2.0);
         }
-        for (var mgr = 0; mgr < 720; mgr++) {
-          var mLens = 88 + hash(sSeed, mgr, 3) * 11.0;
-          addOrbPt(megaX, megaY, megaZ, 0.08, 0.04, 0.10, mLens, 0.32, hash(sSeed, mgr, 4) * Math.PI * 2, 1.0, 0.88, 0.66, 2.4);
+        for (var mgr = 0; mgr < 820; mgr++) {
+          var mLens = 148 + hash(sSeed, mgr, 3) * 16.0;
+          addOrbPt(megaX, megaY, megaZ, 0.08, 0.04, 0.10, mLens, 0.28, hash(sSeed, mgr, 4) * Math.PI * 2, 1.0, 0.88, 0.66, 2.6);
         }
-        // 5 smaller black holes orbiting high around the colossal singularity (kept high above ground/path!)
+        // 5 smaller black holes orbiting FAR UP IN SPACE around the distant colossal singularity (never near ground/path/pillars!)
         var compSpecs = [
-          { orbitR: 220, orbitSpd: 0.12, orbitPh: 0.3, bhR: 18, tilt: [1.15, 0.3, 0.2], c: [0.98, 0.68, 0.38] },
-          { orbitR: 255, orbitSpd: -0.09, orbitPh: 1.7, bhR: 22, tilt: [0.85, -0.4, 0.5], c: [0.74, 0.54, 1.0] },
-          { orbitR: 280, orbitSpd: 0.10, orbitPh: 3.1, bhR: 16, tilt: [1.4, 0.2, -0.4], c: [0.48, 0.90, 1.0] },
-          { orbitR: 240, orbitSpd: -0.14, orbitPh: 4.5, bhR: 20, tilt: [0.95, 0.5, 0.1], c: [0.98, 0.52, 0.72] },
-          { orbitR: 300, orbitSpd: 0.08, orbitPh: 5.4, bhR: 17, tilt: [1.22, -0.2, 0.3], c: [0.96, 0.84, 0.54] }
+          { orbitR: 340, orbitSpd: 0.11, orbitPh: 0.3, bhR: 26, tilt: [1.15, 0.3, 0.2], c: [0.98, 0.68, 0.38] },
+          { orbitR: 385, orbitSpd: -0.09, orbitPh: 1.7, bhR: 30, tilt: [0.85, -0.4, 0.5], c: [0.74, 0.54, 1.0] },
+          { orbitR: 420, orbitSpd: 0.10, orbitPh: 3.1, bhR: 24, tilt: [1.4, 0.2, -0.4], c: [0.48, 0.90, 1.0] },
+          { orbitR: 360, orbitSpd: -0.13, orbitPh: 4.5, bhR: 28, tilt: [0.95, 0.5, 0.1], c: [0.98, 0.52, 0.72] },
+          { orbitR: 450, orbitSpd: 0.08, orbitPh: 5.4, bhR: 25, tilt: [1.22, -0.2, 0.3], c: [0.96, 0.84, 0.54] }
         ];
         for (var ci = 0; ci < compSpecs.length; ci++) {
           var cp = compSpecs[ci];
-          for (var dCore = 0; dCore < 90; dCore++) {
+          for (var dCore = 0; dCore < 100; dCore++) {
             var dcR = Math.pow(hash(sSeed, ci * 100 + dCore, 5), 0.5) * (cp.bhR * 0.85);
-            addOrbPt(megaX, megaY, megaZ, hash(sSeed, dCore, 6) * 3.1, hash(sSeed, dCore, 7) * 3.1, 0, dcR, 0.15, hash(sSeed, dCore, 8) * 6.28, 0.01, 0.01, 0.03, 3.8, cp.orbitR, cp.orbitSpd, cp.orbitPh);
+            addOrbPt(megaX, megaY, megaZ, hash(sSeed, dCore, 6) * 3.1, hash(sSeed, dCore, 7) * 3.1, 0, dcR, 0.15, hash(sSeed, dCore, 8) * 6.28, 0.01, 0.01, 0.03, 4.2, cp.orbitR, cp.orbitSpd, cp.orbitPh);
           }
-          for (var crPt = 0; crPt < 220; crPt++) {
+          for (var crPt = 0; crPt < 240; crPt++) {
             var rComp = cp.bhR + Math.pow(hash(sSeed, ci * 300 + crPt, 9), 1.4) * (cp.bhR * 1.9);
             var phComp = hash(sSeed, ci * 300 + crPt, 10) * Math.PI * 2;
             var hComp = 1 - (rComp - cp.bhR) / (cp.bhR * 1.9);
-            addOrbPt(megaX, megaY, megaZ, cp.tilt[0], cp.tilt[1], cp.tilt[2], rComp, 0.85 * (cp.bhR / rComp), phComp, cp.c[0] * (0.7 + 0.3 * hComp), cp.c[1] * (0.65 + 0.35 * hComp), cp.c[2], 1.8 + hComp * 1.1, cp.orbitR, cp.orbitSpd, cp.orbitPh);
+            addOrbPt(megaX, megaY, megaZ, cp.tilt[0], cp.tilt[1], cp.tilt[2], rComp, 0.85 * (cp.bhR / rComp), phComp, cp.c[0] * (0.7 + 0.3 * hComp), cp.c[1] * (0.65 + 0.35 * hComp), cp.c[2], 2.0 + hComp * 1.2, cp.orbitR, cp.orbitSpd, cp.orbitPh);
           }
         }
       }
 
-      // High-altitude surrounding horizon ring canopy (kept high overhead so nothing intersects the boardwalk!)
-      var wrapCenterZ = zMid + 40;
-      for (var ew = 0; ew < 780; ew++) {
-        var ewRad = 240 + hash(sSeed, ew, 11) * 115;
-        var ewPh = hash(sSeed, ew, 12) * Math.PI * 2;
-        var isGold = ew % 3 !== 0;
-        addOrbPt(cx, dy + 110, wrapCenterZ, 1.48, 0.12 + (ew % 5) * 0.05, -0.10, ewRad, 0.14 + (ew % 4) * 0.03, ewPh, isGold ? 0.96 : 0.64, isGold ? 0.72 : 0.44, isGold ? 0.38 : 0.98, 2.2);
-      }
       // Upward anti-gravity dimensional dust & warped rift embers across both Act 14 & Act 15
-      for (var ag = 0; ag < 260; ag++) {
+      for (var ag = 0; ag < 280; ag++) {
         var agz = z0 + 20 + hash(sSeed, ag, 13) * (span - 40);
         var agx = pathX(agz) + (hash(sSeed, ag, 14) - 0.5) * 320;
         addSt(agx, dy - 2, agz, (hash(sSeed, ag, 15) - 0.5) * 18, 65 + hash(sSeed, ag, 16) * 75, (hash(sSeed, ag, 17) - 0.5) * 18, 1.0, ag % 2 === 0 ? 0.76 : 0.98, ag % 2 === 0 ? 0.54 : 0.78, ag % 2 === 0 ? 1.0 : 0.44, hash(sSeed, ag, 18));
       }
 
       if (isAct14) {
-        // 14 // SINGULARITY HARBOR — Elevated Causeway Bridge + High Sky-Vault Threshold Arch (never cutting the path!)
+        // 14 // SINGULARITY HARBOR — Clean Elevated Causeway Bridge & Star-Crowned Columns (no ring trapping the bridge!)
         addBackdropRange([0.07, 0.06, 0.16], [0.26, 0.22, 0.44], 420);
         addNaturalPath('boardwalk', [0.22, 0.20, 0.28], [0.96, 0.80, 0.56]);
         addRiverBridge(z0 + 90, z1 - 90, dy - 6.5, 5);
         addPond(cx, dy - 6.5, zMid, 225, 310, [0.02, 0.04, 0.10], [0.78, 0.74, 0.98], 6200, [[cx, zMid]]);
         addOrganicTerrain([0.06, 0.05, 0.14], [0.18, 0.14, 0.32], 3200, null, 0, dy - 6.5, [cx, zMid, 230, 315]);
-        // High sky-vault portal framing the heavens ABOVE the bridge (bottom sits well above walkway!)
-        var pZ = z0 + 95, pX = pathX(pZ);
-        for (var pr = 0; pr < 360; pr++) {
-          var pAng = (pr / 360) * Math.PI * 2;
-          addOrbPt(pX, dy + 68, pZ, 0.04, 0.02, 0.0, 44 + (pr % 5) * 2.4, (pr % 2 === 0 ? 0.55 : -0.45), pAng, pr % 2 === 0 ? 0.54 : 0.98, pr % 2 === 0 ? 0.88 : 0.72, 1.0, 2.4);
-        }
         addColumn(cx - 88, dy - 18, zMid - 20, 8.8, 4.4, 114, [0.24, 0.24, 0.36], 320, true);
         addG(cx - 88, dy + 96, zMid - 20, 0.96, 0.84, 0.52, 4.0);
+        zoneLanterns.push({ x: cx - 88, y: dy + 40, z: zMid - 20, rad: 95, r: 0.96, g: 0.82, b: 0.48 });
         addColumn(cx + 92, dy - 18, zMid + 30, 8.8, 4.4, 114, [0.24, 0.24, 0.36], 320, true);
         addG(cx + 92, dy + 96, zMid + 30, 0.96, 0.84, 0.52, 4.0);
+        zoneLanterns.push({ x: cx + 92, y: dy + 40, z: zMid + 30, rad: 95, r: 0.96, g: 0.82, b: 0.48 });
         addPersistentForest(null, 0, [cx, zMid, 245, 340], [0.14, 0.28, 0.36]);
       } else {
-        // 15 // CRYSTAL ENERGY BASIN — Warped Dimensional Amethyst Spires + Off-Path Arcane Core under Orbiting Black Holes!
+        // 15 // CRYSTAL ENERGY BASIN — Warped Amethyst Spires + Radiant Biblically Accurate Angel (Ophanim) High in Open Sky!
         addBackdropRange([0.14, 0.08, 0.26], [0.42, 0.24, 0.62], 450);
         addNaturalPath('trail', [0.22, 0.18, 0.32], [0.86, 0.54, 1.0]);
         addOrganicTerrain([0.13, 0.08, 0.22], [0.28, 0.16, 0.44], 5800, null, 0, null);
+        var angelX = cx - 108, angelY = dy + 128, angelZ = zMid + 65;
         for (var cr15 = 0; cr15 < 26; cr15++) {
           var cz15 = z0 + 40 + cr15 * 30, cs15 = cr15 % 2 === 0 ? -1 : 1;
-          var cx15 = pathX(cz15) + cs15 * (48 + hash(sSeed, cr15, 1) * 66), ch15 = 52 + hash(sSeed, cr15, 2) * 92;
-          if (Math.abs(cx15 - (cx - 125)) < 46 && Math.abs(cz15 - zMid) < 46) continue;
+          var cx15 = pathX(cz15) + cs15 * (48 + hash(sSeed, cr15, 1) * 66), ch15 = 52 + hash(sSeed, cr15, 2) * 86;
+          if (Math.hypot(cx15 - angelX, cz15 - angelZ) < 105) continue;
           addColumn(cx15, dy - 6, cz15, 8.4, 0.6, ch15 + 3, [0.68, 0.40, 0.96], 250, true);
           addG(cx15, dy + ch15 * 0.85, cz15, 0.88, 0.56, 1.0, 3.4);
           for (var en = 0; en < 36; en++) {
@@ -1379,29 +1511,67 @@
             addSt(cx15 + Math.cos(ea15) * 3, dy + ch15 * 0.6, cz15 + Math.sin(ea15) * 3, Math.cos(ea15) * 14, 42 + hash(sSeed, en, 2) * 24, Math.sin(ea15) * 14, 1.0, 0.82, 0.54, 1.0, hash(sSeed, en, 3));
           }
         }
-        // Floating warped dimensional shards suspended in zero-gravity above the canyon
+        // Floating warped dimensional shards suspended cleanly away from the Ophanim angel
         for (var sh15 = 0; sh15 < 14; sh15++) {
           var sz15 = z0 + 60 + sh15 * 52, ss15 = sh15 % 2 === 0 ? -1 : 1;
           var sx15 = pathX(sz15) + ss15 * (38 + hash(sSeed, sh15, 4) * 58);
           var sy15 = dy + 44 + hash(sSeed, sh15, 5) * 48;
+          if (Math.hypot(sx15 - angelX, sy15 - angelY, sz15 - angelZ) < 92) continue;
           addCliffMound(sx15, sy15, sz15, 8, 16, 8, [0.22, 0.14, 0.36], [0.76, 0.54, 1.0], 120);
         }
-        // 3-Circle Arcane Core positioned cleanly off the path on the left vista (never sliced or blocking the trail!)
-        var orbX = cx - 125, orbY = dy + 68, orbZ = zMid;
-        addG(orbX, orbY, orbZ, 0.92, 0.72, 1.0, 5.4);
-        var orbRings = [
-          { r: 30, tx: 0.45, ty: 0.2, tz: 0.1, spd: 0.55, c: [0.86, 0.54, 1.0] },
-          { r: 22, tx: -0.65, ty: 0.4, tz: -0.3, spd: -0.78, c: [0.54, 0.90, 1.0] },
-          { r: 15, tx: 0.2, ty: -0.8, tz: 0.5, spd: 1.05, c: [0.98, 0.76, 0.96] }
+        // BIBLICALLY ACCURATE ANGEL (OPHANIM): Blazing Seraphic Core + 4 Eye-Studded Interlocking Spinning Wheels + 6 Radiant Wings + Radiating Light!
+        for (var scA = 0; scA < 42; scA++) {
+          var aTh = hash(sSeed + 91, scA, 1) * Math.PI * 2, aPh = Math.acos(2 * hash(sSeed + 91, scA, 2) - 1), aR = hash(sSeed + 91, scA, 3) * 6.8;
+          addG(angelX + Math.sin(aPh) * Math.cos(aTh) * aR, angelY + Math.cos(aPh) * aR, angelZ + Math.sin(aPh) * Math.sin(aTh) * aR, 1.0, 0.94, 0.72, 5.2, 1.0);
+        }
+        var ophWheels = [
+          { r: 44, tx: 0.42, ty: 0.18, tz: 0.12, spd: 0.52, c: [1.0, 0.82, 0.38], eyes: 10 },
+          { r: 34, tx: -0.68, ty: 0.44, tz: -0.32, spd: -0.74, c: [0.54, 0.94, 1.0], eyes: 8 },
+          { r: 24, tx: 0.24, ty: -0.82, tz: 0.54, spd: 0.98, c: [0.98, 0.72, 0.98], eyes: 6 },
+          { r: 15, tx: 0.88, ty: 0.35, tz: -0.62, spd: -1.25, c: [1.0, 0.96, 0.82], eyes: 4 }
         ];
-        for (var ori = 0; ori < orbRings.length; ori++) {
-          var or = orbRings[ori];
-          for (var op = 0; op < 220; op++) {
-            addOrbPt(orbX, orbY, orbZ, or.tx, or.ty, or.tz, or.r, or.spd, (op / 220) * Math.PI * 2, or.c[0], or.c[1], or.c[2], 2.2);
+        for (var owi = 0; owi < ophWheels.length; owi++) {
+          var ow = ophWheels[owi];
+          for (var owp = 0; owp < 320; owp++) {
+            var owPh = (owp / 320) * Math.PI * 2;
+            var bandOff = (owp % 3 - 1) * 1.15;
+            addOrbPt(angelX, angelY, angelZ, ow.tx, ow.ty, ow.tz, ow.r + bandOff, ow.spd, owPh, ow.c[0], ow.c[1], ow.c[2], 2.75);
+          }
+          // Blazing All-Seeing Eyes studded along each spinning Ophanim wheel!
+          for (var ei = 0; ei < ow.eyes; ei++) {
+            var ePh = (ei / ow.eyes) * Math.PI * 2;
+            addOrbPt(angelX, angelY, angelZ, ow.tx, ow.ty, ow.tz, ow.r, ow.spd, ePh, 1.0, 0.98, 0.88, 5.4);
+            addOrbPt(angelX, angelY, angelZ, ow.tx, ow.ty, ow.tz, ow.r, ow.spd, ePh + 0.03, 0.38, 0.96, 1.0, 4.2);
+            addOrbPt(angelX, angelY, angelZ, ow.tx, ow.ty, ow.tz, ow.r, ow.spd, ePh - 0.03, 0.98, 0.74, 0.28, 4.0);
           }
         }
+        // 6 Sweeping Radiant Feathered Seraph Wings fanning out from the core
+        for (var wg = 0; wg < 6; wg++) {
+          var wgAng = (wg / 6) * Math.PI * 2 + 0.25;
+          var wgElev = (wg % 2 === 0 ? 0.34 : -0.22);
+          for (var fp = 0; fp < 65; fp++) {
+            var fu = fp / 64;
+            var reach = 12 + fu * 52;
+            var arcY = Math.sin(fu * Math.PI * 0.85) * 14 + reach * wgElev;
+            var wxF = angelX + Math.cos(wgAng) * reach;
+            var wyF = angelY + arcY;
+            var wzF = angelZ + Math.sin(wgAng) * reach * 0.55;
+            addWd(wxF, wyF, wzF, 1.0, 0.90 - fu * 0.22, 0.62 + fu * 0.36, 1.8 * fu, wg * 1.1 + fu * 3.0);
+            if (fp % 3 === 0) addG(wxF, wyF, wzF, 1.0, 0.88, 0.64, 2.8 + (1 - fu) * 1.2, 1.0);
+          }
+        }
+        // Radiating beams & angelic energy sparks streaming outward in all directions
+        for (var ryA = 0; ryA < 180; ryA++) {
+          var rTh = hash(sSeed + 95, ryA, 1) * Math.PI * 2, rPh = Math.acos(2 * hash(sSeed + 95, ryA, 2) - 1);
+          var rSpd = 38 + hash(sSeed + 95, ryA, 3) * 44;
+          var vxA = Math.sin(rPh) * Math.cos(rTh) * rSpd, vyA = Math.cos(rPh) * rSpd, vzA = Math.sin(rPh) * Math.sin(rTh) * rSpd;
+          var isGoldRay = ryA % 2 === 0;
+          addSt(angelX, angelY, angelZ, vxA, vyA, vzA, 1.0, isGoldRay ? 1.0 : 0.56, isGoldRay ? 0.88 : 0.96, isGoldRay ? 0.52 : 1.0, hash(sSeed + 95, ryA, 4));
+        }
+        zoneLanterns.push({ x: angelX, y: angelY - 24, z: angelZ, rad: 165, r: 1.0, g: 0.86, b: 0.56 });
         addPersistentForest(null, 0, null, [0.20, 0.26, 0.42]);
       }
+    } else if (realmIdx === 12) {
     } else if (realmIdx === 12) {
       // 16 // TIDAL CAUSEWAY & DUSK REEF (elevated causeway bridge above the clear coral lagoon!)
       addBackdropRange([0.08, 0.14, 0.20], [0.24, 0.34, 0.40], 370);
@@ -1435,6 +1605,8 @@
       addSpillwayCascade(cx - 120, cx - 74, dy + 118, zMid - 12, 20, dy - 18.0, [0.68, 0.92, 1.0], 1300);
       addSpillwayCascade(cx + 122, cx + 76, dy + 110, zMid + 35, 18, dy - 18.0, [0.68, 0.92, 1.0], 1200);
       addPersistentForest(r17, 56, [cx, zMid, 122, 185], [0.11, 0.35, 0.30]);
+      addAuroraCurtains(0.45);
+      addSkyLightning(4, [0.68, 0.90, 1.0]);
     } else if (realmIdx === 14) {
       // 18 // THE HALF-SUNKEN ORRERY (elevated sanctuary bridge over the golden mirror basin; Orrery rooted solidly on island plinth off-path!)
       addBackdropRange([0.10, 0.13, 0.20], [0.28, 0.34, 0.46], 440);
@@ -1516,12 +1688,14 @@
       group.add(obPts);
     }
     makePoints(wdPos, wdCol, shaders.windMat, 1, { aAmp: wdAmp, aPhase: wdPhase });
+    if (auPos.length) makePoints(auPos, auCol, shaders.auroraMat, 2, { aAmp: auAmp, aPhase: auPhase, aSize: auSize });
+    if (ltPos.length) makePoints(ltPos, ltCol, shaders.lightningMat, 2, { aPhase: ltPhase, aSize: ltSize });
 
     return {
       group: group, meta: meta, zMin: z0 - 140, zMax: z1 + 140,
-      visMax: realmIdx === 10 ? (z1 + 1400) : (z1 + 140),
+      visMax: realmIdx === 10 ? (z1 + 2800) : (z1 + 140),
       lanterns: zoneLanterns,
-      particleCount: (sPos.length + gPos.length + dwPos.length + wPos.length + stPos.length + rnPos.length + obCenter.length + wdPos.length) / 3
+      particleCount: (sPos.length + gPos.length + dwPos.length + wPos.length + stPos.length + rnPos.length + obCenter.length + wdPos.length + auPos.length + ltPos.length) / 3
     };
   }
 

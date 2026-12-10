@@ -93,6 +93,9 @@ test('engine uses pure Three.js Points, persistent forest across acts, inverted 
   assert.match(rSrc, /trunkOcc/);
   assert.match(rSrc, /uLanternPos/);
   assert.match(rSrc, /aPulse/);
+  assert.match(rSrc, /auroraMat/);
+  assert.match(rSrc, /lightningMat/);
+  assert.match(rSrc, /addSkyLightning/);
   assert.doesNotMatch(rSrc, /terrainMeshMat|barkMat|stoneDarkMat|waterSurfaceMat/);
   assert.doesNotMatch(rSrc, /z0 - 24/);
   assert.doesNotMatch(rSrc, /addOccBox/);

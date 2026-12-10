@@ -606,17 +606,36 @@
 
       var shaders = Realms.createShaders(THREE, sharedUniforms);
 
-      // ---- STARRY NIGHT SKY DOME (2600 crisp stars + Singularity gravitational lensing warp!) ----
+      // ---- STARRY NIGHT SKY DOME + LUMINOUS MILKY WAY BAND + SHOOTING STARS ----
       var skyPos = [], skyCol = [], skySize = [];
-      for (var si = 0; si < 2600; si++) {
+      for (var si = 0; si < 3400; si++) {
         var theta = hash(41, si, 1) * Math.PI * 2;
         var phi = Math.pow(hash(41, si, 2), 0.72) * Math.PI * 0.46;
         var rSky = 1400 + hash(41, si, 3) * 340;
         skyPos.push(Math.cos(theta) * Math.cos(phi) * rSky, 60 + Math.sin(phi) * rSky, Math.sin(theta) * Math.cos(phi) * rSky);
         var kind = hash(41, si, 4);
-        if (kind < 0.16) { skyCol.push(0.28, 0.48, 0.68); skySize.push(4.8); }
-        else if (kind < 0.34) { skyCol.push(0.98, 0.88, 0.70); skySize.push(2.4 + hash(41, si, 5) * 1.4); }
+        if (kind < 0.18) { skyCol.push(0.28, 0.48, 0.68); skySize.push(4.8); }
+        else if (kind < 0.36) { skyCol.push(0.98, 0.88, 0.70); skySize.push(2.4 + hash(41, si, 5) * 1.4); }
         else { skyCol.push(0.76, 0.88, 1.0); skySize.push(1.6 + hash(41, si, 5) * 1.6); }
+      }
+      // Diagonal Milky Way cosmic nebula band & warm/cyan distant star clusters
+      for (var mw = 0; mw < 1200; mw++) {
+        var uMw = (hash(42, mw, 1) - 0.5) * Math.PI * 0.95;
+        var vMw = (hash(42, mw, 2) + hash(42, mw, 3) - 1.0) * 0.17;
+        var rMw = 1480 + hash(42, mw, 4) * 240;
+        var mx = Math.sin(uMw) * rMw;
+        var my = Math.cos(uMw) * Math.cos(vMw) * rMw * 0.82 + 180;
+        var mz = Math.sin(vMw) * rMw + Math.sin(uMw * 1.2) * 320;
+        if (my < 140) continue;
+        skyPos.push(mx, my, mz);
+        var isDust = mw % 4 === 0;
+        if (isDust) {
+          skyCol.push(0.22 + hash(42, mw, 5) * 0.24, 0.42 + hash(42, mw, 6) * 0.28, 0.78);
+          skySize.push(6.8 + hash(42, mw, 7) * 4.5);
+        } else {
+          skyCol.push(0.84, 0.90, 1.0);
+          skySize.push(1.8 + hash(42, mw, 7) * 1.8);
+        }
       }
       var skyGeo = new THREE.BufferGeometry();
       skyGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(skyPos), 3));
