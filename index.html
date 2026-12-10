@@ -5306,8 +5306,8 @@
       .is-entering .hero-hud-frame, .is-entering .ch { animation: none; }
     }
   </style>
-  <link rel="stylesheet" href="assets/library-factory.css?v=realms13">
-  <link rel="stylesheet" href="assets/castle-journey.css?v=realms13">
+  <link rel="stylesheet" href="assets/library-factory.css?v=realms14">
+  <link rel="stylesheet" href="assets/castle-journey.css?v=realms14">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"CoreStall","alternateName":"Seth Barton / CoreStall","description":"Digital action, wildlife, landscape and drone media. Full-resolution downloads and licensing.","author":{"@type":"Person","name":"Seth Barton"}}</script>
 </head>
 <body>
@@ -9967,9 +9967,9 @@
   })();
   </script>
 
-  <script src="assets/library-factory.js?v=realms13"></script>
-  <script src="assets/forest-realms.js?v=realms13"></script>
-  <script src="assets/castle-journey.js?v=realms13"></script>
+  <script src="assets/library-factory.js?v=realms14"></script>
+  <script src="assets/forest-realms.js?v=realms14"></script>
+  <script src="assets/castle-journey.js?v=realms14"></script>
 
   <script type="module">
   // =========================================================================
@@ -10156,7 +10156,8 @@
         var sy = getSigilPauseY(), my = getMediaPauseY();
         if (sy > 0 && current < sy - window.innerHeight * 0.5) sigilPauseDone = false;
         if (my > 0 && current < my - window.innerHeight * 0.5) mediaPauseDone = false;
-        var scaleNow = walkingNow ? (INPUT_SCALE * 0.48) : INPUT_SCALE;
+        var gravitas = walkingNow ? (typeof window.__corestallGravitas === 'number' ? window.__corestallGravitas : 1) : 1;
+        var scaleNow = walkingNow ? (INPUT_SCALE * 0.48 * gravitas) : INPUT_SCALE;
         if (pauseUntil > now && dy > 0) {
           pausedResumeTarget = clamp(Math.min(current + lead, (pausedResumeTarget != null ? pausedResumeTarget : current) + dy * scaleNow));
           follow(); return;

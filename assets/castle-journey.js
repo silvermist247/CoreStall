@@ -77,6 +77,26 @@
       var u5 = clamp((z - 6480) / 260, 0, 1);
       base += (1 - Math.cos(u5 * Math.PI * 2)) * 3.4;
     }
+    if (z > 7960 && z < 8640) {
+      var u7 = clamp((z - 7960) / 680, 0, 1);
+      base += (1 - Math.cos(u7 * Math.PI * 2)) * 1.9;
+    }
+    if (z > 10490 && z < 11150) {
+      var u10 = clamp((z - 10490) / 660, 0, 1);
+      base += (1 - Math.cos(u10 * Math.PI * 2)) * 2.1;
+    }
+    if (z > 12160 && z < 12840) {
+      var u12 = clamp((z - 12160) / 680, 0, 1);
+      base += (1 - Math.cos(u12 * Math.PI * 2)) * 1.8;
+    }
+    if (z > 13030 && z < 13650) {
+      var u13 = clamp((z - 13030) / 620, 0, 1);
+      base += (1 - Math.cos(u13 * Math.PI * 2)) * 2.8;
+    }
+    if (z > 13840 && z < 14480) {
+      var u14 = clamp((z - 13840) / 640, 0, 1);
+      base += (1 - Math.cos(u14 * Math.PI * 2)) * 2.0;
+    }
     return base;
   }
 
@@ -110,11 +130,41 @@
     return h;
   }
 
+  function frissonThresholds(camZ) {
+    // Threshold Compression -> Cathedral Release before monumental realms (Twin Falls, Sky-Arch, Singularity, Orrery)
+    var gates = [2840, 5360, 10400, 13760];
+    var camOffset = 0;
+    var bloom = 0;
+    var gravitas = 1.0;
+    for (var i = 0; i < gates.length; i++) {
+      var d = camZ - gates[i];
+      if (d > -200 && d < 0) {
+        var uPre = (d + 200) / 200;
+        camOffset -= Math.sin(uPre * Math.PI) * 1.8;
+        gravitas = Math.min(gravitas, 0.72);
+      } else if (d >= 0 && d < 260) {
+        var uPost = d / 260;
+        var lift = Math.sin(uPost * Math.PI);
+        camOffset += lift * 2.2;
+        bloom = Math.max(bloom, lift);
+        gravitas = Math.min(gravitas, 0.60 + 0.40 * (1 - lift));
+      }
+    }
+    // Landmark gravitas slow-down at Black Tarn crest & Orrery sanctuary
+    if (camZ > 840 && camZ < 1020) gravitas = Math.min(gravitas, 0.68);
+    if (camZ > 14000 && camZ < 14350) {
+      gravitas = Math.min(gravitas, 0.62);
+      bloom = Math.max(bloom, Math.sin(((camZ - 14000) / 350) * Math.PI) * 0.9);
+    }
+    return { camOffset: camOffset, bloom: bloom, gravitas: gravitas };
+  }
+
   function cameraState(p) {
     p = clamp(p, 0, 1);
     var camZ = p * TOTAL_END_Z;
     var camX = pathX(camZ);
-    var camY = walkDeckY(camZ) + 12.5 + (camZ <= FOREST_END_Z ? Math.sin(p * Math.PI * 160) * 0.28 : 0);
+    var fr = frissonThresholds(camZ);
+    var camY = walkDeckY(camZ) + 12.5 + fr.camOffset + (camZ <= FOREST_END_Z ? Math.sin(p * Math.PI * 160) * 0.28 : 0);
 
     var az = Math.min(TOTAL_END_Z + 140, camZ + 145);
     var lookX = pathX(az);
@@ -233,6 +283,7 @@
     var keysHeld = { w: false, s: false }, walkKeyVel = 0;
     var isDragging = false, lastPtrX = 0, lastPtrY = 0;
     var engine = null, initStarted = false;
+    var lastMotionMs = 0, lastScrollVal = 0, rainClock = 0, prevDrawMs = 0, lastChimeAct = -1;
 
     var audioState = null;
     function startAmbientAudio() {
@@ -240,30 +291,90 @@
       if (!AC || audioState) return;
       try {
         var ctx = new AC();
+        var master = ctx.createGain();
+        master.gain.value = 0.85;
+        master.connect(ctx.destination);
+
+        // Layer A: Pink-ish nocturnal wind & waterfall cascade noise
         var buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
         var data = buf.getChannelData(0);
-        for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        var b0 = 0, b1 = 0;
+        for (var i = 0; i < data.length; i++) {
+          var w = Math.random() * 2 - 1;
+          b0 = 0.992 * b0 + w * 0.08;
+          b1 = 0.96 * b1 + w * 0.14;
+          data[i] = clamp(b0 + b1 + w * 0.2, -1, 1);
+        }
         var noise = ctx.createBufferSource();
         noise.buffer = buf; noise.loop = true;
         var filter = ctx.createBiquadFilter();
-        filter.type = 'bandpass'; filter.frequency.value = 340; filter.Q.value = 0.8;
+        filter.type = 'bandpass'; filter.frequency.value = 320; filter.Q.value = 0.7;
         var gain = ctx.createGain();
         gain.gain.value = 0.0001;
-        noise.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+        noise.connect(filter); filter.connect(gain); gain.connect(master);
         noise.start();
-        audioState = { ctx: ctx, filter: filter, gain: gain };
+
+        // Layer B: Warm sub-bass frisson drone (55Hz A1 + 82.5Hz E2 harmonic fifth)
+        var subOsc1 = ctx.createOscillator(), subOsc2 = ctx.createOscillator();
+        subOsc1.type = 'sine'; subOsc1.frequency.value = 55.0;
+        subOsc2.type = 'triangle'; subOsc2.frequency.value = 82.5;
+        var subFilter = ctx.createBiquadFilter();
+        subFilter.type = 'lowpass'; subFilter.frequency.value = 140;
+        var subGain = ctx.createGain();
+        subGain.gain.value = 0.0001;
+        subOsc1.connect(subFilter); subOsc2.connect(subFilter);
+        subFilter.connect(subGain); subGain.connect(master);
+        subOsc1.start(); subOsc2.start();
+
+        audioState = { ctx: ctx, master: master, filter: filter, gain: gain, subGain: subGain, subOsc1: subOsc1, subOsc2: subOsc2 };
       } catch (e) {}
     }
+
+    function triggerChime(act) {
+      if (!audioState || audioState.ctx.state === 'suspended') return;
+      try {
+        var ctx = audioState.ctx, t0 = ctx.currentTime;
+        var isCosmic = act >= 14;
+        var chord = isCosmic ? [138.59, 207.65, 311.13, 415.30] : [293.66, 440.0, 659.25, 739.99];
+        for (var ci = 0; ci < chord.length; ci++) {
+          var osc = ctx.createOscillator(), cg = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(chord[ci], t0 + ci * 0.14);
+          cg.gain.setValueAtTime(0.0001, t0 + ci * 0.14);
+          cg.gain.exponentialRampToValueAtTime(0.011 / (1 + ci * 0.35), t0 + ci * 0.14 + 0.06);
+          cg.gain.exponentialRampToValueAtTime(0.0001, t0 + ci * 0.14 + 3.2);
+          osc.connect(cg); cg.connect(audioState.master);
+          osc.start(t0 + ci * 0.14);
+          osc.stop(t0 + ci * 0.14 + 3.4);
+        }
+      } catch (e) {}
+    }
+
     function updateAudio(st, active) {
       if (!audioState) return;
+      if (audioState.ctx.state === 'suspended') {
+        try { audioState.ctx.resume(); } catch (e) {}
+      }
       var t = audioState.ctx.currentTime;
       if (!active || st.p >= 0.985) {
         audioState.gain.gain.setTargetAtTime(0.0001, t, 0.25);
+        audioState.subGain.gain.setTargetAtTime(0.0001, t, 0.35);
         return;
       }
+      if (st.act !== lastChimeAct) {
+        lastChimeAct = st.act;
+        triggerChime(st.act);
+      }
       var isWaterfall = st.realmIdx === 1 || st.realmIdx === 4 || st.realmIdx === 13;
-      audioState.filter.frequency.setTargetAtTime(isWaterfall ? 680 : 320, t, 0.25);
-      audioState.gain.gain.setTargetAtTime(isWaterfall ? 0.018 : 0.008, t, 0.25);
+      var isRiver = st.realmIdx === 2 || st.realmIdx === 5 || st.realmIdx === 8 || st.realmIdx === 9;
+      var preSingularityHush = st.camZ > 10180 && st.camZ < 10430 ? 0.18 : 1.0;
+      var windVol = (isWaterfall ? 0.024 : (isRiver ? 0.015 : 0.009)) * preSingularityHush;
+      var subVol = (st.realmIdx >= 10 ? 0.022 : 0.011) * preSingularityHush;
+      audioState.filter.frequency.setTargetAtTime(isWaterfall ? 720 : (isRiver ? 480 : 300), t, 0.25);
+      audioState.gain.gain.setTargetAtTime(windVol, t, 0.25);
+      audioState.subGain.gain.setTargetAtTime(subVol, t, 0.35);
+      audioState.subOsc1.frequency.setTargetAtTime(st.realmIdx >= 10 && st.realmIdx <= 11 ? 46.25 : 55.0, t, 0.6);
+      audioState.subOsc2.frequency.setTargetAtTime(st.realmIdx >= 10 && st.realmIdx <= 11 ? 69.30 : 82.5, t, 0.6);
     }
 
     function showPrompt() {
@@ -442,22 +553,29 @@
 
       var sharedUniforms = {
         uTime: { value: 0 },
+        uRainTime: { value: 0 },
         uPixelRatio: { value: pr },
         uScale: { value: vh * 0.5 },
         uFogColor: { value: new THREE.Color(0x070d15) },
         uFogDensity: { value: 0.00070 },
         uSkyAlpha: { value: 0.94 },
-        uRainIntensity: { value: 0.15 }
+        uRainIntensity: { value: 0.15 },
+        uFrissonBloom: { value: 0.0 },
+        uSingularity: { value: 0.0 }
       };
 
       var occMat = new THREE.MeshBasicMaterial({
         colorWrite: false, depthWrite: true,
         polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4
       });
+      var barkMat = new THREE.MeshBasicMaterial({ color: 0x150d08 });
+      var moundMat = new THREE.MeshBasicMaterial({ color: 0x060b10 });
+      var stoneMat = new THREE.MeshBasicMaterial({ color: 0x0d1218 });
+      var floorMeshMat = new THREE.MeshBasicMaterial({ vertexColors: true });
 
       var shaders = Realms.createShaders(THREE, sharedUniforms);
 
-      // ---- STARRY NIGHT SKY DOME (2600 crisp stars + Milky Way band!) ----
+      // ---- STARRY NIGHT SKY DOME (2600 crisp stars + Singularity gravitational lensing warp!) ----
       var skyPos = [], skyCol = [], skySize = [];
       for (var si = 0; si < 2600; si++) {
         var theta = hash(41, si, 1) * Math.PI * 2;
@@ -477,10 +595,15 @@
         uniforms: sharedUniforms,
         vertexShader: [
           'attribute vec3 color; attribute float aSize;',
-          'uniform float uTime; uniform float uPixelRatio; uniform float uScale;',
+          'uniform float uTime; uniform float uPixelRatio; uniform float uScale; uniform float uSingularity;',
           'varying vec3 vCol; varying float vSize;',
           'void main(){',
           '  vec3 p = position; p.x += sin(uTime * 0.04 + position.z * 0.01) * 3.0;',
+          '  if(uSingularity > 0.01){',
+          '    float ang = uSingularity * 0.28 * (p.y / 1400.0);',
+          '    float ca = cos(ang), sa = sin(ang);',
+          '    p.xz = vec2(p.x * ca - p.z * sa, p.x * sa + p.z * ca);',
+          '  }',
           '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
           '  vCol = color; vSize = aSize;',
           '  gl_PointSize = clamp((aSize * uScale / max(1.0, -mv.z)) * uPixelRatio, 1.1, 5.4);',
@@ -513,21 +636,33 @@
       function addP(x, y, z, r, g, b, sz) { wPos.push(x, y, z); wCol.push(r, g, b); wSize.push(sz || 1.45); }
       function addG(x, y, z, r, g, b, sz) { gPos.push(x, y, z); gCol.push(r, g, b); gSize.push(sz || 2.2); }
 
-      var terrOccGeo = new THREE.PlaneGeometry(2800, 2240, 110, 100);
-      terrOccGeo.rotateX(-Math.PI / 2);
-      terrOccGeo.translate(0, 0, 1020);
-      var tPos = terrOccGeo.attributes.position;
-      for (var vi = 0; vi < tPos.count; vi++) tPos.setY(vi, terrainHeight(tPos.getX(vi), tPos.getZ(vi)) - 2.2);
-      var terrOccMesh = new THREE.Mesh(terrOccGeo, occMat);
-      terrOccMesh.renderOrder = 0;
-      forestGroup.add(terrOccMesh);
+      // Solid opaque dark nocturnal forest terrain mesh (blocks stars & pond beds from bleeding through hills!)
+      var terrGeo = new THREE.PlaneGeometry(2800, 2240, 110, 100);
+      terrGeo.rotateX(-Math.PI / 2);
+      terrGeo.translate(0, 0, 1020);
+      var tPos = terrGeo.attributes.position;
+      var tCols = new Float32Array(tPos.count * 3);
+      for (var vi = 0; vi < tPos.count; vi++) {
+        var txV = tPos.getX(vi), tzV = tPos.getZ(vi);
+        var tyV = terrainHeight(txV, tzV) - 0.45;
+        tPos.setY(vi, tyV);
+        var inTrail = Math.abs(txV - pathX(clamp(tzV, 0, FOREST_END_Z))) < 12;
+        var slopeV = clamp(tyV / 65, 0, 1);
+        tCols[vi * 3] = inTrail ? 0.08 : (0.025 + 0.035 * slopeV);
+        tCols[vi * 3 + 1] = inTrail ? 0.065 : (0.065 + 0.055 * slopeV);
+        tCols[vi * 3 + 2] = inTrail ? 0.055 : (0.055 + 0.045 * slopeV);
+      }
+      terrGeo.setAttribute('color', new THREE.BufferAttribute(tCols, 3));
+      var terrMesh = new THREE.Mesh(terrGeo, floorMeshMat);
+      terrMesh.renderOrder = 0;
+      forestGroup.add(terrMesh);
 
-      // Colossal Alpine Mountains framing the Forest valley (340-460u tall)
+      // Colossal Alpine Mountains framing the Forest valley (solid tapered ConeGeometry cores + snow ridges)
       for (var fm = 0; fm < 6; fm++) {
         var fSide = fm % 2 === 0 ? -1 : 1, fmz = 220 + fm * 310;
         var fmx = pathX(fmz) + fSide * (380 + hash(14, fm, 1) * 140), fmh = 340 + hash(14, fm, 2) * 120;
-        var mOcc = new THREE.Mesh(new THREE.BoxGeometry(220, fmh * 0.78, 220), occMat);
-        mOcc.position.set(fmx, fmh * 0.39 - 16, fmz); mOcc.renderOrder = 0; forestGroup.add(mOcc);
+        var mCone = new THREE.Mesh(new THREE.ConeGeometry(135, fmh * 0.90, 9), moundMat);
+        mCone.position.set(fmx, fmh * 0.45 - 16, fmz); mCone.renderOrder = 0; forestGroup.add(mCone);
         for (var mp = 0; mp < 1600; mp++) {
           var mu = Math.pow(hash(14, fm * 2000 + mp, 1), 0.82), ma = hash(14, fm * 2000 + mp, 2) * Math.PI * 2;
           var mr = (0.35 + hash(14, fm * 2000 + mp, 3) * 0.65) * (1 - mu * 0.85) * (0.75 + Math.abs(Math.cos(ma * 2.5 + mu * 2)) * 0.35);
@@ -570,7 +705,13 @@
         var leanX = (hash(2, ti, 1) - 0.5) * 3.0 * sc;
         var leanZ = (hash(2, ti, 2) - 0.5) * 3.0 * sc;
         var trunkH = 30 * sc;
-        // Gnarled curved bark trunk + flared buttress roots (no black BoxGeometry cutouts!)
+        // Solid tapered cylindrical wooden trunk core + dense outer bark points (solid trunks, zero box cutouts!)
+        var trunkMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.42 * sc, 1.42 * sc, trunkH + 2.0, 7), barkMat);
+        trunkMesh.position.set(tr.x + leanX * 0.5, tr.y + trunkH * 0.5 - 1.0, tr.z + leanZ * 0.5);
+        trunkMesh.rotation.z = -Math.atan2(leanX, trunkH);
+        trunkMesh.rotation.x = Math.atan2(leanZ, trunkH);
+        trunkMesh.renderOrder = 0;
+        forestGroup.add(trunkMesh);
         var barkPts = isGiant ? 96 : (sc >= 1.1 ? 58 : 30);
         for (var bk = 0; bk < barkPts; bk++) {
           var uT = hash(2, ti * 80 + bk, 1);
@@ -578,8 +719,8 @@
           var flare = uT < 0.16 ? (1 - uT / 0.16) * 2.2 * sc : 0;
           var rT = (1.55 * (1 - uT * 0.62) + flare) * sc;
           var curveX = Math.sin(uT * Math.PI) * 0.75 * sc;
-          var bTone = 0.78 + 0.36 * Math.max(0, Math.cos(ba + 0.7));
-          addP(tr.x + leanX * uT + Math.cos(ba) * rT + curveX, tr.y - 1.2 + uT * trunkH, tr.z + leanZ * uT + Math.sin(ba) * rT, 0.28 * bTone, 0.19 * bTone, 0.13 * bTone, isGiant ? 1.7 : 1.45);
+          var bTone = 0.82 + 0.36 * Math.max(0, Math.cos(ba + 0.7));
+          addP(tr.x + leanX * uT + Math.cos(ba) * rT + curveX, tr.y - 1.2 + uT * trunkH, tr.z + leanZ * uT + Math.sin(ba) * rT, 0.32 * bTone, 0.21 * bTone, 0.14 * bTone, isGiant ? 1.7 : 1.45);
         }
         // Real asymmetrical old-growth evergreen bough clusters with inner shadow vs outer moonlight for 3D depth
         var boughLevels = isGiant ? 9 : (sc >= 1.1 ? 6 : 4);
@@ -756,8 +897,37 @@
           }
         }
       }
-      // Liquid mirror water surface: 21,000 directional wave-stroked particles + turquoise shallows -> deep indigo center
-      for (var tp = 0; tp < 21000; tp++) {
+      // Solid reflective Black Tarn water surface mesh so bottom bowls never show through empty air
+      var tarnSeg = 42, tarnRings = 4;
+      var twPos = [TARN_X, TARN_Y - 0.06, TARN_Z], twCol = [0.02, 0.06, 0.12], twEdge = [0.0], twIdx = [];
+      for (var trW = 1; trW <= tarnRings; trW++) {
+        var fracT = trW / tarnRings;
+        for (var saT = 0; saT < tarnSeg; saT++) {
+          var angT = (saT / tarnSeg) * Math.PI * 2, scT = tarnEdgeScale(angT);
+          twPos.push(TARN_X + Math.cos(angT) * fracT * TARN_RX * scT, TARN_Y - 0.06, TARN_Z + Math.sin(angT) * fracT * TARN_RZ * scT);
+          twCol.push(0.02 + 0.04 * fracT, 0.06 + 0.12 * fracT, 0.12 + 0.12 * fracT);
+          twEdge.push(fracT);
+        }
+      }
+      for (var ts0 = 0; ts0 < tarnSeg; ts0++) {
+        var ts1 = (ts0 + 1) % tarnSeg;
+        twIdx.push(0, 1 + ts1, 1 + ts0);
+        for (var tr0 = 0; tr0 < tarnRings - 1; tr0++) {
+          var rA = 1 + tr0 * tarnSeg, rB = 1 + (tr0 + 1) * tarnSeg;
+          twIdx.push(rA + ts0, rA + ts1, rB + ts1, rA + ts0, rB + ts1, rB + ts0);
+        }
+      }
+      var twGeo = new THREE.BufferGeometry();
+      twGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(twPos), 3));
+      twGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(twCol), 3));
+      twGeo.setAttribute('aEdge', new THREE.BufferAttribute(new Float32Array(twEdge), 1));
+      if (twGeo.setIndex) twGeo.setIndex(twIdx);
+      var twMesh = new THREE.Mesh(twGeo, shaders.waterSurfaceMat);
+      twMesh.renderOrder = 1;
+      forestGroup.add(twMesh);
+
+      // Liquid mirror water surface: 12,000 directional wave-stroked particles + turquoise shallows -> deep indigo center
+      for (var tp = 0; tp < 12000; tp++) {
         var ta = hash(22, tp, 1) * Math.PI * 2, trN = Math.sqrt(hash(22, tp, 2));
         var eScW = tarnEdgeScale(ta);
         var wxT = TARN_X + Math.cos(ta) * trN * TARN_RX * eScW;
@@ -773,19 +943,19 @@
         }
       }
 
-      // ---- GRAND ARCHED WOODEN & STONE LANTERN FOOTBRIDGE ANCHORED SOLIDLY ONTO DRY GROUND (z 670..1190) ----
+      // ---- GRAND ARCHED WOODED & STONE LANTERN FOOTBRIDGE ANCHORED SOLIDLY ONTO DRY GROUND (z 670..1190) ----
       var bridgeDeckSpan = BRIDGE_Z1 - BRIDGE_Z0;
       for (var bzSeg = 0; bzSeg < 11; bzSeg++) {
         var zA = BRIDGE_Z0 + (bzSeg / 11) * bridgeDeckSpan;
         var zB = BRIDGE_Z0 + ((bzSeg + 1) / 11) * bridgeDeckSpan;
         var zM = (zA + zB) * 0.5;
         var segLen = (zB - zA) + 2;
-        var deckOcc = new THREE.Mesh(new THREE.BoxGeometry(15.2, 2.2, segLen), occMat);
-        deckOcc.position.set(pathX(zM), walkDeckY(zM) - 1.2, zM);
-        deckOcc.rotation.y = Math.atan2(pathX(zB) - pathX(zA), zB - zA);
-        deckOcc.rotation.x = -Math.atan2(walkDeckY(zB) - walkDeckY(zA), zB - zA);
-        deckOcc.renderOrder = 0;
-        forestGroup.add(deckOcc);
+        var deckSlab = new THREE.Mesh(new THREE.BoxGeometry(15.2, 2.0, segLen), barkMat);
+        deckSlab.position.set(pathX(zM), walkDeckY(zM) - 1.1, zM);
+        deckSlab.rotation.y = Math.atan2(pathX(zB) - pathX(zA), zB - zA);
+        deckSlab.rotation.x = -Math.atan2(walkDeckY(zB) - walkDeckY(zA), zB - zA);
+        deckSlab.renderOrder = 1;
+        forestGroup.add(deckSlab);
       }
       // Solid stone & earth bridgehead abutment ramps at both shorelines (z 665..715 and 1145..1195)
       var abutRanges = [[665, 715], [1145, 1195]];
@@ -793,10 +963,10 @@
         var ab0 = abutRanges[ab][0], ab1 = abutRanges[ab][1];
         var abMid = (ab0 + ab1) * 0.5;
         var abH = walkDeckY(abMid) + 6;
-        var abOcc = new THREE.Mesh(new THREE.BoxGeometry(17.5, abH, (ab1 - ab0) + 4), occMat);
-        abOcc.position.set(pathX(abMid), walkDeckY(abMid) - abH * 0.5 - 0.3, abMid);
-        abOcc.renderOrder = 0;
-        forestGroup.add(abOcc);
+        var abStone = new THREE.Mesh(new THREE.BoxGeometry(17.5, abH, (ab1 - ab0) + 4), stoneMat);
+        abStone.position.set(pathX(abMid), walkDeckY(abMid) - abH * 0.5 - 0.3, abMid);
+        abStone.renderOrder = 0;
+        forestGroup.add(abStone);
         for (var az = ab0; az <= ab1; az += 1.5) {
           var axA = pathX(az), ayA = walkDeckY(az);
           for (var aw = -8.6; aw <= 8.6; aw += 1.4) {
@@ -814,9 +984,9 @@
         var pzBr = pierZs[pi], pxBr = pathX(pzBr), pyBr = walkDeckY(pzBr);
         for (var psBr = -1; psBr <= 1; psBr += 2) {
           var pierX = pxBr + psBr * 7.6;
-          var pOcc = new THREE.Mesh(new THREE.BoxGeometry(4.2, pyBr + 26, 4.2), occMat);
-          pOcc.position.set(pierX, (pyBr - 26) * 0.5, pzBr);
-          pOcc.renderOrder = 0; forestGroup.add(pOcc);
+          var pCyl = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.3, pyBr + 26, 8), stoneMat);
+          pCyl.position.set(pierX, (pyBr - 26) * 0.5, pzBr);
+          pCyl.renderOrder = 0; forestGroup.add(pCyl);
           for (var ppBr = 0; ppBr < 210; ppBr++) {
             var pU = hash(28, pi * 400 + psBr * 200 + ppBr, 1);
             var pA = hash(28, pi * 400 + psBr * 200 + ppBr, 2) * Math.PI * 2;
@@ -1078,6 +1248,82 @@
       addGroupPts(forestGroup, wtPos, wtCol, shaders.waterMat, 2, { aPhase: wtPhase, aKind: wtKind });
       scene.add(forestGroup);
 
+      // ---- ANIMATED SCHOOLS OF DEEP RIVER FISH SWIMMING DOWN THE CONTINUOUS REALM RIVERS ----
+      var rFishSpans = [
+        { z0: 3160, z1: 4480 },
+        { z0: 5400, z1: 7000 },
+        { z0: 8760, z1: 10360 },
+        { z0: 12960, z1: 13720 }
+      ];
+      var riverFishCount = 42, riverFishPtsPer = 8;
+      var riverFishData = [];
+      for (var rf = 0; rf < riverFishCount; rf++) {
+        var spn = rFishSpans[rf % rFishSpans.length];
+        riverFishData.push({
+          z0: spn.z0, z1: spn.z1,
+          uOffset: hash(44, rf, 1),
+          xBias: (hash(44, rf, 2) - 0.5) * 0.65,
+          speed: 14 + hash(44, rf, 3) * 14,
+          depthOff: 1.4 + hash(44, rf, 4) * 3.2,
+          phase: hash(44, rf, 5) * Math.PI * 2,
+          isGold: rf % 3 === 0
+        });
+      }
+      var riverFishPos = new Float32Array(riverFishCount * riverFishPtsPer * 3);
+      var riverFishCol = new Float32Array(riverFishCount * riverFishPtsPer * 3);
+      var riverFishSz = new Float32Array(riverFishCount * riverFishPtsPer);
+      for (var rfi = 0; rfi < riverFishCount; rfi++) {
+        var rGold = riverFishData[rfi].isGold;
+        for (var rfp = 0; rfp < riverFishPtsPer; rfp++) {
+          var rfIdx = (rfi * riverFishPtsPer + rfp) * 3;
+          riverFishCol[rfIdx] = rGold ? 0.98 : 0.44;
+          riverFishCol[rfIdx + 1] = rGold ? 0.74 : 0.94;
+          riverFishCol[rfIdx + 2] = rGold ? 0.34 : 0.92;
+          riverFishSz[rfi * riverFishPtsPer + rfp] = rfp < 4 ? 2.1 : 1.5;
+        }
+      }
+      var riverFishGeo = new THREE.BufferGeometry();
+      riverFishGeo.setAttribute('position', new THREE.BufferAttribute(riverFishPos, 3));
+      riverFishGeo.setAttribute('color', new THREE.BufferAttribute(riverFishCol, 3));
+      riverFishGeo.setAttribute('aSize', new THREE.BufferAttribute(riverFishSz, 1));
+      var riverFishPts = new THREE.Points(riverFishGeo, shaders.staticMat);
+      riverFishPts.frustumCulled = false;
+      riverFishPts.renderOrder = 2;
+      scene.add(riverFishPts);
+
+      // ---- FRISSON "WITNESS" EFFECT: Distant Forest Spirit/Owl Eye Glints That Appear When You Pause ----
+      var witnessCount = 16;
+      var witnessData = [];
+      for (var wi = 0; wi < witnessCount; wi++) {
+        var wz = 220 + wi * 780 + hash(51, wi, 1) * 240;
+        var wSide = wi % 2 === 0 ? -1 : 1;
+        var wx = pathX(wz) + wSide * (42 + hash(51, wi, 2) * 58);
+        var wy = walkDeckY(wz) + 22 + hash(51, wi, 3) * 24;
+        witnessData.push({ x: wx, y: wy, z: wz, side: wSide, phase: hash(51, wi, 4) * Math.PI * 2 });
+      }
+      var witnessPos = new Float32Array(witnessCount * 2 * 3);
+      var witnessCol = new Float32Array(witnessCount * 2 * 3);
+      var witnessSz = new Float32Array(witnessCount * 2);
+      for (var wic = 0; wic < witnessCount; wic++) {
+        var wd = witnessData[wic];
+        for (var eye = 0; eye < 2; eye++) {
+          var wIdx = (wic * 2 + eye) * 3;
+          witnessPos[wIdx] = wd.x + (eye === 0 ? -0.75 : 0.75);
+          witnessPos[wIdx + 1] = wd.y;
+          witnessPos[wIdx + 2] = wd.z;
+          witnessCol[wIdx] = 0; witnessCol[wIdx + 1] = 0; witnessCol[wIdx + 2] = 0;
+          witnessSz[wic * 2 + eye] = 2.6;
+        }
+      }
+      var witnessGeo = new THREE.BufferGeometry();
+      witnessGeo.setAttribute('position', new THREE.BufferAttribute(witnessPos, 3));
+      witnessGeo.setAttribute('color', new THREE.BufferAttribute(witnessCol, 3));
+      witnessGeo.setAttribute('aSize', new THREE.BufferAttribute(witnessSz, 1));
+      var witnessPts = new THREE.Points(witnessGeo, shaders.glowMat);
+      witnessPts.frustumCulled = false;
+      witnessPts.renderOrder = 2;
+      scene.add(witnessPts);
+
       // ---- REALMS 0..14 CONTINUOUS PERSISTENT FOREST PROGRESSION (z 2000..14600) ----
       var zones = [{
         group: forestGroup, zMin: -60, zMax: FOREST_END_Z + 420,
@@ -1101,6 +1347,8 @@
         uniforms: sharedUniforms, ffGeo: ffGeo, ffBase: worldData.fireflies,
         fishGeo: fishGeo, fishData: fishData, frogGeo: frogGeo, frogData: frogData,
         lizardGeo: lizardGeo, lizardData: lizardData,
+        riverFishGeo: riverFishGeo, riverFishData: riverFishData,
+        witnessGeo: witnessGeo, witnessData: witnessData,
         zones: zones, forestGroup: forestGroup, skyDome: skyDome
       };
       queue();
@@ -1168,6 +1416,15 @@
       }
 
       var st = cameraState(Math.max(0, rawP));
+      var frState = frissonThresholds(st.camZ);
+      win.__corestallGravitas = frState.gravitas;
+      if (Math.abs(win.scrollY - lastScrollVal) > 0.6 || Math.abs(walkKeyVel) > 0.25) {
+        lastScrollVal = win.scrollY;
+        lastMotionMs = now;
+      }
+      var idleSec = Math.max(0, (now - lastMotionMs) * 0.001);
+      var witnessLevel = smooth((idleSec - 1.1) / 1.8);
+
       updateHud(st);
       updateAudio(st, true);
 
@@ -1178,7 +1435,14 @@
 
       if (engine) {
         var t = now * 0.001;
+        var dt = prevDrawMs ? clamp((now - prevDrawMs) * 0.001, 0, 0.1) : 0.016;
+        prevDrawMs = now;
+        var isSingularity = st.realmIdx === 10 ? smooth((st.camZ - 10400) / 420) : (st.realmIdx === 11 ? 1.0 - smooth((st.camZ - 11700) / 380) : 0.0);
+        rainClock += dt * (1.0 - isSingularity * 0.78);
         engine.uniforms.uTime.value = t;
+        engine.uniforms.uRainTime.value = rainClock;
+        engine.uniforms.uFrissonBloom.value = frState.bloom;
+        engine.uniforms.uSingularity.value = isSingularity;
 
         if (Realms && Realms.realmBounds) {
           var r8b = Realms.realmBounds(8);
@@ -1209,8 +1473,9 @@
           var pos = engine.ffGeo.attributes.position.array;
           for (var fi = 0; fi < engine.ffBase.length; fi++) {
             var fb = engine.ffBase[fi];
-            pos[fi * 3] = fb.x + Math.sin(t * 1.4 + fb.phase) * 7;
-            pos[fi * 3 + 1] = fb.y + Math.cos(t * 1.1 + fb.phase) * 4;
+            var pull = witnessLevel * 0.35 * Math.exp(-Math.abs(fb.z - (st.camZ + 80)) / 240);
+            pos[fi * 3] = fb.x * (1 - pull) + st.camX * pull + Math.sin(t * 1.4 + fb.phase) * 7;
+            pos[fi * 3 + 1] = fb.y * (1 - pull) + (st.camY + 4) * pull + Math.cos(t * 1.1 + fb.phase) * 4;
           }
           engine.ffGeo.attributes.position.needsUpdate = true;
 
@@ -1323,6 +1588,50 @@
             }
           }
           engine.lizardGeo.attributes.position.needsUpdate = true;
+        }
+
+        // Update 42 animated river fish swimming down continuous realm rivers beneath the bridges
+        if (Realms && Realms.riverInfoAt && engine.riverFishGeo) {
+          var rfArr = engine.riverFishGeo.attributes.position.array;
+          for (var rfi = 0; rfi < engine.riverFishData.length; rfi++) {
+            var rfd = engine.riverFishData[rfi];
+            var rSpan = rfd.z1 - rfd.z0;
+            var rz = rfd.z0 + ((rfd.uOffset * rSpan + t * rfd.speed) % rSpan);
+            var rInf = Realms.riverInfoAt(rz, pathX);
+            if (!rInf) continue;
+            var rx = rInf.x + rfd.xBias * rInf.halfW + Math.sin(t * 1.4 + rfd.phase) * 3.5;
+            var ry = 8.5 - rInf.yDepth - rfd.depthOff + Math.sin(t * 1.8 + rfd.phase) * 0.9;
+            var wagR = Math.sin(t * 6.0 + rfd.phase) * 0.45;
+            var segPts = [
+              [0, 0.1, 1.4], [0, 0.4, 0.5], [0, -0.3, 0.5], [0.45, 0, 0.3], [-0.45, 0, 0.3],
+              [wagR * 0.3, 0, -0.5], [wagR * 0.7, 0.25, -1.2], [wagR, -0.25, -1.7]
+            ];
+            for (var rseg = 0; rseg < 8; rseg++) {
+              var rp3 = segPts[rseg];
+              var rIdx = (rfi * 8 + rseg) * 3;
+              rfArr[rIdx] = rx + rp3[0];
+              rfArr[rIdx + 1] = ry + rp3[1];
+              rfArr[rIdx + 2] = rz + rp3[2];
+            }
+          }
+          engine.riverFishGeo.attributes.position.needsUpdate = true;
+        }
+
+        // Update "Witness" spirit eye glints softly brightening when paused
+        if (engine.witnessGeo) {
+          var wColArr = engine.witnessGeo.attributes.color.array;
+          for (var wci = 0; wci < engine.witnessData.length; wci++) {
+            var wcd = engine.witnessData[wci];
+            var blink = Math.max(0, Math.sin(t * 0.9 + wcd.phase));
+            var visW = witnessLevel * (0.35 + 0.65 * blink);
+            for (var ey = 0; ey < 2; ey++) {
+              var wcIdx = (wci * 2 + ey) * 3;
+              wColArr[wcIdx] = 0.98 * visW;
+              wColArr[wcIdx + 1] = 0.78 * visW;
+              wColArr[wcIdx + 2] = 0.38 * visW;
+            }
+          }
+          engine.witnessGeo.attributes.color.needsUpdate = true;
         }
 
         engine.camera.position.set(st.camX, st.camY, st.camZ);

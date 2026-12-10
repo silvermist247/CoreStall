@@ -67,6 +67,16 @@ test('engine uses pure Three.js Points, persistent forest across acts, inverted 
   assert.match(jSrc, /frogCount\s*=\s*10/);
   assert.match(jSrc, /lizardGeo/);
   assert.match(jSrc, /lizardHosts\.length\s*<\s*8/);
+  assert.match(jSrc, /riverFishGeo/);
+  assert.match(jSrc, /riverFishCount\s*=\s*42/);
+  assert.match(jSrc, /witnessGeo/);
+  assert.match(jSrc, /frissonThresholds/);
+  assert.match(jSrc, /triggerChime/);
+  assert.match(jSrc, /uFrissonBloom/);
+  assert.match(jSrc, /uSingularity/);
+  assert.match(jSrc, /uRainTime/);
+  assert.match(jSrc, /barkMat/);
+  assert.match(jSrc, /waterSurfaceMat/);
   assert.doesNotMatch(jSrc, /trOcc/);
   assert.match(jSrc, /uRainIntensity/);
   assert.match(jSrc, /colorWrite:\s*false,\s*depthWrite:\s*true/);
@@ -74,6 +84,11 @@ test('engine uses pure Three.js Points, persistent forest across acts, inverted 
   assert.match(rSrc, /addPersistentForest/);
   assert.match(rSrc, /addAuroraCurtains/);
   assert.match(rSrc, /addRiverBridge/);
+  assert.match(rSrc, /riverInfoAt/);
+  assert.match(rSrc, /waterSurfaceMat/);
+  assert.match(rSrc, /terrainMeshMat/);
+  assert.match(rSrc, /barkMat/);
+  assert.doesNotMatch(rSrc, /addOccBox/);
   assert.match(rSrc, /pondEdgeScale/);
   assert.match(rSrc, /aMacro/);
   assert.match(rSrc, /new THREE\.Points\(/);
@@ -85,7 +100,8 @@ test('engine uses pure Three.js Points, persistent forest across acts, inverted 
   assert.doesNotMatch(jSrc + rSrc, /MeshStandardMaterial/);
   const htmlSrc = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
   assert.match(htmlSrc, /inWalkTrack\(\)/);
-  assert.match(htmlSrc, /INPUT_SCALE\s*\*\s*0\.48/);
+  assert.match(htmlSrc, /INPUT_SCALE\s*\*\s*0\.48\s*\*\s*gravitas/);
+  assert.match(htmlSrc, /__corestallGravitas/);
 });
 
 test('castle-journey CSS removes cliff choice dialog, keeps end screen dialog, & preserves readable Continue button', () => {
