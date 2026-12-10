@@ -274,11 +274,11 @@
     if (!bar || !btn || !track || !stage || !canvas) return;
 
     var INSPECT_POINTS = [
-      { z: 260, yaw: 0.0, pitch: -0.04, label: '1/5 Winding Forest Trail & Hills' },
-      { z: 2220, yaw: 0.16, pitch: -0.02, label: '2/5 Winding Moon-Willow Lake' },
-      { z: 7340, yaw: 0.18, pitch: -0.02, label: '3/5 Winding Hot Spring Terraces' },
-      { z: 8960, yaw: -0.14, pitch: 0.05, label: '4/5 Winding Viaduct & Hills' },
-      { z: 13160, yaw: 0.02, pitch: 0.05, label: '5/5 Winding Veil Fjord Curve' }
+      { z: 3160, yaw: -0.06, pitch: -0.02, label: '1/5 Twin Falls Bridge Approach' },
+      { z: 5620, yaw: 0.0, pitch: 0.05, label: '2/5 Sky-Arch Falls Gorge' },
+      { z: 12420, yaw: 0.06, pitch: -0.04, label: '3/5 Tidal Causeway Reef' },
+      { z: 13160, yaw: 0.02, pitch: 0.05, label: '4/5 Veil Fjord Cascades' },
+      { z: 14130, yaw: 0.36, pitch: 0.06, label: '5/5 Half-Sunken Orrery' }
     ];
     var inspectIdx = 0;
     var inspectAutoOn = false;

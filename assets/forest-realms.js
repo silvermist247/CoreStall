@@ -896,7 +896,7 @@
     }
 
     function terrainFbm(x, z, pxC, dist) {
-      var bank = smooth((dist - 10) / 52);
+      var bank = smooth((dist - 16) / 62);
       var dxP = x - pxC;
       var fbm = (
         Math.sin(dxP * 0.0095 + Math.sin(z * 0.0072) * 1.9) * 28 +
@@ -909,7 +909,7 @@
 
     function addOrganicTerrain(colLow, colHigh, pointCount, riverFn, riverHalfW, basinY, pondKeepOut) {
       // Pure occMat terrain occluder underneath pixel hills (exact z0..z1 span so adjacent realms NEVER clip, tight -0.55 offset so hills NEVER leak stars!)
-      var gxN = 76, gzN = 56;
+      var gxN = 84, gzN = 64;
       var tPos = [], tIdx = [];
       for (var izG = 0; izG <= gzN; izG++) {
         var gzT = z0 + (izG / gzN) * span;
@@ -1203,9 +1203,11 @@
       addRiverBridge(bridgeZ0, bridgeZ1, dy - 18.0, 3);
       addPond(pathX(plungeZ) - 82, dy - 18.0, plungeZ, 68, 108, [0.02, 0.09, 0.15], [0.58, 0.92, 0.98], 4600, [[pathX(plungeZ) - 82, plungeZ - 24], [pathX(plungeZ) - 76, plungeZ + 32]]);
       addOrganicTerrain([0.10, 0.16, 0.20], [0.22, 0.30, 0.34], 6600, r1, 38, dy - 18.0, [pathX(plungeZ) - 82, plungeZ, 74, 114]);
-      addCliffMound(pathX(plungeZ) - 156, dy - 20, plungeZ - 28, 66, 175, 118, [0.22, 0.28, 0.36], [0.38, 0.48, 0.56], 3400);
-      addCliffMound(pathX(plungeZ) - 146, dy - 20, plungeZ + 62, 58, 150, 96, [0.22, 0.28, 0.36], [0.36, 0.46, 0.54], 2800);
-      addCliffMound(cx + 125, dy - 12, zMid + 20, 70, 145, 150, [0.18, 0.24, 0.32], [0.34, 0.42, 0.48], 2600);
+      addCliffMound(pathX(plungeZ) - 162, dy - 20, plungeZ - 28, 66, 175, 118, [0.22, 0.28, 0.36], [0.38, 0.48, 0.56], 3400);
+      addCliffMound(pathX(plungeZ) - 152, dy - 20, plungeZ + 62, 58, 150, 96, [0.22, 0.28, 0.36], [0.36, 0.46, 0.54], 2800);
+      addCliffMound(pathX(zMid + 20) + 185, dy - 12, zMid + 20, 68, 145, 130, [0.18, 0.24, 0.32], [0.34, 0.42, 0.48], 2600);
+      addFantasyLantern(pathX(z0 + 180) + 16, walkDeckY(z0 + 180) - 2, z0 + 180, [0.62, 0.90, 1.0]);
+      addFantasyLantern(pathX(bridgeZ0 - 20) - 16, walkDeckY(bridgeZ0 - 20) - 2, bridgeZ0 - 20, [0.98, 0.80, 0.48]);
       addSpillwayCascade(pathX(plungeZ) - 140, pathX(plungeZ) - 96, dy + 84, plungeZ - 26, 20, dy - 18.0, [0.62, 0.90, 1.0], 1300);
       addSpillwayCascade(pathX(plungeZ) - 132, pathX(plungeZ) - 92, dy + 66, plungeZ + 34, 16, dy - 18.0, [0.58, 0.88, 0.98], 1100);
       addPersistentForest(r1, 38, [pathX(plungeZ) - 82, plungeZ, 78, 115], [0.11, 0.36, 0.28]);
@@ -1265,8 +1267,8 @@
       addRiverBridge(z0 + 80, z1 - 80, dy - 18.0, 6);
       addPond(cx, dy - 18.0, zMid, 125, 205, [0.02, 0.09, 0.17], [0.44, 0.98, 0.94], 5400, [[cx - 72, zMid - 30], [cx + 72, zMid + 40]]);
       addOrganicTerrain([0.09, 0.18, 0.22], [0.20, 0.34, 0.38], 5200, r6, 46, dy - 18.0, [cx, zMid, 130, 210]);
-      addMountainPeak(cx - 175, dy - 24, zMid - 30, 130, 420, 220, [0.18, 0.28, 0.34], [0.36, 0.52, 0.58], 4000);
-      addMountainPeak(cx + 180, dy - 24, zMid + 40, 130, 440, 220, [0.18, 0.28, 0.34], [0.36, 0.52, 0.58], 4000);
+      addMountainPeak(pathX(zMid - 30) - 220, dy - 24, zMid - 30, 120, 420, 185, [0.18, 0.28, 0.34], [0.36, 0.52, 0.58], 4000);
+      addMountainPeak(pathX(zMid + 40) + 225, dy - 24, zMid + 40, 120, 440, 185, [0.18, 0.28, 0.34], [0.36, 0.52, 0.58], 4000);
       addSpillwayCascade(cx - 126, cx - 84, dy + 106, zMid - 30, 24, dy - 18.0, [0.48, 0.98, 0.96], 1300);
       addSpillwayCascade(cx + 128, cx + 86, dy + 112, zMid + 40, 24, dy - 18.0, [0.48, 0.98, 0.96], 1300);
       for (var bv = 0; bv < 420; bv++) {
@@ -1598,7 +1600,7 @@
       addOrganicTerrain([0.08, 0.14, 0.18], [0.16, 0.22, 0.28], 4200, null, 0, dy - 6.0, [cx, zMid, 215, 300]);
       for (var rf16 = 0; rf16 < 22; rf16++) {
         var rz16 = z0 + 36 + rf16 * 36, side16 = rf16 % 2 === 0 ? -1 : 1;
-        var rx16 = pathX(rz16) + side16 * (38 + hash(sSeed, rf16, 1) * 54);
+        var rx16 = pathX(rz16) + side16 * (46 + hash(sSeed, rf16, 1) * 52);
         addCliffMound(rx16, dy - 12, rz16, 28, 22, 30, [0.18, 0.20, 0.26], [0.24, 0.44, 0.48], 360);
         var coralPal = rf16 % 3 === 0 ? [0.98, 0.54, 0.70] : (rf16 % 3 === 1 ? [0.42, 0.96, 0.88] : [0.98, 0.78, 0.44]);
         for (var sf = 0; sf < 36; sf++) {
@@ -1622,8 +1624,8 @@
       addRiverBridge(z0 + 70, z1 - 70, dy - 18.0, 5);
       addPond(cx, dy - 18.0, zMid, 120, 185, [0.02, 0.08, 0.16], [0.62, 0.92, 1.0], 3400, [[cx - 64, zMid - 12], [cx + 66, zMid + 35]]);
       addOrganicTerrain([0.08, 0.12, 0.18], [0.18, 0.26, 0.34], 4200, r17, 54, dy - 18.0, [cx, zMid, 125, 190]);
-      addMountainPeak(cx - 165, dy - 20, zMid - 15, 120, 390, 230, [0.18, 0.24, 0.32], [0.36, 0.48, 0.58], 4000);
-      addMountainPeak(cx + 168, dy - 20, zMid + 20, 120, 370, 230, [0.18, 0.24, 0.32], [0.36, 0.48, 0.58], 4000);
+      addMountainPeak(pathX(zMid - 15) - 215, dy - 20, zMid - 15, 115, 390, 190, [0.18, 0.24, 0.32], [0.36, 0.48, 0.58], 4000);
+      addMountainPeak(pathX(zMid + 20) + 215, dy - 20, zMid + 20, 115, 370, 190, [0.18, 0.24, 0.32], [0.36, 0.48, 0.58], 4000);
       addSpillwayCascade(cx - 120, cx - 74, dy + 118, zMid - 12, 20, dy - 18.0, [0.68, 0.92, 1.0], 1300);
       addSpillwayCascade(cx + 122, cx + 76, dy + 110, zMid + 35, 18, dy - 18.0, [0.68, 0.92, 1.0], 1200);
       addPersistentForest(r17, 56, [cx, zMid, 122, 185], [0.11, 0.35, 0.30]);
@@ -1632,8 +1634,8 @@
     } else if (realmIdx === 14) {
       // 18 // THE HALF-SUNKEN ORRERY (elevated sanctuary bridge over the golden mirror basin; Orrery rooted solidly on island plinth!)
       addBackdropRange([0.10, 0.13, 0.20], [0.28, 0.34, 0.46], 440);
-      addMountainPeak(cx - 40, dy - 18, z1 + 120, 260, 320, 180, [0.09, 0.13, 0.20], [0.22, 0.28, 0.38], 2600);
-      addMountainPeak(cx + 220, dy - 18, z1 + 90, 220, 290, 180, [0.09, 0.13, 0.20], [0.22, 0.28, 0.38], 2200);
+      addMountainPeak(pathX(z1) - 60, dy - 18, z1 + 215, 250, 320, 175, [0.09, 0.13, 0.20], [0.22, 0.28, 0.38], 2600);
+      addMountainPeak(pathX(z1) + 230, dy - 18, z1 + 195, 220, 290, 175, [0.09, 0.13, 0.20], [0.22, 0.28, 0.38], 2200);
       addNaturalPath('boardwalk', [0.26, 0.22, 0.16], [0.98, 0.84, 0.50]);
       addRiverBridge(z0 + 80, z1 - 80, dy - 6.5, 5);
       addPond(cx, dy - 6.5, zMid, 245, 345, [0.03, 0.06, 0.12], [0.92, 0.80, 0.52], 6400, [[cx + 78, zMid + 110]]);
