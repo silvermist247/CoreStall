@@ -96,6 +96,11 @@
 #castleWalkStage.is-active {
   visibility: visible;
   pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+#castleWalkStage.is-active.is-dragging {
+  cursor: grabbing;
 }
 #castleWalkCanvas {
   display: block;

@@ -119,27 +119,44 @@
       vertexShader: [
         'attribute vec3 color; attribute float aPhase;',
         'uniform float uTime; uniform float uPixelRatio; uniform float uScale;',
-        'varying vec3 vCol; varying float mvDepth;',
+        'varying vec3 vCol; varying float vAlpha; varying float mvDepth;',
         'void main(){',
         '  vec3 p = position;',
-        '  float r = sin(uTime * 1.1 + aPhase + p.x * 0.05 + p.z * 0.04);',
-        '  p.y += r * 0.16;',
-        '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
+        '  float t = uTime;',
+        '  float p1 = p.x * 0.11 + p.z * 0.08 + t * 1.15 + aPhase * 0.25;',
+        '  float p2 = p.x * -0.07 + p.z * 0.14 - t * 0.92 + aPhase * 0.35;',
+        '  float p3 = p.x * 0.18 - p.z * 0.16 + t * 1.55;',
+        '  float h = sin(p1) * 0.12 + sin(p2) * 0.09 + cos(p3) * 0.05;',
+        '  float dx = cos(p1) * 0.11 * 0.12 - cos(p2) * 0.07 * 0.09 - sin(p3) * 0.18 * 0.05;',
+        '  float dz = cos(p1) * 0.08 * 0.12 + cos(p2) * 0.14 * 0.09 + sin(p3) * 0.16 * 0.05;',
+        '  p.y += h;',
+        '  vec3 N = normalize(vec3(-dx * 3.8, 1.0, -dz * 3.8));',
+        '  vec4 worldP = modelMatrix * vec4(p, 1.0);',
+        '  vec3 V = normalize(cameraPosition - worldP.xyz);',
+        '  float fresnel = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.3);',
+        '  vec3 H = normalize(normalize(vec3(-0.20, 0.34, 0.92)) + V);',
+        '  float spec = pow(clamp(dot(N, H), 0.0, 1.0), 20.0);',
+        '  vec4 mv = viewMatrix * worldP;',
         '  mvDepth = max(1.0, -mv.z);',
-        '  vCol = color * (0.88 + 0.14 * r);',
-        '  gl_PointSize = clamp((2.8 * uScale / mvDepth) * uPixelRatio, 1.45, 5.5);',
+        '  vec3 skyReflect = vec3(0.10, 0.26, 0.38) * fresnel;',
+        '  vec3 moonGlint = vec3(0.62, 0.88, 0.98) * spec * 0.72;',
+        '  vCol = color * (0.85 + 0.18 * sin(p1)) + skyReflect + moonGlint;',
+        '  vAlpha = clamp(0.54 + fresnel * 0.34 + spec * 0.25, 0.48, 0.90);',
+        '  gl_PointSize = clamp((4.8 * uScale / mvDepth) * uPixelRatio, 2.1, 8.8);',
         '  gl_Position = projectionMatrix * mv;',
         '}'
       ].join('\n'),
       fragmentShader: [
         'uniform vec3 uFogColor; uniform float uFogDensity;',
-        'varying vec3 vCol; varying float mvDepth;',
+        'varying vec3 vCol; varying float vAlpha; varying float mvDepth;',
         'void main(){',
-        '  float d = length(gl_PointCoord - 0.5); if(d > 0.5) discard;',
-        '  float soft = smoothstep(0.5, 0.05, d);',
+        '  vec2 uv = gl_PointCoord - 0.5;',
+        '  uv.y *= 2.85;',
+        '  float d = length(uv); if(d > 0.5) discard;',
+        '  float soft = smoothstep(0.5, 0.06, d);',
         fogChunk,
         '  vec3 col = mix(vCol, uFogColor, clamp(fogF, 0.0, 0.90));',
-        '  gl_FragColor = vec4(col, soft * 0.78);',
+        '  gl_FragColor = vec4(col, soft * vAlpha);',
         '}'
       ].join('\n'),
       transparent: true, depthWrite: false, depthTest: true
@@ -153,20 +170,23 @@
         'varying vec3 vCol; varying float vAlpha; varying float mvDepth;',
         'void main(){',
         '  vec3 p = position;',
-        '  float s = sin(uTime * 1.5 + aPhase);',
+        '  float s = sin(uTime * 1.45 + aPhase + p.z * 0.12);',
         '  float flowAlpha = 1.0;',
         '  if(aKind > 1.5){',
         '    float life = fract(uTime * 0.42 + aPhase * 0.15915);',
         '    p.z += (life - 0.5) * 9.0;',
         '    flowAlpha = sin(life * 3.14159265);',
+        '  } else if(aKind > 0.5){',
+        '    p.y += s * 0.14;',
         '  } else {',
-        '    p.y += s * (aKind > 0.5 ? 0.24 : 0.12);',
+        '    p.x += sin(uTime * 1.9 + p.z * 0.24 + aPhase) * 0.85;',
+        '    p.y += s * 0.10;',
         '  }',
         '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
         '  mvDepth = max(1.0, -mv.z);',
         '  vCol = color;',
-        '  vAlpha = aKind > 1.5 ? (0.40 * flowAlpha) : (aKind > 0.5 ? (0.32 + 0.34 * max(0.0, s)) : (0.16 + 0.24 * max(0.0, s)));',
-        '  gl_PointSize = clamp(((aKind > 0.5 ? 2.1 : 1.55) * uScale / mvDepth) * uPixelRatio, 1.0, 3.8);',
+        '  vAlpha = aKind > 1.5 ? (0.42 * flowAlpha) : (aKind > 0.5 ? (0.24 + 0.26 * max(0.0, s)) : (0.22 + 0.30 * max(0.0, s)));',
+        '  gl_PointSize = clamp(((aKind > 0.5 ? 2.6 : 3.2) * uScale / mvDepth) * uPixelRatio, 1.35, 6.2);',
         '  gl_Position = projectionMatrix * mv;',
         '}'
       ].join('\n'),
@@ -174,8 +194,10 @@
         'uniform vec3 uFogColor; uniform float uFogDensity;',
         'varying vec3 vCol; varying float vAlpha; varying float mvDepth;',
         'void main(){',
-        '  float d = length(gl_PointCoord - 0.5); if(d > 0.5) discard;',
-        '  float core = smoothstep(0.5, 0.1, d);',
+        '  vec2 uv = gl_PointCoord - 0.5;',
+        '  uv.y *= 3.2;',
+        '  float d = length(uv); if(d > 0.5) discard;',
+        '  float core = smoothstep(0.5, 0.08, d);',
         fogChunk,
         '  vec3 col = mix(vCol, uFogColor * 0.25, clamp(fogF * 0.85, 0.0, 0.88));',
         '  gl_FragColor = vec4(col, core * vAlpha);',
@@ -462,24 +484,33 @@
     }
 
     function addPond(lx, ly, lz, rx, rz, darkCol, glintCol, basePts, ringCenters) {
-      for (var i = 0; i < basePts; i++) {
+      var densePts = Math.round(basePts * 1.65);
+      for (var i = 0; i < densePts; i++) {
         var a = hash(sSeed, i * 2 + 1, 1) * Math.PI * 2;
         var r = Math.sqrt(hash(sSeed, i * 2 + 2, 2));
         var wx = lx + Math.cos(a) * r * rx;
         var wz = lz + Math.sin(a) * r * rz;
         var ph = hash(sSeed, i, 3) * 6.283;
-        var edge = smooth((r - 0.84) / 0.16);
-        addDW(wx, ly, wz, darkCol[0] * (1 - edge * 0.3), darkCol[1] * (1 - edge * 0.3), darkCol[2] * (1 - edge * 0.3), ph);
-        if (i % 10 === 0) addW(wx, ly + 0.14, wz, glintCol[0], glintCol[1], glintCol[2], ph, 0);
+        var edge = smooth((r - 0.72) / 0.28);
+        addDW(
+          wx, ly, wz,
+          darkCol[0] * (1 - edge * 0.15) + glintCol[0] * edge * 0.12,
+          darkCol[1] * (1 - edge * 0.15) + glintCol[1] * edge * 0.12,
+          darkCol[2] * (1 - edge * 0.15) + glintCol[2] * edge * 0.12,
+          ph
+        );
+        if (i % 9 === 0 || (r > 0.93 && i % 3 === 0)) {
+          addW(wx, ly + 0.14, wz, glintCol[0], glintCol[1], glintCol[2], ph, 0);
+        }
       }
       if (ringCenters) {
         for (var rc = 0; rc < ringCenters.length; rc++) {
           var c = ringCenters[rc];
           for (var rn = 1; rn <= 4; rn++) {
             var rr = rn * 5.5;
-            for (var rp = 0; rp < 42; rp++) {
-              var ra = (rp / 42) * Math.PI * 2;
-              addW(c[0] + Math.cos(ra) * rr, ly + 0.22, c[1] + Math.sin(ra) * rr, glintCol[0], glintCol[1], glintCol[2], rn * 1.3 + rp * 0.12, 1);
+            for (var rp = 0; rp < 38; rp++) {
+              var ra = (rp / 38) * Math.PI * 2 + hash(sSeed, rp + rn * 40, 4) * 0.12;
+              addW(c[0] + Math.cos(ra) * rr, ly + 0.20, c[1] + Math.sin(ra) * rr, glintCol[0], glintCol[1], glintCol[2], rn * 1.3 + rp * 0.12, 1);
             }
           }
         }
