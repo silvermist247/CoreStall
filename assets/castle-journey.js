@@ -274,11 +274,18 @@
     if (!bar || !btn || !track || !stage || !canvas) return;
 
     var INSPECT_POINTS = [
-      { z: 3160, yaw: -0.06, pitch: -0.02, label: '1/5 Twin Falls Bridge Approach' },
-      { z: 5620, yaw: 0.0, pitch: 0.05, label: '2/5 Sky-Arch Falls Gorge' },
-      { z: 12420, yaw: 0.06, pitch: -0.04, label: '3/5 Tidal Causeway Reef' },
-      { z: 13160, yaw: 0.02, pitch: 0.05, label: '4/5 Veil Fjord Cascades' },
-      { z: 14130, yaw: 0.36, pitch: 0.06, label: '5/5 Half-Sunken Orrery' }
+      { z: 220, yaw: 0.0, pitch: -0.04, label: '1/12 Act 01 Forest Lantern' },
+      { z: 890, yaw: -0.18, pitch: -0.04, label: '2/12 Act 02 Black Tarn Bridge' },
+      { z: 2220, yaw: 0.16, pitch: -0.02, label: '3/12 Act 04 Moon-Willow Curve' },
+      { z: 3960, yaw: 0.14, pitch: -0.04, label: '4/12 Act 06 Reed River Bridge' },
+      { z: 4780, yaw: 0.0, pitch: 0.04, label: '5/12 Act 07 Aurora Marsh' },
+      { z: 6460, yaw: -0.10, pitch: 0.02, label: '6/12 Act 09 Banyan Crossing' },
+      { z: 7340, yaw: 0.18, pitch: -0.02, label: '7/12 Act 10 Hot Springs' },
+      { z: 8140, yaw: 0.22, pitch: 0.08, label: '8/12 Act 11 Bell-Tower Ford' },
+      { z: 8960, yaw: -0.14, pitch: 0.05, label: '9/12 Act 12 Rain Viaduct' },
+      { z: 9840, yaw: 0.04, pitch: 0.04, label: '10/12 Act 13 Starlit Cavern' },
+      { z: 10680, yaw: 0.02, pitch: 0.14, label: '11/12 Act 14 Singularity BH' },
+      { z: 11540, yaw: -0.32, pitch: 0.12, label: '12/12 Act 15 Ophanim Angel' }
     ];
     var inspectIdx = 0;
     var inspectAutoOn = false;
