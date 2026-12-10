@@ -279,7 +279,20 @@
     var replayBtn = doc.getElementById('castleReplayBtn');
     var archiveBtn = doc.getElementById('castleArchiveBtn');
     var jumpBottomBtn = doc.getElementById('tempJumpBottomBtn');
+    var inspectTourBtn = doc.getElementById('inspectTourBtn');
+    var inspectNextBtn = doc.getElementById('castleInspectNextBtn');
     if (!bar || !btn || !track || !stage || !canvas) return;
+
+    var INSPECT_POINTS = [
+      { z: 220, yaw: 0.0, pitch: -0.04, label: '1/7 Forest Lantern & Mushrooms' },
+      { z: 890, yaw: -0.18, pitch: -0.05, label: '2/7 Black Tarn Bridge & Lotuses' },
+      { z: 4780, yaw: 0.0, pitch: 0.04, label: '3/7 Aurora Marsh Bridge & Aurora' },
+      { z: 10680, yaw: 0.02, pitch: 0.14, label: '4/7 Singularity & Deep-Space BH' },
+      { z: 11640, yaw: -0.32, pitch: 0.16, label: '5/7 Crystal Basin & Ophanim Angel' },
+      { z: 12420, yaw: 0.06, pitch: -0.05, label: '6/7 Act 16 Tidal Causeway & Reef' },
+      { z: 14160, yaw: 0.22, pitch: 0.05, label: '7/7 Half-Sunken Orrery' }
+    ];
+    var inspectIdx = 0;
 
     var vw = win.innerWidth, vh = win.innerHeight;
     var unlocked = false, promptShown = false, raf = 0, lastSub = '', endShown = false;
@@ -387,17 +400,32 @@
       promptShown = true;
       bar.classList.add('is-visible');
       if (jumpBottomBtn) jumpBottomBtn.classList.add('is-hidden');
+      if (inspectTourBtn) inspectTourBtn.classList.add('is-hidden');
     }
     function hidePrompt() {
       if (!promptShown) return;
       promptShown = false;
       bar.classList.remove('is-visible');
       if (!unlocked && jumpBottomBtn) jumpBottomBtn.classList.remove('is-hidden');
+      if (!unlocked && inspectTourBtn) inspectTourBtn.classList.remove('is-hidden');
     }
-    function unlockWalk(jumpZ, jumpYaw) {
+    function syncInspectLabel() {
+      var pt = INSPECT_POINTS[inspectIdx];
+      if (inspectNextBtn && pt) inspectNextBtn.textContent = pt.label + ' · Next \u2192';
+    }
+    function jumpToInspectPoint(idx) {
+      inspectIdx = ((idx % INSPECT_POINTS.length) + INSPECT_POINTS.length) % INSPECT_POINTS.length;
+      var pt = INSPECT_POINTS[inspectIdx];
+      syncInspectLabel();
+      if (!unlocked) unlockWalk(pt.z, pt.yaw, pt.pitch);
+      else win.__corestallInspect(pt.z, pt.yaw, pt.pitch);
+    }
+    function unlockWalk(jumpZ, jumpYaw, jumpPitch) {
       if (unlocked) return;
       unlocked = true;
       hidePrompt();
+      if (jumpBottomBtn) jumpBottomBtn.classList.add('is-hidden');
+      if (inspectTourBtn) inspectTourBtn.classList.add('is-hidden');
       track.classList.add('is-unlocked');
       win.dispatchEvent(new win.Event('resize'));
       startAmbientAudio();
@@ -406,23 +434,23 @@
       var trackRange = Math.max(1, track.offsetHeight - vh);
       var targetY = r.top + win.scrollY - Math.round(vh * 0.25);
       if (typeof jumpZ === 'number' && !isNaN(jumpZ)) {
-        var zp = clamp((jumpZ - 14) / (TOTAL_JOURNEY_Z - 14), 0, 1);
+        var zp = clamp(jumpZ / TOTAL_END_Z, 0, 1);
         targetY = r.top + win.scrollY + zp * trackRange;
-        if (typeof jumpYaw === 'number' && !isNaN(jumpYaw)) {
-          targetDragYaw = jumpYaw; dragYaw = jumpYaw;
-        }
+        if (typeof jumpYaw === 'number' && !isNaN(jumpYaw)) { targetDragYaw = jumpYaw; dragYaw = jumpYaw; }
+        if (typeof jumpPitch === 'number' && !isNaN(jumpPitch)) { targetDragPitch = jumpPitch; dragPitch = jumpPitch; }
       }
       win.scrollTo({ top: Math.max(0, targetY), behavior: typeof jumpZ === 'number' ? 'auto' : 'smooth' });
       queue();
     }
 
-    win.__corestallInspect = function (zPos, yawRad) {
-      if (!unlocked) unlockWalk(Number(zPos), Number(yawRad || 0));
+    win.__corestallInspect = function (zPos, yawRad, pitchRad) {
+      if (!unlocked) unlockWalk(Number(zPos), Number(yawRad || 0), Number(pitchRad || 0));
       else {
         var r2 = track.getBoundingClientRect();
         var tr2 = Math.max(1, track.offsetHeight - vh);
-        var zp2 = clamp((Number(zPos) - 14) / (TOTAL_JOURNEY_Z - 14), 0, 1);
+        var zp2 = clamp(Number(zPos) / TOTAL_END_Z, 0, 1);
         if (typeof yawRad === 'number' && !isNaN(yawRad)) { targetDragYaw = yawRad; dragYaw = yawRad; }
+        if (typeof pitchRad === 'number' && !isNaN(pitchRad)) { targetDragPitch = pitchRad; dragPitch = pitchRad; }
         win.scrollTo({ top: Math.max(0, r2.top + win.scrollY + zp2 * tr2), behavior: 'auto' });
         queue();
       }
@@ -431,11 +459,17 @@
       var qMatch = win.location.search.match(/[?&]z=(-?\d+(?:\.\d+)?)/);
       if (qMatch) {
         var yMatch = win.location.search.match(/[?&]yaw=(-?\d+(?:\.\d+)?)/);
-        setTimeout(function () { unlockWalk(parseFloat(qMatch[1]), yMatch ? parseFloat(yMatch[1]) : 0); }, 120);
+        var pMatch = win.location.search.match(/[?&]pitch=(-?\d+(?:\.\d+)?)/);
+        setTimeout(function () {
+          unlockWalk(parseFloat(qMatch[1]), yMatch ? parseFloat(yMatch[1]) : 0, pMatch ? parseFloat(pMatch[1]) : 0);
+        }, 120);
       }
     }
 
-    btn.addEventListener('click', unlockWalk);
+    btn.addEventListener('click', function () { unlockWalk(); });
+    inspectTourBtn && inspectTourBtn.addEventListener('click', function () { jumpToInspectPoint(0); });
+    inspectNextBtn && inspectNextBtn.addEventListener('click', function () { jumpToInspectPoint(inspectIdx + 1); });
+    syncInspectLabel();
     jumpBottomBtn && jumpBottomBtn.addEventListener('click', function () {
       var max = Math.max(0, doc.documentElement.scrollHeight - win.innerHeight);
       win.scrollTo({ top: max, behavior: 'auto' });
@@ -1455,6 +1489,7 @@
       stage.classList.toggle('is-active', vis > 0.01);
       stage.style.opacity = vis.toFixed(3);
       if (jumpBottomBtn) jumpBottomBtn.classList.toggle('is-hidden', vis > 0.01 || promptShown);
+      if (inspectTourBtn) inspectTourBtn.classList.toggle('is-hidden', vis > 0.01 || promptShown);
       if (vis <= 0.01) {
         updateAudio({ p: 0, act: 1, realmIdx: -1 }, false);
         return;

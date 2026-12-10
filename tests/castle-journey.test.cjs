@@ -91,6 +91,8 @@ test('engine uses pure Three.js Points, persistent forest across acts, inverted 
   assert.match(jSrc, /worldLanterns/);
   assert.match(jSrc, /aPulse/);
   assert.match(jSrc, /__corestallInspect/);
+  assert.match(jSrc, /INSPECT_POINTS/);
+  assert.doesNotMatch(jSrc, /TOTAL_JOURNEY_Z/);
   assert.match(jSrc, /colorWrite:\s*false,\s*depthWrite:\s*true/);
   assert.doesNotMatch(jSrc, /cliffChoiceBar|pgGroup|Paraglider/);
   assert.match(rSrc, /addPersistentForest/);
@@ -150,6 +152,8 @@ test('engine uses pure Three.js Points, persistent forest across acts, inverted 
   assert.match(htmlSrc, /inWalkTrack\(\)/);
   assert.match(htmlSrc, /INPUT_SCALE\s*\*\s*0\.48\s*\*\s*gravitas/);
   assert.match(htmlSrc, /__corestallGravitas/);
+  assert.match(htmlSrc, /inspectTourBtn/);
+  assert.match(htmlSrc, /castleInspectNextBtn/);
 });
 
 test('castle-journey CSS removes cliff choice dialog, keeps end screen dialog, & preserves readable Continue button', () => {
