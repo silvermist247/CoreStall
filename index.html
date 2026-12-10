@@ -5306,8 +5306,8 @@
       .is-entering .hero-hud-frame, .is-entering .ch { animation: none; }
     }
   </style>
-  <link rel="stylesheet" href="assets/library-factory.css?v=realms12">
-  <link rel="stylesheet" href="assets/castle-journey.css?v=realms12">
+  <link rel="stylesheet" href="assets/library-factory.css?v=realms13">
+  <link rel="stylesheet" href="assets/castle-journey.css?v=realms13">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"CoreStall","alternateName":"Seth Barton / CoreStall","description":"Digital action, wildlife, landscape and drone media. Full-resolution downloads and licensing.","author":{"@type":"Person","name":"Seth Barton"}}</script>
 </head>
 <body>
@@ -9967,9 +9967,9 @@
   })();
   </script>
 
-  <script src="assets/library-factory.js?v=realms12"></script>
-  <script src="assets/forest-realms.js?v=realms12"></script>
-  <script src="assets/castle-journey.js?v=realms12"></script>
+  <script src="assets/library-factory.js?v=realms13"></script>
+  <script src="assets/forest-realms.js?v=realms13"></script>
+  <script src="assets/castle-journey.js?v=realms13"></script>
 
   <script type="module">
   // =========================================================================
@@ -10062,6 +10062,11 @@
         }
         raf = requestAnimationFrame(step);
       }
+      function inWalkTrack() {
+        var walkTrack = document.getElementById('castleWalkTrack');
+        if (!walkTrack || !walkTrack.classList || !walkTrack.classList.contains('is-unlocked')) return false;
+        return current >= walkTrack.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.5;
+      }
       function tick(now) {
         var dt = Math.min(0.05, Math.max(0, (now - last) / 1000)) || 1 / 60;
         last = now; decayInput(now);
@@ -10081,12 +10086,14 @@
           }
           pausedResumeTarget = null;
         }
-        var gap = target - current, inside = inStory();
-        var want = gap * (inside ? DAMPING : PAGE_DAMPING);
+        var gap = target - current, inside = inStory(), walking = inWalkTrack();
+        var damp = inside ? DAMPING : (walking ? 7.2 : PAGE_DAMPING);
+        var resp = walking ? 24 : RESPONSE;
+        var want = gap * damp;
         if (inside) { var vMax = storyCeiling(); want = vMax * Math.tanh(want / vMax); }
-        vel += (want - vel) * (1 - Math.exp(-RESPONSE * dt));
+        vel += (want - vel) * (1 - Math.exp(-resp * dt));
         var step = vel * dt;
-        if (Math.abs(gap) < 0.5 || (Math.abs(step) >= Math.abs(gap) && (gap > 0) === (step > 0))) {
+        if (Math.abs(gap) < 0.35 || (Math.abs(step) >= Math.abs(gap) && (gap > 0) === (step > 0))) {
           current = target; vel = 0; window.scrollTo(0, current);
           if (activePauseKind && pausedResumeTarget !== null) {
             pauseUntil = now + (activePauseKind === 'sigil' ? 800 : 1000);
@@ -10137,12 +10144,11 @@
         decayInput(now); rate += Math.abs(dy);
         var max = maxScroll(), leadMin = max / SMALL_SCROLLS, leadMax = max / BIG_SCROLLS;
         var lead = leadMin + (leadMax - leadMin) * intensity();
+        var walkingNow = inWalkTrack();
         var walkTrack = document.getElementById('castleWalkTrack');
-        if (walkTrack && walkTrack.classList && walkTrack.classList.contains('is-unlocked')) {
-          if (current >= walkTrack.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.5) {
-            lead = Math.min(lead, window.innerHeight * 0.45);
-          }
-        } else if (dy > 0 && max > 0 && current >= max - 24) {
+        if (walkingNow) {
+          lead = Math.min(lead, window.innerHeight * 0.22);
+        } else if ((!walkTrack || !walkTrack.classList || !walkTrack.classList.contains('is-unlocked')) && dy > 0 && max > 0 && current >= max - 24) {
           if (typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
             window.dispatchEvent(new CustomEvent('corestall:footer-overscroll'));
           }
@@ -10150,11 +10156,12 @@
         var sy = getSigilPauseY(), my = getMediaPauseY();
         if (sy > 0 && current < sy - window.innerHeight * 0.5) sigilPauseDone = false;
         if (my > 0 && current < my - window.innerHeight * 0.5) mediaPauseDone = false;
+        var scaleNow = walkingNow ? (INPUT_SCALE * 0.48) : INPUT_SCALE;
         if (pauseUntil > now && dy > 0) {
-          pausedResumeTarget = clamp(Math.min(current + lead, (pausedResumeTarget != null ? pausedResumeTarget : current) + dy * INPUT_SCALE));
+          pausedResumeTarget = clamp(Math.min(current + lead, (pausedResumeTarget != null ? pausedResumeTarget : current) + dy * scaleNow));
           follow(); return;
         }
-        var nextTarget = clamp(Math.max(current - lead, Math.min(current + lead, target + dy * INPUT_SCALE)));
+        var nextTarget = clamp(Math.max(current - lead, Math.min(current + lead, target + dy * scaleNow)));
         if (!sigilPauseDone && sy > 0 && dy > 0 && current < sy - 2 && nextTarget >= sy) {
           target = sy;
           activePauseKind = 'sigil';

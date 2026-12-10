@@ -61,9 +61,21 @@
       return fY * (1 - blendOut) + 8.5 * blendOut;
     }
     var base = 8.5;
+    if (z > 3380 && z < 3600) {
+      var u1 = clamp((z - 3380) / 220, 0, 1);
+      base += (1 - Math.cos(u1 * Math.PI * 2)) * 3.6;
+    }
+    if (z > 3960 && z < 4200) {
+      var u2 = clamp((z - 3960) / 240, 0, 1);
+      base += (1 - Math.cos(u2 * Math.PI * 2)) * 3.6;
+    }
     if (z > 5700 && z < 6150) {
       var u4 = clamp((z - 5700) / 450, 0, 1);
-      base += (1 - Math.cos(u4 * Math.PI * 2)) * 2.0;
+      base += (1 - Math.cos(u4 * Math.PI * 2)) * 2.5;
+    }
+    if (z > 6480 && z < 6740) {
+      var u5 = clamp((z - 6480) / 260, 0, 1);
+      base += (1 - Math.cos(u5 * Math.PI * 2)) * 3.4;
     }
     return base;
   }
@@ -218,7 +230,7 @@
     var unlocked = false, promptShown = false, raf = 0, lastSub = '', endShown = false;
     var lookOffsetX = 0, lookOffsetY = 0, targetLookX = 0, targetLookY = 0;
     var dragYaw = 0, dragPitch = 0, targetDragYaw = 0, targetDragPitch = 0;
-    var keysHeld = { w: false, s: false };
+    var keysHeld = { w: false, s: false }, walkKeyVel = 0;
     var isDragging = false, lastPtrX = 0, lastPtrY = 0;
     var engine = null, initStarted = false;
 
@@ -558,14 +570,8 @@
         var leanX = (hash(2, ti, 1) - 0.5) * 3.0 * sc;
         var leanZ = (hash(2, ti, 2) - 0.5) * 3.0 * sc;
         var trunkH = 30 * sc;
-        if (sc >= 1.2) {
-          var trOcc = new THREE.Mesh(new THREE.BoxGeometry(2.6 * sc, trunkH * 0.85, 2.6 * sc), occMat);
-          trOcc.position.set(tr.x + leanX * 0.4, tr.y + trunkH * 0.42, tr.z + leanZ * 0.4);
-          trOcc.renderOrder = 0;
-          forestGroup.add(trOcc);
-        }
-        // Gnarled curved bark trunk + flared buttress roots (scaled for saplings up to absolute-unit elders!)
-        var barkPts = isGiant ? 72 : (sc >= 1.1 ? 46 : 26);
+        // Gnarled curved bark trunk + flared buttress roots (no black BoxGeometry cutouts!)
+        var barkPts = isGiant ? 96 : (sc >= 1.1 ? 58 : 30);
         for (var bk = 0; bk < barkPts; bk++) {
           var uT = hash(2, ti * 80 + bk, 1);
           var ba = hash(2, ti * 80 + bk, 2) * Math.PI * 2;
@@ -573,7 +579,7 @@
           var rT = (1.55 * (1 - uT * 0.62) + flare) * sc;
           var curveX = Math.sin(uT * Math.PI) * 0.75 * sc;
           var bTone = 0.78 + 0.36 * Math.max(0, Math.cos(ba + 0.7));
-          addP(tr.x + leanX * uT + Math.cos(ba) * rT + curveX, tr.y - 1.2 + uT * trunkH, tr.z + leanZ * uT + Math.sin(ba) * rT, 0.28 * bTone, 0.19 * bTone, 0.13 * bTone, isGiant ? 1.65 : 1.42);
+          addP(tr.x + leanX * uT + Math.cos(ba) * rT + curveX, tr.y - 1.2 + uT * trunkH, tr.z + leanZ * uT + Math.sin(ba) * rT, 0.28 * bTone, 0.19 * bTone, 0.13 * bTone, isGiant ? 1.7 : 1.45);
         }
         // Real asymmetrical old-growth evergreen bough clusters with inner shadow vs outer moonlight for 3D depth
         var boughLevels = isGiant ? 9 : (sc >= 1.1 ? 6 : 4);
@@ -634,28 +640,25 @@
           }
         }
       }
-      // Volumetric mossy fallen nurse trunks with organic bark, moss cushions & glowing shelf-fungi (zero straight dot lines!)
+      // Gnarled ancient mossy tree-stump hollows & spreading root mounds (completely replaces linear rod logs!)
       for (var nl = 0; nl < 26; nl++) {
         var nlz = 60 + nl * 72 + hash(8, nl, 1) * 35;
         var nlSide = nl % 2 === 0 ? -1 : 1;
-        var nlx = pathX(nlz) + nlSide * (20 + hash(8, nl, 2) * 36);
+        var nlx = pathX(nlz) + nlSide * (22 + hash(8, nl, 2) * 58);
         if (tarnNormDist(nlx, nlz) < 1.08) continue;
-        var nlAng = hash(8, nl, 3) * Math.PI;
-        var cosA = Math.cos(nlAng), sinA = Math.sin(nlAng);
-        for (var lp = 0; lp < 160; lp++) {
-          var lu = (hash(8, nl * 200 + lp, 1) - 0.5) * 15.0;
-          var cylAng = hash(8, nl * 200 + lp, 2) * Math.PI * 2;
-          var cylR = (0.75 + hash(8, nl * 200 + lp, 3) * 0.65) * (1 - Math.abs(lu) / 22);
-          var perpX = -sinA * Math.cos(cylAng) * cylR;
-          var perpZ = cosA * Math.cos(cylAng) * cylR;
-          var lxL = nlx + cosA * lu + perpX;
-          var lzL = nlz + sinA * lu + perpZ;
-          var lyL = terrainHeight(lxL, lzL) + Math.max(0.05, 0.75 + Math.sin(cylAng) * cylR);
-          var isMossTop = Math.sin(cylAng) > 0.25;
-          var nSh = 0.75 + hash(8, nl * 200 + lp, 4) * 0.4;
-          addP(lxL, lyL, lzL, (isMossTop ? 0.11 : 0.24) * nSh, (isMossTop ? 0.39 : 0.17) * nSh, (isMossTop ? 0.24 : 0.11) * nSh, 1.5);
-          if (isMossTop && lp % 18 === 0) {
-            addG(lxL + (hash(8, lp, 5) - 0.5) * 0.9, lyL + 0.5 + hash(8, lp, 6) * 0.6, lzL + (hash(8, lp, 7) - 0.5) * 0.9, 0.42, 0.96, 0.78, 2.2);
+        var stumpAng = hash(8, nl, 3) * Math.PI * 2;
+        for (var lobe = 0; lobe < 4; lobe++) {
+          var lAng = stumpAng + (lobe / 4) * Math.PI * 2 + (hash(8, nl * 5 + lobe, 1) - 0.5) * 0.4;
+          for (var rp = 0; rp < 28; rp++) {
+            var ru = rp / 27;
+            var rDist = ru * (3.2 + hash(8, nl * 5 + lobe, 2) * 2.2);
+            var rxS = nlx + Math.cos(lAng) * rDist + (hash(8, nl * 30 + rp, 3) - 0.5) * 0.9;
+            var rzS = nlz + Math.sin(lAng) * rDist + (hash(8, nl * 30 + rp, 4) - 0.5) * 0.9;
+            var rhS = (1 - ru * 0.85) * (2.6 + hash(8, nl, 5) * 1.4);
+            var ryS = terrainHeight(rxS, rzS) + rhS;
+            var mossCap = ru < 0.65 && rhS > 1.2;
+            addP(rxS, ryS, rzS, mossCap ? 0.11 : 0.25, mossCap ? 0.40 : 0.18, mossCap ? 0.24 : 0.12, 1.5);
+            if (mossCap && rp % 7 === 0) addG(rxS, ryS + 0.5, rzS, 0.42, 0.96, 0.78, 2.2);
           }
         }
       }
@@ -994,6 +997,56 @@
       frogPts.renderOrder = 2;
       forestGroup.add(frogPts);
 
+      // Subtle Climbing Woodland Tree Lizards (just 8 lizards creeping slowly along select near-trail elder tree trunks!)
+      var lizardHosts = [];
+      for (var tiL = 0; tiL < worldData.trees.length && lizardHosts.length < 8; tiL++) {
+        var trL = worldData.trees[tiL];
+        if (trL.scale >= 1.6 && Math.abs(trL.x - pathX(trL.z)) < 85) lizardHosts.push({ tr: trL, idx: tiL });
+      }
+      var lizardCount = lizardHosts.length;
+      var lizardPtsPer = 12;
+      var lizardData = [];
+      for (var lzi = 0; lzi < lizardCount; lzi++) {
+        var host = lizardHosts[lzi].tr;
+        var angL = Math.atan2(pathX(host.z) - host.x, 0) + (lzi % 2 === 0 ? 0.35 : -0.35);
+        lizardData.push({
+          tr: host,
+          leanX: (hash(2, lizardHosts[lzi].idx, 1) - 0.5) * 3.0 * host.scale,
+          leanZ: (hash(2, lizardHosts[lzi].idx, 2) - 0.5) * 3.0 * host.scale,
+          ang: angL,
+          phase: lzi * 1.4,
+          speed: 0.14 + (lzi % 3) * 0.04
+        });
+      }
+      var lizardPos = new Float32Array(lizardCount * lizardPtsPer * 3);
+      var lizardCol = new Float32Array(lizardCount * lizardPtsPer * 3);
+      var lizardSz = new Float32Array(lizardCount * lizardPtsPer);
+      for (var lzc = 0; lzc < lizardCount; lzc++) {
+        for (var lpz = 0; lpz < lizardPtsPer; lpz++) {
+          var lIdx = (lzc * lizardPtsPer + lpz) * 3;
+          if (lpz === 1 || lpz === 2) {
+            // Subtle warm golden eyes
+            lizardCol[lIdx] = 0.98; lizardCol[lIdx + 1] = 0.78; lizardCol[lIdx + 2] = 0.32;
+            lizardSz[lzc * lizardPtsPer + lpz] = 1.65;
+          } else if (lpz === 4 || lpz === 6) {
+            // Amber-gold dorsal spot markings
+            lizardCol[lIdx] = 0.86; lizardCol[lIdx + 1] = 0.62; lizardCol[lIdx + 2] = 0.28;
+            lizardSz[lzc * lizardPtsPer + lpz] = 1.75;
+          } else {
+            // Jade-emerald body, splayed legs & long tail
+            lizardCol[lIdx] = 0.24; lizardCol[lIdx + 1] = 0.72; lizardCol[lIdx + 2] = 0.42;
+            lizardSz[lzc * lizardPtsPer + lpz] = lpz >= 8 ? 1.35 : 1.65;
+          }
+        }
+      }
+      var lizardGeo = new THREE.BufferGeometry();
+      lizardGeo.setAttribute('position', new THREE.BufferAttribute(lizardPos, 3));
+      lizardGeo.setAttribute('color', new THREE.BufferAttribute(lizardCol, 3));
+      lizardGeo.setAttribute('aSize', new THREE.BufferAttribute(lizardSz, 1));
+      var lizardPts = new THREE.Points(lizardGeo, shaders.staticMat);
+      lizardPts.renderOrder = 2;
+      forestGroup.add(lizardPts);
+
       var ffGeo = new THREE.BufferGeometry();
       var ffPos = new Float32Array(worldData.fireflies.length * 3);
       for (var ffi = 0; ffi < worldData.fireflies.length; ffi++) {
@@ -1047,6 +1100,7 @@
         THREE: THREE, renderer: renderer, scene: scene, camera: camera,
         uniforms: sharedUniforms, ffGeo: ffGeo, ffBase: worldData.fireflies,
         fishGeo: fishGeo, fishData: fishData, frogGeo: frogGeo, frogData: frogData,
+        lizardGeo: lizardGeo, lizardData: lizardData,
         zones: zones, forestGroup: forestGroup, skyDome: skyDome
       };
       queue();
@@ -1091,17 +1145,16 @@
       if (!unlocked || doc.hidden) return;
       var rect = track.getBoundingClientRect();
       var trackRange = Math.max(1, track.offsetHeight - vh);
-      if (keysHeld.w || keysHeld.s) {
-        var dirW = (keysHeld.w ? 1 : 0) - (keysHeld.s ? 1 : 0);
-        if (dirW !== 0) {
-          var stepPx = dirW * Math.max(4, Math.round(vh * 0.014));
-          var minTop = rect.top + win.scrollY;
-          var maxTop = minTop + trackRange;
-          var targetScroll = clamp(win.scrollY + stepPx, minTop, maxTop);
-          if (Math.abs(targetScroll - win.scrollY) > 0.5) {
-            win.scrollTo({ top: targetScroll, behavior: 'auto' });
-            rect = track.getBoundingClientRect();
-          }
+      var dirW = (keysHeld.w ? 1 : 0) - (keysHeld.s ? 1 : 0);
+      var targetKeyVel = dirW * Math.max(2.5, vh * 0.0065);
+      walkKeyVel += (targetKeyVel - walkKeyVel) * 0.14;
+      if (Math.abs(walkKeyVel) > 0.15) {
+        var minTop = rect.top + win.scrollY;
+        var maxTop = minTop + trackRange;
+        var targetScroll = clamp(win.scrollY + walkKeyVel, minTop, maxTop);
+        if (Math.abs(targetScroll - win.scrollY) > 0.3) {
+          win.scrollTo({ top: targetScroll, behavior: 'auto' });
+          rect = track.getBoundingClientRect();
         }
       }
       var rawP = clamp((-rect.top) / trackRange, -0.15, 1);
@@ -1237,6 +1290,39 @@
             }
           }
           engine.frogGeo.attributes.position.needsUpdate = true;
+
+          // Update 8 climbing woodland lizards creeping slowly up & down elder trunks
+          var lArr = engine.lizardGeo.attributes.position.array;
+          for (var lzi = 0; lzi < engine.lizardData.length; lzi++) {
+            var ld = engine.lizardData[lzi];
+            var trL = ld.tr, scL = trL.scale;
+            var climbU = 0.14 + (0.5 + 0.5 * Math.sin(t * ld.speed + ld.phase)) * 0.34;
+            var dirClimb = Math.cos(t * ld.speed + ld.phase) >= 0 ? 1 : -1;
+            var rBark = (1.58 * (1 - climbU * 0.62)) * scL + 0.18;
+            var angShift = ld.ang + Math.sin(t * 0.22 + ld.phase) * 0.25;
+            var cxT = trL.x + ld.leanX * climbU + Math.sin(climbU * Math.PI) * 0.75 * scL + Math.cos(angShift) * rBark;
+            var czT = trL.z + ld.leanZ * climbU + Math.sin(angShift) * rBark;
+            var cyT = trL.y - 1.2 + climbU * (30 * scL);
+            var txT = -Math.sin(angShift), tzT = Math.cos(angShift);
+            var wiggle = Math.sin(t * 3.8 + ld.phase) * 0.32;
+            var lizPts = [
+              // 0: snout, 1..2: eyes, 3..6: undulating sinuous spine
+              [0, 1.0 * dirClimb, 0], [0.22, 0.85 * dirClimb, 0], [-0.22, 0.85 * dirClimb, 0],
+              [wiggle * 0.2, 0.45 * dirClimb, 0], [-wiggle * 0.3, 0.0, 0], [wiggle * 0.4, -0.55 * dirClimb, 0], [-wiggle * 0.4, -1.05 * dirClimb, 0],
+              // 7..10: 4 splayed legs gripping bark
+              [0.52, 0.45 * dirClimb, 0], [-0.52, 0.45 * dirClimb, 0], [0.50, -0.50 * dirClimb, 0], [-0.50, -0.50 * dirClimb, 0],
+              // 11: long curling tail tip
+              [wiggle * 0.9, -1.95 * dirClimb, 0]
+            ];
+            for (var lpz = 0; lpz < 12; lpz++) {
+              var lp3 = lizPts[lpz];
+              var lIdx = (lzi * 12 + lpz) * 3;
+              lArr[lIdx] = cxT + txT * lp3[0];
+              lArr[lIdx + 1] = cyT + lp3[1];
+              lArr[lIdx + 2] = czT + tzT * lp3[0];
+            }
+          }
+          engine.lizardGeo.attributes.position.needsUpdate = true;
         }
 
         engine.camera.position.set(st.camX, st.camY, st.camZ);

@@ -26,6 +26,8 @@ test('continuous camera path & smooth elevation connect Forest -> Realms 0..14 -
   assert.ok(Math.abs(walkDeckY(1190) - Math.max(5.6, northGround)) < 0.5, 'north bridgehead connects solidly to ground');
   assert.ok(Number.isFinite(walkDeckY(6000)));
   assert.ok(Number.isFinite(pathX(8000)));
+  assert.ok(walkDeckY(3490) > walkDeckY(3360) + 3.0, 'Twin Falls outflow bridge arches visibly above river');
+  assert.ok(walkDeckY(4080) > walkDeckY(3940) + 3.0, 'Bioluminescent Reed River bridge arches visibly above river');
 });
 
 test('world data populates organic trees, rich glowing flora/mushrooms, 96 fireflies inside forest, and 15 realm metadata entries', () => {
@@ -63,11 +65,16 @@ test('engine uses pure Three.js Points, persistent forest across acts, inverted 
   assert.match(jSrc, /fishGeo/);
   assert.match(jSrc, /frogGeo/);
   assert.match(jSrc, /frogCount\s*=\s*10/);
+  assert.match(jSrc, /lizardGeo/);
+  assert.match(jSrc, /lizardHosts\.length\s*<\s*8/);
+  assert.doesNotMatch(jSrc, /trOcc/);
   assert.match(jSrc, /uRainIntensity/);
   assert.match(jSrc, /colorWrite:\s*false,\s*depthWrite:\s*true/);
   assert.doesNotMatch(jSrc, /cliffChoiceBar|pgGroup|Paraglider/);
   assert.match(rSrc, /addPersistentForest/);
   assert.match(rSrc, /addAuroraCurtains/);
+  assert.match(rSrc, /addRiverBridge/);
+  assert.match(rSrc, /pondEdgeScale/);
   assert.match(rSrc, /aMacro/);
   assert.match(rSrc, /new THREE\.Points\(/);
   assert.match(rSrc, /darkWaterMat/);
@@ -76,6 +83,9 @@ test('engine uses pure Three.js Points, persistent forest across acts, inverted 
   assert.match(rSrc, /addSpillwayCascade/);
   assert.match(rSrc, /new THREE\.ShaderMaterial\(/);
   assert.doesNotMatch(jSrc + rSrc, /MeshStandardMaterial/);
+  const htmlSrc = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+  assert.match(htmlSrc, /inWalkTrack\(\)/);
+  assert.match(htmlSrc, /INPUT_SCALE\s*\*\s*0\.48/);
 });
 
 test('castle-journey CSS removes cliff choice dialog, keeps end screen dialog, & preserves readable Continue button', () => {
