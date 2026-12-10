@@ -79,17 +79,36 @@
 
   function createShaders(THREE, uniforms) {
     var fogChunk = 'float fogF = 1.0 - exp(-uFogDensity * uFogDensity * mvDepth * mvDepth);\n';
+    var lanternChunk = [
+      'vec3 lanternLight = vec3(0.0);',
+      'float lFlick = 0.90 + 0.10 * sin(uTime * 3.4 + position.z * 0.07) * cos(uTime * 2.1 + position.x * 0.09);',
+      'for (int li = 0; li < 16; li++) {',
+      '  float lRad = uLanternPos[li].w;',
+      '  if (lRad > 0.5) {',
+      '    vec3 dL = position - uLanternPos[li].xyz;',
+      '    float d2 = dot(dL, dL);',
+      '    float r2 = lRad * lRad;',
+      '    if (d2 < r2) {',
+      '      float att = 1.0 - d2 / r2;',
+      '      lanternLight += uLanternCol[li] * (att * att) * 1.15 * lFlick;',
+      '    }',
+      '  }',
+      '}\n'
+    ].join('\n');
 
     var staticMat = new THREE.ShaderMaterial({
       uniforms: uniforms,
       vertexShader: [
         'attribute vec3 color; attribute float aSize;',
-        'uniform float uPixelRatio; uniform float uScale;',
+        'uniform float uTime; uniform float uPixelRatio; uniform float uScale;',
+        'uniform vec4 uLanternPos[16]; uniform vec3 uLanternCol[16];',
         'varying vec3 vCol; varying float mvDepth;',
         'void main(){',
         '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
-        '  mvDepth = max(1.0, -mv.z); vCol = color;',
-        '  gl_PointSize = clamp((aSize * uScale / mvDepth) * uPixelRatio, 1.15, 3.6);',
+        '  mvDepth = max(1.0, -mv.z);',
+        lanternChunk,
+        '  vCol = color + lanternLight * (0.48 + 0.52 * min(1.0, length(color) * 1.6));',
+        '  gl_PointSize = clamp((aSize * uScale / mvDepth) * uPixelRatio, 1.15, 3.8);',
         '  gl_Position = projectionMatrix * mv;',
         '}'
       ].join('\n'),
@@ -110,13 +129,18 @@
     var glowMat = new THREE.ShaderMaterial({
       uniforms: uniforms,
       vertexShader: [
-        'attribute vec3 color; attribute float aSize;',
-        'uniform float uPixelRatio; uniform float uScale; uniform float uFrissonBloom;',
+        'attribute vec3 color; attribute float aSize; attribute float aPulse;',
+        'uniform float uTime; uniform float uPixelRatio; uniform float uScale; uniform float uFrissonBloom;',
         'varying vec3 vCol; varying float mvDepth;',
         'void main(){',
         '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
-        '  mvDepth = max(1.0, -mv.z); vCol = color * (1.0 + uFrissonBloom * 0.42);',
-        '  gl_PointSize = clamp((aSize * (1.0 + uFrissonBloom * 0.22) * uScale / mvDepth) * uPixelRatio, 1.25, 7.6);',
+        '  mvDepth = max(1.0, -mv.z);',
+        '  float ph = position.x * 0.17 + position.z * 0.13 + position.y * 0.21;',
+        '  float wave = 0.5 + 0.5 * sin(uTime * 1.15 + ph);',
+        '  float breath = mix(1.0, 0.36 + 1.24 * pow(wave, 1.55), aPulse);',
+        '  float szScale = mix(1.0, 0.76 + 0.56 * pow(wave, 1.4), aPulse);',
+        '  vCol = color * breath * (1.0 + uFrissonBloom * 0.42);',
+        '  gl_PointSize = clamp((aSize * szScale * (1.0 + uFrissonBloom * 0.22) * uScale / mvDepth) * uPixelRatio, 1.25, 8.8);',
         '  gl_Position = projectionMatrix * mv;',
         '}'
       ].join('\n'),
@@ -134,55 +158,12 @@
       transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true
     });
 
-    // Opaque deep reflective shader for continuous pond & river water surfaces (blocks empty void underneath!)
-    var waterSurfaceMat = new THREE.ShaderMaterial({
-      uniforms: uniforms,
-      vertexShader: [
-        'attribute vec3 color; attribute float aEdge;',
-        'uniform float uTime;',
-        'varying vec3 vCol; varying float vEdge; varying vec3 vWorld; varying float mvDepth;',
-        'void main(){',
-        '  vec3 p = position;',
-        '  float wave = sin(p.x * 0.14 + uTime * 1.1) * 0.12 + cos(p.z * 0.12 - uTime * 0.85) * 0.10;',
-        '  p.y += wave * (1.0 - aEdge * 0.65);',
-        '  vec4 worldP = modelMatrix * vec4(p, 1.0);',
-        '  vec4 mv = viewMatrix * worldP;',
-        '  mvDepth = max(1.0, -mv.z);',
-        '  vWorld = worldP.xyz; vCol = color; vEdge = aEdge;',
-        '  gl_Position = projectionMatrix * mv;',
-        '}'
-      ].join('\n'),
-      fragmentShader: [
-        'uniform float uTime; uniform vec3 uFogColor; uniform float uFogDensity;',
-        'varying vec3 vCol; varying float vEdge; varying vec3 vWorld; varying float mvDepth;',
-        'void main(){',
-        '  float r1 = sin(vWorld.x * 0.22 + vWorld.z * 0.16 + uTime * 1.35);',
-        '  float r2 = cos(vWorld.x * -0.17 + vWorld.z * 0.26 - uTime * 1.05);',
-        '  float r3 = sin((vWorld.x + vWorld.z) * 0.34 + uTime * 1.8);',
-        '  vec3 N = normalize(vec3((r1 - r2) * 0.11, 1.0, (r2 + r3) * 0.11));',
-        '  vec3 V = normalize(cameraPosition - vWorld);',
-        '  float fresnel = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.2);',
-        '  vec3 L = normalize(vec3(-0.18, 0.38, 0.91));',
-        '  float spec = pow(clamp(dot(N, normalize(L + V)), 0.0, 1.0), 28.0);',
-        '  float caustic = smoothstep(0.35, 0.95, 0.5 + 0.5 * (r1 * r2));',
-        '  vec3 deepBase = vCol * (0.68 + 0.24 * caustic) + vec3(0.02, 0.12, 0.18) * (1.0 - vEdge);',
-        '  vec3 skyCol = vec3(0.09, 0.26, 0.38) * fresnel;',
-        '  vec3 moonCol = vec3(0.68, 0.92, 1.0) * spec * 0.85;',
-        '  vec3 shoreGlow = vec3(0.24, 0.62, 0.66) * smoothstep(0.72, 1.0, vEdge) * (0.28 + 0.16 * r3);',
-        '  vec3 col = deepBase + skyCol + moonCol + shoreGlow;',
-        fogChunk,
-        '  col = mix(col, uFogColor, clamp(fogF, 0.0, 0.92));',
-        '  gl_FragColor = vec4(col, 1.0);',
-        '}'
-      ].join('\n'),
-      transparent: false, depthWrite: true, depthTest: true
-    });
-
     var darkWaterMat = new THREE.ShaderMaterial({
       uniforms: uniforms,
       vertexShader: [
         'attribute vec3 color; attribute float aPhase;',
         'uniform float uTime; uniform float uPixelRatio; uniform float uScale;',
+        'uniform vec4 uLanternPos[16]; uniform vec3 uLanternCol[16];',
         'varying vec3 vCol; varying float vAlpha; varying float mvDepth;',
         'void main(){',
         '  vec3 p = position;',
@@ -202,10 +183,11 @@
         '  float spec = pow(clamp(dot(N, H), 0.0, 1.0), 20.0);',
         '  vec4 mv = viewMatrix * worldP;',
         '  mvDepth = max(1.0, -mv.z);',
+        lanternChunk,
         '  vec3 skyReflect = vec3(0.10, 0.26, 0.38) * fresnel;',
         '  vec3 moonGlint = vec3(0.62, 0.88, 0.98) * spec * 0.72;',
-        '  vCol = color * (0.85 + 0.18 * sin(p1)) + skyReflect + moonGlint;',
-        '  vAlpha = clamp(0.30 + fresnel * 0.36 + spec * 0.24, 0.26, 0.70);',
+        '  vCol = color * (0.85 + 0.18 * sin(p1)) + skyReflect + moonGlint + lanternLight * (0.55 + fresnel * 0.85);',
+        '  vAlpha = clamp(0.30 + fresnel * 0.36 + spec * 0.24 + min(0.24, length(lanternLight) * 0.3), 0.26, 0.78);',
         '  gl_PointSize = clamp((4.6 * uScale / mvDepth) * uPixelRatio, 2.0, 8.2);',
         '  gl_Position = projectionMatrix * mv;',
         '}'
@@ -231,6 +213,7 @@
       vertexShader: [
         'attribute vec3 color; attribute float aPhase; attribute float aKind;',
         'uniform float uTime; uniform float uPixelRatio; uniform float uScale;',
+        'uniform vec4 uLanternPos[16]; uniform vec3 uLanternCol[16];',
         'varying vec3 vCol; varying float vAlpha; varying float mvDepth;',
         'void main(){',
         '  vec3 p = position;',
@@ -248,7 +231,8 @@
         '  }',
         '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
         '  mvDepth = max(1.0, -mv.z);',
-        '  vCol = color;',
+        lanternChunk,
+        '  vCol = color + lanternLight * 0.72;',
         '  vAlpha = aKind > 1.5 ? (0.42 * flowAlpha) : (aKind > 0.5 ? (0.24 + 0.26 * max(0.0, s)) : (0.22 + 0.30 * max(0.0, s)));',
         '  gl_PointSize = clamp(((aKind > 0.5 ? 2.6 : 3.2) * uScale / mvDepth) * uPixelRatio, 1.35, 6.2);',
         '  gl_Position = projectionMatrix * mv;',
@@ -375,13 +359,17 @@
       vertexShader: [
         'attribute vec3 color; attribute float aAmp; attribute float aPhase;',
         'uniform float uTime; uniform float uPixelRatio; uniform float uScale;',
+        'uniform vec4 uLanternPos[16]; uniform vec3 uLanternCol[16];',
         'varying vec3 vCol; varying float mvDepth;',
         'void main(){',
         '  vec3 p = position;',
         '  p.x += sin(uTime * 1.1 + aPhase + p.z * 0.05) * aAmp;',
         '  p.z += cos(uTime * 0.85 + aPhase * 1.3) * aAmp * 0.35;',
         '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
-        '  mvDepth = max(1.0, -mv.z); vCol = color;',
+        '  mvDepth = max(1.0, -mv.z);',
+        lanternChunk,
+        '  float breath = 0.84 + 0.32 * pow(0.5 + 0.5 * sin(uTime * 1.15 + aPhase), 1.5);',
+        '  vCol = color * (aAmp < 1.2 ? breath : 1.0) + lanternLight * 0.85;',
         '  gl_PointSize = clamp((1.65 * uScale / mvDepth) * uPixelRatio, 1.0, 3.6);',
         '  gl_Position = projectionMatrix * mv;',
         '}'
@@ -400,7 +388,6 @@
 
     return {
       staticMat: staticMat, glowMat: glowMat,
-      waterSurfaceMat: waterSurfaceMat,
       darkWaterMat: darkWaterMat, waterMat: waterMat,
       streamMat: streamMat, rainMat: rainMat, orbitMat: orbitMat, windMat: windMat
     };
@@ -418,17 +405,18 @@
     var group = new THREE.Group();
 
     var sPos = [], sCol = [], sSize = [];
-    var gPos = [], gCol = [], gSize = [];
+    var gPos = [], gCol = [], gSize = [], gPulse = [];
     var dwPos = [], dwCol = [], dwPhase = [];
     var wPos = [], wCol = [], wPhase = [], wKind = [];
     var stPos = [], stCol = [], stVel = [], stSeed = [], stSpan = [];
     var wdPos = [], wdCol = [], wdAmp = [], wdPhase = [];
     var rnPos = [], rnCol = [], rnSeed = [], rnThresh = [];
     var obCenter = [], obTilt = [], obMacro = [], obCol = [], obRad = [], obSpd = [], obPh = [], obSz = [];
+    var zoneLanterns = [];
     var sSeed = 200 + realmIdx * 43;
 
     function addS(x, y, z, r, g, b, sz) { sPos.push(x, y, z); sCol.push(r, g, b); sSize.push(sz || 1.45); }
-    function addG(x, y, z, r, g, b, sz) { gPos.push(x, y, z); gCol.push(r, g, b); gSize.push(sz || 2.0); }
+    function addG(x, y, z, r, g, b, sz, pulse) { gPos.push(x, y, z); gCol.push(r, g, b); gSize.push(sz || 2.0); gPulse.push(pulse || 0); }
     function addDW(x, y, z, r, g, b, ph) { dwPos.push(x, y, z); dwCol.push(r, g, b); dwPhase.push(ph || 0); }
     function addW(x, y, z, r, g, b, ph, kind) { wPos.push(x, y, z); wCol.push(r, g, b); wPhase.push(ph || 0); wKind.push(kind || 0); }
     function addSt(x, y, z, vx, vy, vz, sp, r, g, b, seed) {
@@ -443,10 +431,11 @@
       obCol.push(r, g, b); obRad.push(rad); obSpd.push(spd); obPh.push(ph); obSz.push(sz || 2.0);
     }
 
-    // Colossal real-life-scale mountain massif (tapered occMat silhouette + pure pixel ridge points)
+    // Colossal real-life-scale mountain massif (full-width tapered occMat silhouette + pure pixel ridge points)
     function addMountainPeak(mx, yBase, mz, rx, height, rz, colBase, colPeak, count) {
-      var peakOcc = new THREE.Mesh(new THREE.ConeGeometry(Math.min(rx, rz) * 0.62, height * 0.88, 9), occMat);
-      peakOcc.position.set(mx, yBase + height * 0.44, mz);
+      var peakOcc = new THREE.Mesh(new THREE.ConeGeometry(rx * 0.88, height * 0.90, 11), occMat);
+      peakOcc.position.set(mx, yBase + height * 0.45, mz);
+      if (peakOcc.scale && peakOcc.scale.set) peakOcc.scale.set(1, 1, rz / Math.max(1, rx));
       peakOcc.renderOrder = 0;
       group.add(peakOcc);
       for (var i = 0; i < count; i++) {
@@ -482,8 +471,9 @@
     }
 
     function addCliffMound(x, yBase, z, rx, h, rz, colBase, colTop, count) {
-      var cliffOcc = new THREE.Mesh(new THREE.CylinderGeometry(Math.min(rx, rz) * 0.44, Math.min(rx, rz) * 0.74, Math.max(4, h * 0.86), 8), occMat);
-      cliffOcc.position.set(x, yBase + h * 0.43, z);
+      var cliffOcc = new THREE.Mesh(new THREE.CylinderGeometry(rx * 0.56, rx * 0.86, Math.max(4, h * 0.88), 10), occMat);
+      cliffOcc.position.set(x, yBase + h * 0.44, z);
+      if (cliffOcc.scale && cliffOcc.scale.set) cliffOcc.scale.set(1, 1, rz / Math.max(1, rx));
       cliffOcc.renderOrder = 0;
       group.add(cliffOcc);
       for (var i = 0; i < count; i++) {
@@ -668,9 +658,9 @@
           var ku = ks / 5;
           addWd(kx, bedY + ku * kH, kz, 0.07, 0.28 + ku * 0.12, 0.23, 0.38 * ku, kp + ks * 0.2);
         }
-        if (kp % 3 === 0) addG(kx, bedY + kH * 0.72, kz, glintCol[0] * 0.7, glintCol[1] * 0.95, glintCol[2] * 0.9, 1.85);
+        if (kp % 3 === 0) addG(kx, bedY + kH * 0.72, kz, glintCol[0] * 0.7, glintCol[1] * 0.95, glintCol[2] * 0.9, 1.95, 1.0);
       }
-      // Glowing floating aquatic lotus buds & shoreline water-blooms inside realm ponds
+      // Glowing floating aquatic lotus buds & shoreline water-blooms inside realm ponds (breathing pulse!)
       var bloomCount = Math.min(18, Math.max(6, Math.round(kelpCount * 0.65)));
       for (var blP = 0; blP < bloomCount; blP++) {
         var baP = hash(sSeed + 11, blP, 1) * Math.PI * 2;
@@ -683,7 +673,7 @@
           var lrP = Math.sqrt(hash(sSeed + 11, blP * 14 + lpP, 4)) * 3.8;
           addS(bxP + Math.cos(laP) * lrP, ly + 0.16, bzP + Math.sin(laP) * lrP, 0.14, 0.46, 0.28, 1.45);
         }
-        addG(bxP, ly + 0.55, bzP, blP % 2 === 0 ? 0.42 : 0.96, blP % 2 === 0 ? 0.96 : 0.68, blP % 2 === 0 ? 0.84 : 0.86, 2.35);
+        addG(bxP, ly + 0.55, bzP, blP % 2 === 0 ? 0.42 : 0.96, blP % 2 === 0 ? 0.96 : 0.68, blP % 2 === 0 ? 0.84 : 0.86, 2.55, 1.0);
       }
       var stoneCount = Math.min(8, Math.max(3, Math.round(kelpCount / 3)));
       for (var st = 0; st < stoneCount; st++) {
@@ -826,19 +816,20 @@
     }
 
     function addOrganicTerrain(colLow, colHigh, pointCount, riverFn, riverHalfW, basinY, pondKeepOut) {
-      // Pure occMat terrain occluder underneath pixel hills (blocks stars behind hills without drawing flat polygons; carved cleanly around rivers & ponds!)
-      var gxN = 52, gzN = 46;
+      // Pure occMat terrain occluder underneath pixel hills (exact z0..z1 span so adjacent realms NEVER clip, tight -0.55 offset so hills NEVER leak stars!)
+      var gxN = 76, gzN = 56;
       var tPos = [], tIdx = [];
       for (var izG = 0; izG <= gzN; izG++) {
-        var gzT = z0 - 24 + (izG / gzN) * (span + 48);
+        var gzT = z0 + (izG / gzN) * span;
         var pxC = pathX(gzT), pyC = walkDeckY(gzT);
+        var seamEnv = smooth((gzT - z0) / 55) * smooth((z1 - gzT) / 55);
         for (var ixG = 0; ixG <= gxN; ixG++) {
           var uX = (ixG / gxN) * 2 - 1;
           var gxT = pxC + Math.sign(uX) * Math.pow(Math.abs(uX), 1.45) * 440;
           var distT = Math.abs(gxT - pxC);
           var bank = smooth((distT - 10) / 55);
           var fbm = (Math.sin(gxT * 0.008 + gzT * 0.006) * 26 + Math.cos(gxT * 0.017 - gzT * 0.013) * 13 + Math.sin(gxT * 0.032 + gzT * 0.025) * 5.5 + 16) * bank;
-          var tyG = pyC - 4.2 + fbm;
+          var tyG = pyC - 3.3 + fbm;
           var rInf = riverFn ? riverFn(gzT) : null;
           var rActive = riverFn ? Math.abs(gxT - rInf) : 999;
           var rHW = riverHalfW || 28;
@@ -854,8 +845,8 @@
             }
           }
           if (typeof basinY === 'number' && distT < 280) {
-            var carveB = 1 - smooth((distT - 120) / 160);
-            tyG = Math.min(tyG, basinY - 12 * carveB);
+            var carveB = (1 - smooth((distT - 120) / 160)) * seamEnv;
+            tyG = tyG * (1 - carveB) + Math.min(tyG, basinY - 12) * carveB;
           }
           tPos.push(gxT, tyG, gzT);
         }
@@ -950,7 +941,7 @@
           var mRad = 0.35 + hash(sSeed, gp * 10 + gm, 10) * 1.9;
           var mH = 0.85 + hash(sSeed, gp * 10 + gm, 11) * 1.6;
           addS(gx + Math.cos(mAng) * mRad, gy + mH * 0.45, gz + Math.sin(mAng) * mRad, 0.76, 0.74, 0.68, 1.2);
-          addG(gx + Math.cos(mAng) * mRad, gy + mH, gz + Math.sin(mAng) * mRad, gc[0], gc[1], gc[2], 2.5);
+          addG(gx + Math.cos(mAng) * mRad, gy + mH, gz + Math.sin(mAng) * mRad, gc[0], gc[1], gc[2], 2.6, 1.0);
         }
       }
       sSeed += 41;
@@ -984,20 +975,25 @@
       sSeed += 47;
     }
 
-    // High overhead POI lantern (54u above ground — towering cleanly above trail & trees!)
+    // High overhead POI lantern + real dynamic point light casting warm glow across ground, trees & water!
     function addFantasyLantern(lx, ly, lz, glowCol) {
       var dir = lx > pathX(lz) ? -1 : 1;
       for (var p = 0; p < 58; p++) {
         var u = p / 57;
         var archX = Math.pow(u, 1.85) * 9.0 * dir;
-        addS(lx + archX, ly + u * 58.0 + Math.sin(u * Math.PI) * 2.2, lz, 0.28, 0.20, 0.14, 1.65);
+        addS(lx + archX, ly + u * 44.0 + Math.sin(u * Math.PI) * 2.0, lz, 0.28, 0.20, 0.14, 1.65);
       }
-      var tipX = lx + 9.0 * dir, tipY = ly + 54.0;
+      var tipX = lx + 9.0 * dir, tipY = ly + 40.5;
       addS(tipX, tipY + 2.6, lz, 0.32, 0.28, 0.24, 1.5);
       for (var h = 0; h < 36; h++) {
         var ang = hash(sSeed, h, 1) * Math.PI * 2, rad = hash(sSeed, h, 2) * 2.8;
         addG(tipX + Math.cos(ang) * rad, tipY + (hash(sSeed, h, 3) - 0.5) * 3.4, lz + Math.sin(ang) * rad, glowCol[0], glowCol[1], glowCol[2], 6.0);
       }
+      for (var ha = 0; ha < 16; ha++) {
+        var hAng = hash(sSeed, ha + 90, 1) * Math.PI * 2, hRad = 4.0 + hash(sSeed, ha + 90, 2) * 14.0;
+        addG(tipX + Math.cos(hAng) * hRad, ly + 4 + hash(sSeed, ha + 90, 3) * 26.0, lz + Math.sin(hAng) * hRad, glowCol[0] * 0.72, glowCol[1] * 0.65, glowCol[2] * 0.45, 3.0, 1.0);
+      }
+      zoneLanterns.push({ x: tipX, y: ly + 14.0, z: lz, rad: 82, r: glowCol[0], g: glowCol[1], b: glowCol[2] });
     }
 
     // Pure pixel walkway / boardwalk / stone trail seamlessly connecting every realm and bridge!
@@ -1086,7 +1082,7 @@
           var u = rk / 6;
           addWd(rx2, dy - 17.6 + u * rh, rz2, 0.16 + 0.22 * u, 0.56 + 0.36 * u, 0.45 + 0.35 * u, 0.7 * u, rd * 0.4);
         }
-        addG(rx2, dy - 17.6 + rh, rz2, 0.36, 0.96, 0.82, 2.2);
+        addG(rx2, dy - 17.6 + rh, rz2, 0.36, 0.96, 0.82, 2.4, 1.0);
       }
       addAuroraCurtains(0.55);
     } else if (realmIdx === 3) {
@@ -1185,6 +1181,7 @@
         var ox = cp < 2 ? -16 : 16, oz = cp % 2 === 0 ? -20 : 20;
         addColumn(bx9 + ox, dy - 4, bz9 + oz, 1.0, 0.8, 26, [0.34, 0.22, 0.14], 75, true);
         addG(bx9 + ox, dy + 17, bz9 + oz, 0.98, 0.78, 0.44, 2.6);
+        zoneLanterns.push({ x: bx9 + ox, y: dy + 12, z: bz9 + oz, rad: 48, r: 0.98, g: 0.76, b: 0.42 });
       }
       for (var rf = 0; rf < 620; rf++) {
         var u9 = (hash(sSeed, rf, 1) - 0.5) * 2, v9 = (hash(sSeed, rf, 2) - 0.5) * 2;
@@ -1453,6 +1450,7 @@
         if (Math.abs(px19 - pathX(pz19)) < 22) continue;
         addColumn(px19, dy - 16, pz19, 3.4, 2.3, 68, [0.28, 0.30, 0.38], 150, true);
         addG(px19, dy + 54, pz19, 0.96, 0.82, 0.48, 2.8);
+        zoneLanterns.push({ x: px19, y: dy + 32, z: pz19, rad: 56, r: 0.96, g: 0.82, b: 0.48 });
       }
       var rings = [
         { r: 80, tx: 0.46, ty: 0.1, tz: 0.20, spd: 0.22, pts: 420 },
@@ -1487,7 +1485,7 @@
     makePoints(sPos, sCol, shaders.staticMat, 1, { aSize: sSize });
     makePoints(dwPos, dwCol, shaders.darkWaterMat, 1, { aPhase: dwPhase });
     makePoints(wPos, wCol, shaders.waterMat, 2, { aPhase: wPhase, aKind: wKind });
-    makePoints(gPos, gCol, shaders.glowMat, 2, { aSize: gSize });
+    makePoints(gPos, gCol, shaders.glowMat, 2, { aSize: gSize, aPulse: gPulse });
     if (stPos.length) {
       var stGeo = new THREE.BufferGeometry();
       stGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(stPos), 3));
@@ -1522,6 +1520,7 @@
     return {
       group: group, meta: meta, zMin: z0 - 140, zMax: z1 + 140,
       visMax: realmIdx === 10 ? (z1 + 1400) : (z1 + 140),
+      lanterns: zoneLanterns,
       particleCount: (sPos.length + gPos.length + dwPos.length + wPos.length + stPos.length + rnPos.length + obCenter.length + wdPos.length) / 3
     };
   }

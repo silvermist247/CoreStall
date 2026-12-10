@@ -389,7 +389,7 @@
       bar.classList.remove('is-visible');
       if (!unlocked && jumpBottomBtn) jumpBottomBtn.classList.remove('is-hidden');
     }
-    function unlockWalk() {
+    function unlockWalk(jumpZ, jumpYaw) {
       if (unlocked) return;
       unlocked = true;
       hidePrompt();
@@ -398,9 +398,36 @@
       startAmbientAudio();
       if (!initStarted) initThreeEngine();
       var r = track.getBoundingClientRect();
-      var startY = r.top + win.scrollY - Math.round(vh * 0.25);
-      win.scrollTo({ top: Math.max(0, startY), behavior: 'smooth' });
+      var trackRange = Math.max(1, track.offsetHeight - vh);
+      var targetY = r.top + win.scrollY - Math.round(vh * 0.25);
+      if (typeof jumpZ === 'number' && !isNaN(jumpZ)) {
+        var zp = clamp((jumpZ - 14) / (TOTAL_JOURNEY_Z - 14), 0, 1);
+        targetY = r.top + win.scrollY + zp * trackRange;
+        if (typeof jumpYaw === 'number' && !isNaN(jumpYaw)) {
+          targetDragYaw = jumpYaw; dragYaw = jumpYaw;
+        }
+      }
+      win.scrollTo({ top: Math.max(0, targetY), behavior: typeof jumpZ === 'number' ? 'auto' : 'smooth' });
       queue();
+    }
+
+    win.__corestallInspect = function (zPos, yawRad) {
+      if (!unlocked) unlockWalk(Number(zPos), Number(yawRad || 0));
+      else {
+        var r2 = track.getBoundingClientRect();
+        var tr2 = Math.max(1, track.offsetHeight - vh);
+        var zp2 = clamp((Number(zPos) - 14) / (TOTAL_JOURNEY_Z - 14), 0, 1);
+        if (typeof yawRad === 'number' && !isNaN(yawRad)) { targetDragYaw = yawRad; dragYaw = yawRad; }
+        win.scrollTo({ top: Math.max(0, r2.top + win.scrollY + zp2 * tr2), behavior: 'auto' });
+        queue();
+      }
+    };
+    if (win.location && win.location.search) {
+      var qMatch = win.location.search.match(/[?&]z=(-?\d+(?:\.\d+)?)/);
+      if (qMatch) {
+        var yMatch = win.location.search.match(/[?&]yaw=(-?\d+(?:\.\d+)?)/);
+        setTimeout(function () { unlockWalk(parseFloat(qMatch[1]), yMatch ? parseFloat(yMatch[1]) : 0); }, 120);
+      }
     }
 
     btn.addEventListener('click', unlockWalk);
@@ -551,6 +578,12 @@
       var camera = new THREE.PerspectiveCamera(58, vw / Math.max(1, vh), 1.5, 3400);
       var worldData = buildWorldData();
 
+      var lanternPosArr = [], lanternColArr = [];
+      for (var liU = 0; liU < 16; liU++) {
+        lanternPosArr.push(new THREE.Vector4(0, 0, 0, 0));
+        lanternColArr.push(new THREE.Vector3(0, 0, 0));
+      }
+
       var sharedUniforms = {
         uTime: { value: 0 },
         uRainTime: { value: 0 },
@@ -561,12 +594,14 @@
         uSkyAlpha: { value: 0.94 },
         uRainIntensity: { value: 0.15 },
         uFrissonBloom: { value: 0.0 },
-        uSingularity: { value: 0.0 }
+        uSingularity: { value: 0.0 },
+        uLanternPos: { value: lanternPosArr },
+        uLanternCol: { value: lanternColArr }
       };
 
       var occMat = new THREE.MeshBasicMaterial({
         colorWrite: false, depthWrite: true,
-        polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4
+        polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2
       });
 
       var shaders = Realms.createShaders(THREE, sharedUniforms);
@@ -623,30 +658,45 @@
 
       // ---- ZONE 0: FOREST WALK + TOWERING POI LANTERNS + DEEP BLACK TARN + ORGANIC TREES & GLOWING FLORA ----
       var forestGroup = new THREE.Group();
+      var forestLanterns = [];
       var wPos = [], wCol = [], wSize = [];
-      var gPos = [], gCol = [], gSize = [];
+      var gPos = [], gCol = [], gSize = [], gPulse = [];
       var wdPos = [], wdCol = [], wdAmp = [], wdPhase = [];
       var dwPos = [], dwCol = [], dwPhase = [];
       var wtPos = [], wtCol = [], wtPhase = [], wtKind = [];
 
       function addP(x, y, z, r, g, b, sz) { wPos.push(x, y, z); wCol.push(r, g, b); wSize.push(sz || 1.45); }
-      function addG(x, y, z, r, g, b, sz) { gPos.push(x, y, z); gCol.push(r, g, b); gSize.push(sz || 2.2); }
+      function addG(x, y, z, r, g, b, sz, pulse) { gPos.push(x, y, z); gCol.push(r, g, b); gSize.push(sz || 2.2); gPulse.push(pulse || 0); }
 
-      var terrOccGeo = new THREE.PlaneGeometry(2800, 2240, 110, 100);
+      var terrOccGeo = new THREE.PlaneGeometry(1720, 2080, 150, 140);
       terrOccGeo.rotateX(-Math.PI / 2);
-      terrOccGeo.translate(0, 0, 1020);
+      terrOccGeo.translate(0, 0, 960);
       var tPos = terrOccGeo.attributes.position;
-      for (var vi = 0; vi < tPos.count; vi++) tPos.setY(vi, terrainHeight(tPos.getX(vi), tPos.getZ(vi)) - 2.2);
+      for (var vi = 0; vi < tPos.count; vi++) {
+        var rawX = tPos.getX(vi);
+        var uX = rawX / 860;
+        var tx = Math.sign(uX) * Math.pow(Math.abs(uX), 1.42) * 860;
+        var tz = tPos.getZ(vi);
+        tPos.setX(vi, tx);
+        var ty = terrainHeight(tx, tz) - 0.55;
+        if (tarnNormDist(tx, tz) < 1.05) ty = Math.min(ty, TARN_Y - 18.0);
+        if (tz > 1920) {
+          var sSeam = smooth((tz - 1920) / 80);
+          var r0Target = walkDeckY(tz) - 3.3 + (Math.sin(tx * 0.008 + tz * 0.006) * 26 + Math.cos(tx * 0.017 - tz * 0.013) * 13 + Math.sin(tx * 0.032 + tz * 0.025) * 5.5 + 16) * smooth((Math.abs(tx - pathX(tz)) - 10) / 55);
+          ty = ty * (1 - sSeam) + r0Target * sSeam;
+        }
+        tPos.setY(vi, ty);
+      }
       var terrOccMesh = new THREE.Mesh(terrOccGeo, occMat);
       terrOccMesh.renderOrder = 0;
       forestGroup.add(terrOccMesh);
 
-      // Colossal Alpine Mountains framing the Forest valley (pure pixel peaks + occMat depth occlusion)
+      // Colossal Alpine Mountains framing the Forest valley (pure pixel peaks + full-width occMat depth occlusion)
       for (var fm = 0; fm < 6; fm++) {
         var fSide = fm % 2 === 0 ? -1 : 1, fmz = 220 + fm * 310;
         var fmx = pathX(fmz) + fSide * (380 + hash(14, fm, 1) * 140), fmh = 340 + hash(14, fm, 2) * 120;
-        var mOcc = new THREE.Mesh(new THREE.ConeGeometry(135, fmh * 0.88, 9), occMat);
-        mOcc.position.set(fmx, fmh * 0.44 - 16, fmz); mOcc.renderOrder = 0; forestGroup.add(mOcc);
+        var mOcc = new THREE.Mesh(new THREE.ConeGeometry(195, fmh * 0.90, 11), occMat);
+        mOcc.position.set(fmx, fmh * 0.45 - 16, fmz); mOcc.renderOrder = 0; forestGroup.add(mOcc);
         for (var mp = 0; mp < 1600; mp++) {
           var mu = Math.pow(hash(14, fm * 2000 + mp, 1), 0.82), ma = hash(14, fm * 2000 + mp, 2) * Math.PI * 2;
           var mr = (0.35 + hash(14, fm * 2000 + mp, 3) * 0.65) * (1 - mu * 0.85) * (0.75 + Math.abs(Math.cos(ma * 2.5 + mu * 2)) * 0.35);
@@ -658,7 +708,7 @@
       // Dense sculpted forest floor: 36,000 rich near-trail & lakeside earth/moss points + 22,000 outer valley hillsides
       for (var fi = 0; fi < 58000; fi++) {
         var nearBand = fi < 36000;
-        var jz = -60 + hash(1, fi, 1) * 2140, sideF = fi % 2 === 0 ? -1 : 1;
+        var jz = -60 + hash(1, fi, 1) * 2060, sideF = fi % 2 === 0 ? -1 : 1;
         var distF = nearBand ? Math.pow(hash(1, fi, 2), 1.35) * 260 : (180 + hash(1, fi, 2) * 720);
         var jx = pathX(jz) + sideF * distF + (hash(1, fi, 3) - 0.5) * 10, jy = terrainHeight(jx, jz);
         if (jy < TARN_Y - 0.3 && tarnNormDist(jx, jz) < 1.03) continue;
@@ -753,15 +803,15 @@
             var mz = fItem.z + Math.sin(mAng) * mRad;
             var mh = 0.9 + hash(6, fl * 29 + ms, 3) * 1.8;
             addP(mx, fItem.y + mh * 0.45, mz, 0.78, 0.76, 0.70, 1.25);
-            addG(mx, fItem.y + mh, mz, mCol[0], mCol[1], mCol[2], 2.8);
-            addG(mx + 0.25, fItem.y + mh * 0.94, mz - 0.2, mCol[0], mCol[1], mCol[2], 2.1);
+            addG(mx, fItem.y + mh, mz, mCol[0], mCol[1], mCol[2], 2.9, 1.0);
+            addG(mx + 0.25, fItem.y + mh * 0.94, mz - 0.2, mCol[0], mCol[1], mCol[2], 2.2, 1.0);
           }
         } else if (fItem.isFlower) {
           var isWarm = fItem.hueKind > 0.62, br = isWarm ? [0.98, 0.74, 0.46] : [0.46, 0.96, 0.78];
           for (var bp = 0; bp < 5; bp++) {
             var bAngF = hash(6, fl * 19 + bp, 4) * Math.PI * 2;
             var bRadF = 0.4 + hash(6, fl * 19 + bp, 5) * 1.6;
-            addG(fItem.x + Math.cos(bAngF) * bRadF, fItem.y + 1.8 + hash(6, fl * 19 + bp, 6) * 1.4, fItem.z + Math.sin(bAngF) * bRadF, br[0], br[1], br[2], 2.05);
+            addG(fItem.x + Math.cos(bAngF) * bRadF, fItem.y + 1.8 + hash(6, fl * 19 + bp, 6) * 1.4, fItem.z + Math.sin(bAngF) * bRadF, br[0], br[1], br[2], 2.15, 1.0);
           }
         }
       }
@@ -783,12 +833,12 @@
             var ryS = terrainHeight(rxS, rzS) + rhS;
             var mossCap = ru < 0.65 && rhS > 1.2;
             addP(rxS, ryS, rzS, mossCap ? 0.11 : 0.25, mossCap ? 0.40 : 0.18, mossCap ? 0.24 : 0.12, 1.5);
-            if (mossCap && rp % 7 === 0) addG(rxS, ryS + 0.5, rzS, 0.42, 0.96, 0.78, 2.2);
+            if (mossCap && rp % 7 === 0) addG(rxS, ryS + 0.5, rzS, 0.42, 0.96, 0.78, 2.25, 1.0);
           }
         }
       }
 
-      // Infrequent TOWERING OVERHEAD POI LANTERNS (56u high, arching high above the canopy at Trailhead, Shrine & Realm Gate)
+      // Towering Overhead POI Lanterns + real warm point lighting across trees, path & foliage!
       var forestPoiZ = [260, 1520, 1880];
       for (var lpi = 0; lpi < forestPoiZ.length; lpi++) {
         var lz = forestPoiZ[lpi];
@@ -797,16 +847,21 @@
         for (var ps = 0; ps < 64; ps++) {
           var pu = ps / 63;
           var crookX = -lSide * Math.pow(pu, 1.85) * 9.5;
-          var crookY = pu * 58.0 + Math.sin(pu * Math.PI) * 2.4;
+          var crookY = pu * 42.0 + Math.sin(pu * Math.PI) * 2.0;
           addP(lx + crookX, ly + crookY, lz, 0.30, 0.20, 0.13, 1.72);
         }
-        var orbX = lx - lSide * 9.5, orbY = ly + 54.0;
+        var orbX = lx - lSide * 9.5, orbY = ly + 38.5;
         addP(orbX, orbY + 3.2, lz, 0.25, 0.28, 0.34, 1.55);
         addP(orbX, orbY + 2.0, lz, 0.25, 0.28, 0.34, 1.45);
         for (var lb = 0; lb < 40; lb++) {
           var angL = hash(7, lz + lb, 1) * Math.PI * 2, radL = hash(7, lz + lb, 2) * 3.0;
           addG(orbX + Math.cos(angL) * radL, orbY + (hash(7, lz + lb, 3) - 0.5) * 3.8, lz + Math.sin(angL) * radL, 1.0, 0.80, 0.42, 6.2);
         }
+        for (var la = 0; la < 18; la++) {
+          var laAng = hash(7, lz + la + 120, 1) * Math.PI * 2, laRad = 4.0 + hash(7, lz + la + 120, 2) * 14.0;
+          addG(orbX + Math.cos(laAng) * laRad, ly + 4 + hash(7, lz + la + 120, 3) * 26.0, lz + Math.sin(laAng) * laRad, 0.85, 0.62, 0.28, 3.1, 1.0);
+        }
+        forestLanterns.push({ x: orbX, y: ly + 15.0, z: lz, rad: 88, r: 1.0, g: 0.78, b: 0.38 });
       }
 
       // Deep Black Tarn basin: carved deep underwater bed (-26u), submerged boulders, sunken logs, swaying kelp & bioluminescent spores
@@ -846,7 +901,7 @@
           wdPos.push(kx + (hash(27, kp * 10 + ks, 4) - 0.5) * 1.5, kBed + ku * kH, kz + (hash(27, kp * 10 + ks, 5) - 0.5) * 1.5);
           wdCol.push(0.08, 0.34 + ku * 0.14, 0.24); wdAmp.push(0.45 * ku); wdPhase.push(kp + ks * 0.2);
         }
-        if (kp % 3 === 0) addG(kx, kBed + kH * 0.75, kz, 0.32, 0.88, 0.78, 1.9);
+        if (kp % 3 === 0) addG(kx, kBed + kH * 0.75, kz, 0.32, 0.88, 0.78, 2.05, 1.0);
       }
       // Sculpted rocky shoreline boulders, mossy bank stones & lakeside cattail reeds around the enlarged organic rim
       for (var rk = 0; rk < 46; rk++) {
@@ -877,7 +932,7 @@
               wdCol.push(0.16, 0.46, 0.28); wdAmp.push(0.35 * uRd); wdPhase.push(rk + rdT * 0.4);
             }
             addP(rdx, TARN_Y - 0.5 + rdh, rdz, 0.36, 0.20, 0.10, 1.6);
-            if (rdT % 3 === 0) addG(rdx, TARN_Y - 0.4 + rdh + 0.4, rdz, 0.40, 0.96, 0.82, 2.2);
+            if (rdT % 3 === 0) addG(rdx, TARN_Y - 0.4 + rdh + 0.4, rdz, 0.40, 0.96, 0.82, 2.35, 1.0);
           }
         }
       }
@@ -977,20 +1032,25 @@
           }
         }
       }
-      // 2 Towering Overhead Bridgehead Gate Lanterns (52u high!) + warm reflection shimmer on the water
+      // 2 Towering Overhead Bridgehead Gate Lanterns + real warm point light illuminating bridge & water!
       var brLanternZs = [700, 1160];
       for (var blI = 0; blI < brLanternZs.length; blI++) {
         var blz = brLanternZs[blI], blSide = blI % 2 === 0 ? -1 : 1;
         var blx = pathX(blz) + blSide * 10.5, bly = walkDeckY(blz);
         for (var psB = 0; psB < 58; psB++) {
           var puB = psB / 57;
-          addP(blx - blSide * Math.pow(puB, 1.85) * 7.4, bly + puB * 54.0, blz, 0.28, 0.19, 0.12, 1.68);
+          addP(blx - blSide * Math.pow(puB, 1.85) * 7.4, bly + puB * 40.0, blz, 0.28, 0.19, 0.12, 1.68);
         }
-        var bOrbX = blx - blSide * 7.4, bOrbY = bly + 50.5;
+        var bOrbX = blx - blSide * 7.4, bOrbY = bly + 36.5;
         for (var blb = 0; blb < 38; blb++) {
           var bAng = hash(30, blI * 40 + blb, 1) * Math.PI * 2, bRad = hash(30, blI * 40 + blb, 2) * 2.8;
           addG(bOrbX + Math.cos(bAng) * bRad, bOrbY + (hash(30, blI * 40 + blb, 3) - 0.5) * 3.4, blz + Math.sin(bAng) * bRad, 1.0, 0.80, 0.42, 6.0);
         }
+        for (var bla = 0; bla < 14; bla++) {
+          var blaAng = hash(30, blI * 80 + bla, 1) * Math.PI * 2, blaRad = 3.0 + hash(30, blI * 80 + bla, 2) * 12.0;
+          addG(bOrbX + Math.cos(blaAng) * blaRad, bly + 3 + hash(30, blI * 80 + bla, 3) * 22.0, blz + Math.sin(blaAng) * blaRad, 0.86, 0.64, 0.28, 2.9, 1.0);
+        }
+        forestLanterns.push({ x: bOrbX, y: bly + 14.0, z: blz, rad: 84, r: 1.0, g: 0.78, b: 0.36 });
         for (var rfl = 0; rfl < 44; rfl++) {
           var rfOffZ = (hash(30, blI * 60 + rfl, 4) - 0.5) * 60;
           var rfOffX = (hash(30, blI * 60 + rfl, 5) - 0.5) * 6.0;
@@ -1022,18 +1082,18 @@
           var pAng = hash(25, pd * 50 + pp, 1) * Math.PI * 2, pRad = Math.sqrt(hash(25, pd * 50 + pp, 2)) * 5.6;
           addP(pxP + Math.cos(pAng) * pRad, TARN_Y + 0.26, pzP + Math.sin(pAng) * pRad, 0.14, 0.50, 0.27, 1.55);
         }
-        // Glowing lotus & pond-lily blossoms + floating aquatic star-buds
+        // Glowing lotus & pond-lily blossoms + floating aquatic star-buds (breathing pulse!)
         if (pd % 2 === 0) {
           var isCyanLotus = pd % 4 === 2;
           var lc = isCyanLotus ? [0.46, 0.98, 0.88] : [0.98, 0.66, 0.84];
-          addG(pxP + 1.0, TARN_Y + 0.72, pzP - 0.6, lc[0], lc[1], lc[2], 3.0);
+          addG(pxP + 1.0, TARN_Y + 0.72, pzP - 0.6, lc[0], lc[1], lc[2], 3.1, 1.0);
           for (var pt = 0; pt < 5; pt++) {
             var ptA = (pt / 5) * Math.PI * 2;
-            addG(pxP + 1.0 + Math.cos(ptA) * 0.85, TARN_Y + 0.62, pzP - 0.6 + Math.sin(ptA) * 0.85, lc[0], lc[1], lc[2], 2.1);
+            addG(pxP + 1.0 + Math.cos(ptA) * 0.85, TARN_Y + 0.62, pzP - 0.6 + Math.sin(ptA) * 0.85, lc[0], lc[1], lc[2], 2.2, 1.0);
           }
         }
       }
-      // Glowing aquatic star-grass & floating bioluminescent water lilies across the pond surface
+      // Glowing aquatic star-grass & floating bioluminescent water lilies across the pond surface (breathing pulse!)
       for (var aq = 0; aq < 42; aq++) {
         var aqA = hash(37, aq, 1) * Math.PI * 2, aqR = 0.35 + hash(37, aq, 2) * 0.56;
         var aqSc = tarnEdgeScale(aqA);
@@ -1042,7 +1102,7 @@
         if (Math.abs(aqX - pathX(aqZ)) < 18) continue;
         for (var ab2 = 0; ab2 < 4; ab2++) {
           var abA = hash(37, aq * 5 + ab2, 3) * Math.PI * 2;
-          addG(aqX + Math.cos(abA) * 1.4, TARN_Y + 0.28 + hash(37, aq * 5 + ab2, 4) * 0.8, aqZ + Math.sin(abA) * 1.4, 0.40, 0.96, 0.82, 2.15);
+          addG(aqX + Math.cos(abA) * 1.4, TARN_Y + 0.28 + hash(37, aq * 5 + ab2, 4) * 0.8, aqZ + Math.sin(abA) * 1.4, 0.40, 0.96, 0.82, 2.25, 1.0);
         }
       }
 
@@ -1197,7 +1257,7 @@
       }
 
       addGroupPts(forestGroup, wPos, wCol, shaders.staticMat, 1, { aSize: wSize });
-      addGroupPts(forestGroup, gPos, gCol, shaders.glowMat, 2, { aSize: gSize });
+      addGroupPts(forestGroup, gPos, gCol, shaders.glowMat, 2, { aSize: gSize, aPulse: gPulse });
       addGroupPts(forestGroup, wdPos, wdCol, shaders.windMat, 1, { aAmp: wdAmp, aPhase: wdPhase });
       addGroupPts(forestGroup, dwPos, dwCol, shaders.darkWaterMat, 1, { aPhase: dwPhase });
       addGroupPts(forestGroup, wtPos, wtCol, shaders.waterMat, 2, { aPhase: wtPhase, aKind: wtKind });
@@ -1274,12 +1334,14 @@
       witnessGeo.setAttribute('position', new THREE.BufferAttribute(witnessPos, 3));
       witnessGeo.setAttribute('color', new THREE.BufferAttribute(witnessCol, 3));
       witnessGeo.setAttribute('aSize', new THREE.BufferAttribute(witnessSz, 1));
+      witnessGeo.setAttribute('aPulse', new THREE.BufferAttribute(new Float32Array(witnessCount * 2), 1));
       var witnessPts = new THREE.Points(witnessGeo, shaders.glowMat);
       witnessPts.frustumCulled = false;
       witnessPts.renderOrder = 2;
       scene.add(witnessPts);
 
       // ---- REALMS 0..14 CONTINUOUS PERSISTENT FOREST PROGRESSION (z 2000..14600) ----
+      var worldLanterns = forestLanterns.slice();
       var zones = [{
         group: forestGroup, zMin: -60, zMax: FOREST_END_Z + 420,
         bgColor: new THREE.Color(0x060b12), fogColor: new THREE.Color(0x070d15), fogDensity: 0.00070, skyAlpha: 0.94,
@@ -1295,6 +1357,9 @@
         rZone.group.visible = false;
         scene.add(rZone.group);
         zones.push(rZone);
+        if (rZone.lanterns) {
+          for (var zli = 0; zli < rZone.lanterns.length; zli++) worldLanterns.push(rZone.lanterns[zli]);
+        }
       }
 
       engine = {
@@ -1304,6 +1369,7 @@
         lizardGeo: lizardGeo, lizardData: lizardData,
         riverFishGeo: riverFishGeo, riverFishData: riverFishData,
         witnessGeo: witnessGeo, witnessData: witnessData,
+        worldLanterns: worldLanterns,
         zones: zones, forestGroup: forestGroup, skyDome: skyDome
       };
       queue();
@@ -1418,6 +1484,27 @@
         engine.uniforms.uSkyAlpha.value = activeZ.skyAlpha * (1 - blendNext) + nextZ.skyAlpha * blendNext;
 
         engine.skyDome.position.set(st.camX, 0, st.camZ);
+
+        // Update 16 closest lantern point lights around the camera so nearby ground, trees, bridges & water glow warmly!
+        if (engine.worldLanterns && engine.uniforms.uLanternPos) {
+          var wl = engine.worldLanterns;
+          var nearL = [];
+          for (var wli = 0; wli < wl.length; wli++) {
+            var dzL = Math.abs(wl[wli].z - (st.camZ + 80));
+            if (dzL < 540) nearL.push({ d: dzL, l: wl[wli] });
+          }
+          nearL.sort(function (a, b) { return a.d - b.d; });
+          for (var liS = 0; liS < 16; liS++) {
+            if (liS < nearL.length) {
+              var nl0 = nearL[liS].l;
+              engine.uniforms.uLanternPos.value[liS].set(nl0.x, nl0.y, nl0.z, nl0.rad);
+              engine.uniforms.uLanternCol.value[liS].set(nl0.r, nl0.g, nl0.b);
+            } else {
+              engine.uniforms.uLanternPos.value[liS].set(0, 0, 0, 0);
+              engine.uniforms.uLanternCol.value[liS].set(0, 0, 0);
+            }
+          }
+        }
 
         for (var zi = 0; zi < engine.zones.length; zi++) {
           var zn = engine.zones[zi];

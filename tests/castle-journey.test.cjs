@@ -80,6 +80,10 @@ test('engine uses pure Three.js Points, persistent forest across acts, inverted 
   assert.doesNotMatch(jSrc, /floorMeshMat|barkMat|waterSurfaceMat/);
   assert.doesNotMatch(jSrc, /trOcc/);
   assert.match(jSrc, /uRainIntensity/);
+  assert.match(jSrc, /uLanternPos/);
+  assert.match(jSrc, /worldLanterns/);
+  assert.match(jSrc, /aPulse/);
+  assert.match(jSrc, /__corestallInspect/);
   assert.match(jSrc, /colorWrite:\s*false,\s*depthWrite:\s*true/);
   assert.doesNotMatch(jSrc, /cliffChoiceBar|pgGroup|Paraglider/);
   assert.match(rSrc, /addPersistentForest/);
@@ -87,8 +91,18 @@ test('engine uses pure Three.js Points, persistent forest across acts, inverted 
   assert.match(rSrc, /addRiverBridge/);
   assert.match(rSrc, /riverInfoAt/);
   assert.match(rSrc, /trunkOcc/);
-  assert.doesNotMatch(rSrc, /terrainMeshMat|barkMat|stoneDarkMat/);
+  assert.match(rSrc, /uLanternPos/);
+  assert.match(rSrc, /aPulse/);
+  assert.doesNotMatch(rSrc, /terrainMeshMat|barkMat|stoneDarkMat|waterSurfaceMat/);
+  assert.doesNotMatch(rSrc, /z0 - 24/);
   assert.doesNotMatch(rSrc, /addOccBox/);
+  for (const seamZ of [3680, 4520, 6200, 9560]) {
+    const a = realms.riverInfoAt(seamZ - 0.1, pathX);
+    const b = realms.riverInfoAt(seamZ + 0.1, pathX);
+    assert.ok(a && b, `river continuous across z=${seamZ}`);
+    assert.ok(Math.abs(a.x - b.x) < 0.25, `smooth river X at z=${seamZ}: dx=${Math.abs(a.x - b.x)}`);
+    assert.ok(Math.abs(a.yDepth - b.yDepth) < 0.1, `smooth river depth at z=${seamZ}`);
+  }
   assert.match(rSrc, /pondEdgeScale/);
   assert.match(rSrc, /aMacro/);
   assert.match(rSrc, /new THREE\.Points\(/);
