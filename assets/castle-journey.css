@@ -20,9 +20,92 @@
   background: #14998d;
   border-color: #ffb27a;
 }
-#tempJumpBottomBtn.is-hidden {
+#tempJumpBottomBtn.is-hidden,
+#inspectTourBtn.is-hidden {
   opacity: 0;
   pointer-events: none;
+}
+
+#inspectTourBtn {
+  position: fixed;
+  left: 196px;
+  bottom: 24px;
+  z-index: 48;
+  border: 1px solid #ffb27a;
+  border-radius: 6px;
+  padding: 10px 16px;
+  background: rgba(14, 22, 34, 0.92);
+  color: #ffe3c7;
+  font: 600 11px/1.2 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  transition: opacity 0.25s ease, background-color 0.18s ease, border-color 0.18s ease;
+}
+#inspectTourBtn:hover {
+  background: #1b2c44;
+  border-color: #72d6ba;
+  color: #ffffff;
+}
+
+#castleInspectBar {
+  position: fixed;
+  left: 50%;
+  top: 18px;
+  transform: translateX(-50%);
+  z-index: 46;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 1px solid rgba(255, 178, 122, 0.52);
+  border-radius: 8px;
+  background: rgba(10, 16, 26, 0.88);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
+  max-width: calc(100vw - 24px);
+}
+#castleInspectNextBtn,
+#castleInspectAutoBtn {
+  border: 1px solid rgba(255, 178, 122, 0.56);
+  border-radius: 5px;
+  padding: 7px 11px;
+  background: rgba(18, 28, 42, 0.9);
+  color: #ffe3c7;
+  font: 600 11px/1.2 var(--font-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+#castleInspectNextBtn:hover,
+#castleInspectAutoBtn:hover {
+  background: rgba(28, 44, 66, 0.96);
+  border-color: #72d6ba;
+  color: #ffffff;
+}
+#castleInspectAutoBtn.is-on {
+  background: #0f7f75;
+  border-color: #8fc9a3;
+  color: #ffffff;
+}
+.castle-inspect-speed {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+  color: #b7c8d6;
+  font: 600 10px/1.2 var(--font-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+#castleInspectSpeed {
+  width: 78px;
+  accent-color: #ffb27a;
+  cursor: pointer;
 }
 
 #castleContinueBar {
@@ -96,6 +179,11 @@
 #castleWalkStage.is-active {
   visibility: visible;
   pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+#castleWalkStage.is-active.is-dragging {
+  cursor: grabbing;
 }
 #castleWalkCanvas {
   display: block;
@@ -142,47 +230,6 @@
 #castleBackBtn:hover {
   background: #14998d;
   border-color: #ffb27a;
-}
-
-#cliffChoiceBar {
-  position: fixed;
-  inset: 0;
-  z-index: 47;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background: radial-gradient(circle at 50% 45%, rgba(8, 18, 28, 0.36), rgba(4, 8, 14, 0.72) 74%);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.35s ease;
-}
-#cliffChoiceBar.is-visible {
-  opacity: 1;
-  pointer-events: auto;
-}
-#cliffSwitchBtn {
-  position: fixed;
-  top: 96px;
-  left: clamp(16px, 3vw, 36px);
-  z-index: 47;
-  display: none;
-  border: 1px solid rgba(114, 214, 186, 0.55);
-  border-radius: 4px;
-  padding: 9px 14px;
-  background: rgba(9, 16, 24, 0.88);
-  color: #dff5ee;
-  font: 600 10px/1.2 var(--font-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-#cliffSwitchBtn.is-visible {
-  display: inline-block;
-}
-#cliffSwitchBtn:hover {
-  border-color: #ffb27a;
-  color: #ffffff;
 }
 
 #castleEndScreen {
@@ -270,6 +317,25 @@
   #castleContinueBar .castle-continue-tag {
     font-size: 9px;
     letter-spacing: 0.1em;
+  }
+  #inspectTourBtn {
+    left: 24px;
+    bottom: 68px;
+  }
+  #castleInspectBar {
+    top: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    padding: 5px 6px;
+  }
+  #castleInspectNextBtn,
+  #castleInspectAutoBtn {
+    font-size: 10px;
+    padding: 6px 8px;
+  }
+  #castleInspectSpeed {
+    width: 64px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

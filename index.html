@@ -5306,8 +5306,8 @@
       .is-entering .hero-hud-frame, .is-entering .ch { animation: none; }
     }
   </style>
-  <link rel="stylesheet" href="assets/library-factory.css?v=realms8">
-  <link rel="stylesheet" href="assets/castle-journey.css?v=realms8">
+  <link rel="stylesheet" href="assets/library-factory.css?v=realms33">
+  <link rel="stylesheet" href="assets/castle-journey.css?v=realms33">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"CoreStall","alternateName":"Seth Barton / CoreStall","description":"Digital action, wildlife, landscape and drone media. Full-resolution downloads and licensing.","author":{"@type":"Person","name":"Seth Barton"}}</script>
 </head>
 <body>
@@ -6118,8 +6118,9 @@
     </footer>
   </div>
 
-  <!-- Temporary Jump-to-Bottom shortcut for landing page -->
+  <!-- Temporary Jump-to-Bottom & Inspect Tour shortcuts for landing page -->
   <button type="button" id="tempJumpBottomBtn">Jump to Bottom &darr;</button>
+  <button type="button" id="inspectTourBtn">Inspect 1/12 &rarr;</button>
 
   <!-- Continue Scrolling Prompt & Post-Footer First-Person Castle Journey -->
   <div id="castleContinueBar" role="region" aria-label="Continue beyond archive">
@@ -6131,20 +6132,8 @@
       <canvas id="castleWalkCanvas" aria-hidden="true"></canvas>
       <div class="castle-hud">
         <span class="castle-hud-chapter" id="castleHudChapter">[ 01 // PINE VALLEY HILLS ]</span>
-        <span class="castle-hud-hint" id="castleHudHint">Climb slowly through the fireflies toward the alpine ridge</span>
+        <span class="castle-hud-hint" id="castleHudHint">Scroll or hold W / S to roll along the trail · Drag slowly to look around, double-click to recenter</span>
       </div>
-      <div id="cliffChoiceBar" role="dialog" aria-label="Cliff precipice descent choice">
-        <div class="castle-end-card">
-          <span class="castle-end-tag">[ SUMMIT CLIFF PRECIPICE — 70M DROP ]</span>
-          <h2 class="castle-end-title">Choose Your Descent</h2>
-          <p class="castle-end-sub">The summit ridge drops straight toward The Half-Sunken Orrery below. Launch on a paraglider or walk the switchback cliff path.</p>
-          <div class="castle-end-actions">
-            <button type="button" class="castle-end-btn" id="cliffParaglideBtn">Take Paraglider Down</button>
-            <button type="button" class="castle-end-btn is-secondary" id="cliffWalkBtn">Walk the Cliff Path</button>
-          </div>
-        </div>
-      </div>
-      <button type="button" id="cliffSwitchBtn">Switch to Paraglider</button>
       <div id="castleEndScreen" role="dialog" aria-label="Journey complete">
         <div class="castle-end-card">
           <span class="castle-end-tag">[ HORIZON REACHED ]</span>
@@ -6157,6 +6146,14 @@
         </div>
       </div>
       <button type="button" id="castleBackBtn">Back to Archive</button>
+      <div id="castleInspectBar" role="region" aria-label="Inspection controls">
+        <button type="button" id="castleInspectNextBtn">Inspect 1/12 &middot; Next &rarr;</button>
+        <button type="button" id="castleInspectAutoBtn" aria-pressed="false">Auto: Off</button>
+        <label class="castle-inspect-speed" for="castleInspectSpeed">
+          <span id="castleInspectSpeedLabel">Speed 3 &middot; 3s</span>
+          <input type="range" id="castleInspectSpeed" min="1" max="5" step="1" value="3" aria-label="Auto-next speed (1 slow to 5 fast)">
+        </label>
+      </div>
     </div>
   </section>
 
@@ -9979,9 +9976,9 @@
   })();
   </script>
 
-  <script src="assets/library-factory.js?v=realms8"></script>
-  <script src="assets/forest-realms.js?v=realms8"></script>
-  <script src="assets/castle-journey.js?v=realms8"></script>
+  <script src="assets/library-factory.js?v=realms33"></script>
+  <script src="assets/forest-realms.js?v=realms33"></script>
+  <script src="assets/castle-journey.js?v=realms33"></script>
 
   <script type="module">
   // =========================================================================
@@ -10074,6 +10071,11 @@
         }
         raf = requestAnimationFrame(step);
       }
+      function inWalkTrack() {
+        var walkTrack = document.getElementById('castleWalkTrack');
+        if (!walkTrack || !walkTrack.classList || !walkTrack.classList.contains('is-unlocked')) return false;
+        return current >= walkTrack.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.5;
+      }
       function tick(now) {
         var dt = Math.min(0.05, Math.max(0, (now - last) / 1000)) || 1 / 60;
         last = now; decayInput(now);
@@ -10093,12 +10095,14 @@
           }
           pausedResumeTarget = null;
         }
-        var gap = target - current, inside = inStory();
-        var want = gap * (inside ? DAMPING : PAGE_DAMPING);
+        var gap = target - current, inside = inStory(), walking = inWalkTrack();
+        var damp = inside ? DAMPING : (walking ? 7.2 : PAGE_DAMPING);
+        var resp = walking ? 24 : RESPONSE;
+        var want = gap * damp;
         if (inside) { var vMax = storyCeiling(); want = vMax * Math.tanh(want / vMax); }
-        vel += (want - vel) * (1 - Math.exp(-RESPONSE * dt));
+        vel += (want - vel) * (1 - Math.exp(-resp * dt));
         var step = vel * dt;
-        if (Math.abs(gap) < 0.5 || (Math.abs(step) >= Math.abs(gap) && (gap > 0) === (step > 0))) {
+        if (Math.abs(gap) < 0.35 || (Math.abs(step) >= Math.abs(gap) && (gap > 0) === (step > 0))) {
           current = target; vel = 0; window.scrollTo(0, current);
           if (activePauseKind && pausedResumeTarget !== null) {
             pauseUntil = now + (activePauseKind === 'sigil' ? 800 : 1000);
@@ -10149,12 +10153,11 @@
         decayInput(now); rate += Math.abs(dy);
         var max = maxScroll(), leadMin = max / SMALL_SCROLLS, leadMax = max / BIG_SCROLLS;
         var lead = leadMin + (leadMax - leadMin) * intensity();
+        var walkingNow = inWalkTrack();
         var walkTrack = document.getElementById('castleWalkTrack');
-        if (walkTrack && walkTrack.classList && walkTrack.classList.contains('is-unlocked')) {
-          if (current >= walkTrack.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.5) {
-            lead = Math.min(lead, window.innerHeight * 0.45);
-          }
-        } else if (dy > 0 && max > 0 && current >= max - 24) {
+        if (walkingNow) {
+          lead = Math.min(lead, window.innerHeight * 0.22);
+        } else if ((!walkTrack || !walkTrack.classList || !walkTrack.classList.contains('is-unlocked')) && dy > 0 && max > 0 && current >= max - 24) {
           if (typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
             window.dispatchEvent(new CustomEvent('corestall:footer-overscroll'));
           }
@@ -10162,11 +10165,13 @@
         var sy = getSigilPauseY(), my = getMediaPauseY();
         if (sy > 0 && current < sy - window.innerHeight * 0.5) sigilPauseDone = false;
         if (my > 0 && current < my - window.innerHeight * 0.5) mediaPauseDone = false;
+        var gravitas = walkingNow ? (typeof window.__corestallGravitas === 'number' ? window.__corestallGravitas : 1) : 1;
+        var scaleNow = walkingNow ? (INPUT_SCALE * 0.48 * gravitas) : INPUT_SCALE;
         if (pauseUntil > now && dy > 0) {
-          pausedResumeTarget = clamp(Math.min(current + lead, (pausedResumeTarget != null ? pausedResumeTarget : current) + dy * INPUT_SCALE));
+          pausedResumeTarget = clamp(Math.min(current + lead, (pausedResumeTarget != null ? pausedResumeTarget : current) + dy * scaleNow));
           follow(); return;
         }
-        var nextTarget = clamp(Math.max(current - lead, Math.min(current + lead, target + dy * INPUT_SCALE)));
+        var nextTarget = clamp(Math.max(current - lead, Math.min(current + lead, target + dy * scaleNow)));
         if (!sigilPauseDone && sy > 0 && dy > 0 && current < sy - 2 && nextTarget >= sy) {
           target = sy;
           activePauseKind = 'sigil';
