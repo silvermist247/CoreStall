@@ -1190,6 +1190,7 @@
       }
       addPersistentForest(null, 0, [cx + 150, zMid, 132, 258], [0.12, 0.40, 0.30]);
       addFantasyLantern(pathX(zMid) - 18, dy - 2, zMid, [0.98, 0.80, 0.46]);
+      zoneLanterns.push({ x: cx + 150, y: dy + 18, z: zMid, rad: 160, r: 0.62, g: 0.84, b: 1.0 });
     } else if (realmIdx === 1) {
       // 05 // TWIN FALLS GORGE (visible moonlit cliffs -> twin waterfalls -> plunge pond -> deep continuous outflow river UNDER raised bridge!)
       addBackdropRange([0.12, 0.17, 0.22], [0.30, 0.40, 0.48], 430);
@@ -1210,6 +1211,7 @@
       addFantasyLantern(pathX(bridgeZ0 - 20) - 16, walkDeckY(bridgeZ0 - 20) - 2, bridgeZ0 - 20, [0.98, 0.80, 0.48]);
       addSpillwayCascade(pathX(plungeZ) - 140, pathX(plungeZ) - 96, dy + 84, plungeZ - 26, 20, dy - 18.0, [0.62, 0.90, 1.0], 1300);
       addSpillwayCascade(pathX(plungeZ) - 132, pathX(plungeZ) - 92, dy + 66, plungeZ + 34, 16, dy - 18.0, [0.58, 0.88, 0.98], 1100);
+      zoneLanterns.push({ x: pathX(plungeZ) - 82, y: dy + 12, z: plungeZ, rad: 150, r: 0.44, g: 0.88, b: 0.96 });
       addPersistentForest(r1, 38, [pathX(plungeZ) - 82, plungeZ, 78, 115], [0.11, 0.36, 0.28]);
       addAuroraCurtains(0.28);
     } else if (realmIdx === 2) {
@@ -1246,6 +1248,7 @@
       addNaturalPath('boardwalk', [0.22, 0.24, 0.26], [0.46, 0.96, 0.76]);
       addRiverBridge(z0 + 110, z0 + 580, dy - 18.0, 4);
       addPond(cx + 96, dy - 18.0, zMid + 60, 128, 240, [0.03, 0.09, 0.12], [0.36, 0.86, 0.68], 5600, [[cx + 96, zMid + 60]]);
+      zoneLanterns.push({ x: cx + 96, y: dy + 16, z: zMid + 60, rad: 145, r: 0.34, g: 0.92, b: 0.70 });
       addOrganicTerrain([0.07, 0.16, 0.14], [0.12, 0.24, 0.22], 5800, r3, 44, dy - 18.0, [cx + 96, zMid + 60, 134, 246]);
       for (var t3 = 0; t3 < 12; t3++) {
         var tz3 = z0 + 50 + t3 * 65, tx3 = pathX(tz3) + (t3 % 2 === 0 ? -74 : 78);
@@ -1348,6 +1351,7 @@
         addS(bx9 + u9 * 26, by9 + 20 + peak9 * 14 + eaveLift, bz9 + v9 * 30, 0.36, 0.24, 0.18, 1.45);
       }
       addFantasyLantern(bx9 - 18, by9 - 2, bz9, [0.98, 0.76, 0.42]);
+      zoneLanterns.push({ x: bx9, y: by9 + 14, z: bz9, rad: 135, r: 0.98, g: 0.74, b: 0.40 });
       addFantasyLantern(pathX(z0 + 210) + 18, walkDeckY(z0 + 210) - 2, z0 + 210, [0.98, 0.76, 0.42]);
       addPersistentForest(null, 0, [cx + 58, zMid + 20, 95, 95], [0.14, 0.34, 0.26]);
       addAuroraCurtains(0.62);
