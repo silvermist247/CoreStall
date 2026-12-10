@@ -51,13 +51,14 @@
 
 #castleInspectNextBtn {
   position: fixed;
-  left: 24px;
-  bottom: 24px;
+  left: 50%;
+  top: 18px;
+  transform: translateX(-50%);
   z-index: 46;
   border: 1px solid rgba(255, 178, 122, 0.72);
   border-radius: 6px;
   padding: 9px 14px;
-  background: rgba(10, 16, 26, 0.86);
+  background: rgba(10, 16, 26, 0.88);
   color: #ffe3c7;
   font: 600 11px/1.2 var(--font-mono);
   letter-spacing: 0.06em;
@@ -65,6 +66,7 @@
   cursor: pointer;
   backdrop-filter: blur(8px);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
+  white-space: nowrap;
   transition: background-color 0.18s ease, border-color 0.18s ease;
 }
 #castleInspectNextBtn:hover {
@@ -288,10 +290,12 @@
     bottom: 68px;
   }
   #castleInspectNextBtn {
-    left: 16px;
-    bottom: 16px;
-    max-width: calc(100vw - 32px);
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: calc(100vw - 24px);
     font-size: 10px;
+    padding: 7px 10px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -284,13 +284,12 @@
     if (!bar || !btn || !track || !stage || !canvas) return;
 
     var INSPECT_POINTS = [
-      { z: 220, yaw: 0.0, pitch: -0.04, label: '1/7 Forest Lantern & Mushrooms' },
-      { z: 890, yaw: -0.18, pitch: -0.05, label: '2/7 Black Tarn Bridge & Lotuses' },
-      { z: 4780, yaw: 0.0, pitch: 0.04, label: '3/7 Aurora Marsh Bridge & Aurora' },
-      { z: 10680, yaw: 0.02, pitch: 0.14, label: '4/7 Singularity & Deep-Space BH' },
-      { z: 11640, yaw: -0.32, pitch: 0.16, label: '5/7 Crystal Basin & Ophanim Angel' },
-      { z: 12420, yaw: 0.06, pitch: -0.05, label: '6/7 Act 16 Tidal Causeway & Reef' },
-      { z: 14160, yaw: 0.22, pitch: 0.05, label: '7/7 Half-Sunken Orrery' }
+      { z: 220, yaw: 0.0, pitch: -0.04, label: '1/6 Forest Lantern & Clean HUD' },
+      { z: 4780, yaw: 0.0, pitch: 0.04, label: '2/6 Aurora Marsh Bridge & Aurora' },
+      { z: 10680, yaw: 0.02, pitch: 0.14, label: '3/6 Singularity & Deep-Space BH' },
+      { z: 11540, yaw: -0.32, pitch: 0.12, label: '4/6 Crystal Basin & Full Ophanim' },
+      { z: 12420, yaw: 0.06, pitch: -0.05, label: '5/6 Act 16 Reef (Clean Sky)' },
+      { z: 14130, yaw: 0.36, pitch: 0.06, label: '6/6 Half-Sunken Orrery Rings' }
     ];
     var inspectIdx = 0;
 

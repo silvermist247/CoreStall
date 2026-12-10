@@ -976,7 +976,7 @@
         var gRiv = riverInfoAt(fz, pathX);
         if (riverFn && Math.abs(fx - riverFn(fz)) < (riverHalfW || 26) + 22) continue;
         if (gRiv && Math.abs(fx - gRiv.x) < gRiv.halfW + 22) continue;
-        if (pondKeepOut && Math.hypot((fx - pondKeepOut[0]) / pondKeepOut[2], (fz - pondKeepOut[1]) / pondKeepOut[3]) < 1.12) continue;
+        if (pondKeepOut && Math.hypot((fx - pondKeepOut[0]) / (pondKeepOut[2] * 1.18), (fz - pondKeepOut[1]) / (pondKeepOut[3] * 1.18)) < 1.10) continue;
         var bank = smooth((lane - 10) / 55);
         var fY = walkDeckY(fz) - 2.6 + (Math.sin(fx * 0.008 + fz * 0.006) * 24 + Math.cos(fx * 0.017 - fz * 0.013) * 12 + 10) * bank;
         var tierPick = hash(sSeed, ft, 14);
@@ -1500,7 +1500,7 @@
         addBackdropRange([0.14, 0.08, 0.26], [0.42, 0.24, 0.62], 450);
         addNaturalPath('trail', [0.22, 0.18, 0.32], [0.86, 0.54, 1.0]);
         addOrganicTerrain([0.13, 0.08, 0.22], [0.28, 0.16, 0.44], 5800, null, 0, null);
-        var angelX = cx - 108, angelY = dy + 128, angelZ = zMid + 65;
+        var angelX = cx - 108, angelY = dy + 96, angelZ = zMid + 65;
         for (var cr15 = 0; cr15 < 26; cr15++) {
           var cz15 = z0 + 40 + cr15 * 30, cs15 = cr15 % 2 === 0 ? -1 : 1;
           var cx15 = pathX(cz15) + cs15 * (48 + hash(sSeed, cr15, 1) * 66), ch15 = 52 + hash(sSeed, cr15, 2) * 86;
@@ -1613,39 +1613,42 @@
       addAuroraCurtains(0.45);
       addSkyLightning(4, [0.68, 0.90, 1.0]);
     } else if (realmIdx === 14) {
-      // 18 // THE HALF-SUNKEN ORRERY (elevated sanctuary bridge over the golden mirror basin; Orrery rooted solidly on island plinth off-path!)
+      // 18 // THE HALF-SUNKEN ORRERY (elevated sanctuary bridge over the golden mirror basin; Orrery rooted solidly on island plinth!)
       addBackdropRange([0.10, 0.13, 0.20], [0.28, 0.34, 0.46], 440);
+      addMountainPeak(cx - 40, dy - 18, z1 + 120, 260, 320, 180, [0.09, 0.13, 0.20], [0.22, 0.28, 0.38], 2600);
+      addMountainPeak(cx + 220, dy - 18, z1 + 90, 220, 290, 180, [0.09, 0.13, 0.20], [0.22, 0.28, 0.38], 2200);
       addNaturalPath('boardwalk', [0.26, 0.22, 0.16], [0.98, 0.84, 0.50]);
       addRiverBridge(z0 + 80, z1 - 80, dy - 6.5, 5);
-      addPond(cx, dy - 6.5, zMid, 245, 345, [0.03, 0.06, 0.12], [0.92, 0.80, 0.52], 6400, [[cx + 114, zMid + 25]]);
+      addPond(cx, dy - 6.5, zMid, 245, 345, [0.03, 0.06, 0.12], [0.92, 0.80, 0.52], 6400, [[cx + 78, zMid + 110]]);
       addOrganicTerrain([0.08, 0.12, 0.16], [0.16, 0.22, 0.26], 3800, null, 0, dy - 6.5, [cx, zMid, 250, 350]);
-      var ox19 = cx + 114, oz19 = zMid + 25;
+      var ox19 = cx + 78, oz19 = zMid + 110;
       addCliffMound(ox19, dy - 18, oz19, 46, 18, 46, [0.20, 0.22, 0.28], [0.30, 0.32, 0.38], 1100);
       for (var p19 = 0; p19 < 12; p19++) {
         var pa19 = (p19 / 12) * Math.PI * 2;
-        var px19 = ox19 + Math.cos(pa19) * 114, pz19 = oz19 + Math.sin(pa19) * 114;
+        var px19 = ox19 + Math.cos(pa19) * 96, pz19 = oz19 + Math.sin(pa19) * 96;
         if (Math.abs(px19 - pathX(pz19)) < 22) continue;
-        addColumn(px19, dy - 16, pz19, 3.4, 2.3, 68, [0.28, 0.30, 0.38], 150, true);
-        addG(px19, dy + 54, pz19, 0.96, 0.82, 0.48, 2.8);
-        zoneLanterns.push({ x: px19, y: dy + 32, z: pz19, rad: 56, r: 0.96, g: 0.82, b: 0.48 });
+        addColumn(px19, dy - 16, pz19, 3.2, 2.1, 64, [0.28, 0.30, 0.38], 150, true);
+        addG(px19, dy + 50, pz19, 0.96, 0.82, 0.48, 2.8);
+        zoneLanterns.push({ x: px19, y: dy + 30, z: pz19, rad: 58, r: 0.96, g: 0.82, b: 0.48 });
       }
       var rings = [
-        { r: 80, tx: 0.46, ty: 0.1, tz: 0.20, spd: 0.22, pts: 420 },
-        { r: 66, tx: -0.54, ty: 0.2, tz: 0.42, spd: -0.32, pts: 360 },
-        { r: 52, tx: 0.28, ty: -0.15, tz: -0.64, spd: 0.42, pts: 300 },
-        { r: 38, tx: -0.32, ty: 0.3, tz: 0.22, spd: -0.55, pts: 240 },
-        { r: 24, tx: 0.62, ty: -0.2, tz: 0.14, spd: 0.68, pts: 200 }
+        { r: 78, tx: 0.46, ty: 0.1, tz: 0.20, spd: 0.22, pts: 560 },
+        { r: 64, tx: -0.54, ty: 0.2, tz: 0.42, spd: -0.32, pts: 480 },
+        { r: 50, tx: 0.28, ty: -0.15, tz: -0.64, spd: 0.42, pts: 400 },
+        { r: 36, tx: -0.32, ty: 0.3, tz: 0.22, spd: -0.55, pts: 320 },
+        { r: 22, tx: 0.62, ty: -0.2, tz: 0.14, spd: 0.68, pts: 260 }
       ];
       for (var rIdx = 0; rIdx < rings.length; rIdx++) {
         var rg = rings[rIdx];
         for (var rp19 = 0; rp19 < rg.pts; rp19++) {
-          addOrbPt(ox19, dy + 44, oz19, rg.tx, rg.ty, rg.tz, rg.r, rg.spd, (rp19 / rg.pts) * Math.PI * 2, 0.96, 0.80, 0.44, 2.3);
+          addOrbPt(ox19, dy + 44, oz19, rg.tx, rg.ty, rg.tz, rg.r, rg.spd, (rp19 / rg.pts) * Math.PI * 2, 1.0, 0.84, 0.46, 2.8);
         }
       }
-      addG(ox19, dy + 44, oz19, 1.0, 0.90, 0.62, 5.2);
+      addG(ox19, dy + 44, oz19, 1.0, 0.90, 0.62, 6.0, 1.0);
+      zoneLanterns.push({ x: ox19, y: dy + 40, z: oz19, rad: 120, r: 1.0, g: 0.86, b: 0.48 });
       addFantasyLantern(pathX(z0 + 180) - 20, dy - 2, z0 + 180, [0.98, 0.84, 0.50]);
       addFantasyLantern(pathX(z1 - 180) + 20, dy - 2, z1 - 180, [0.98, 0.84, 0.50]);
-      addPersistentForest(null, 0, [cx, zMid, 270, 380], [0.11, 0.36, 0.28]);
+      addPersistentForest(null, 0, [cx, zMid, 290, 410], [0.11, 0.36, 0.28]);
     }
 
     function makePoints(posArr, colArr, mat, order, extra) {
@@ -1698,7 +1701,7 @@
 
     return {
       group: group, meta: meta, zMin: z0 - 140, zMax: z1 + 140,
-      visMax: realmIdx === 10 ? (z1 + 1020) : (z1 + 140),
+      visMax: realmIdx === 10 ? (z1 + 600) : (z1 + 140),
       lanterns: zoneLanterns,
       particleCount: (sPos.length + gPos.length + dwPos.length + wPos.length + stPos.length + rnPos.length + obCenter.length + wdPos.length + auPos.length + ltPos.length) / 3
     };
