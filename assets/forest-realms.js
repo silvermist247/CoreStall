@@ -1387,26 +1387,26 @@
         addG(bx11 + Math.cos(ga11) * gr11, dy + 72 + gu11 * 53, bz11 + Math.sin(ga11) * gr11, 0.80, 0.42, 1.0, 2.8 + gu11 * 1.4, 1.0);
       }
       // Crackling purple-white lightning arcs radiating from the crystal spire
-      for (var la11 = 0; la11 < 7; la11++) {
-        var laAng = (la11 / 7) * Math.PI * 2 + hash(sSeed, la11, 31) * 0.45;
-        var laPh = hash(sSeed, la11, 32) * Math.PI * 2;
-        var laReach = 44 + hash(sSeed, la11, 33) * 52;
+      for (var la11 = 0; la11 < 9; la11++) {
+        var laAng = (la11 / 9) * Math.PI * 2 + hash(sSeed, la11, 31) * 0.45;
+        var laPh = (la11 / 9) * Math.PI * 2;
+        var laReach = 48 + hash(sSeed, la11, 33) * 56;
         var laX = bx11 + Math.cos(laAng) * 4, laY = dy + 104 + hash(sSeed, la11, 34) * 14, laZ = bz11 + Math.sin(laAng) * 4;
-        for (var ls11 = 0; ls11 < 16; ls11++) {
-          var lu11 = ls11 / 15;
-          var stepR = laReach / 15;
-          laX += Math.cos(laAng) * stepR + (hash(sSeed + la11, ls11, 35) - 0.5) * 8.5;
-          laY -= 1.8 + hash(sSeed + la11, ls11, 36) * 4.2;
-          laZ += Math.sin(laAng) * stepR + (hash(sSeed + la11, ls11, 37) - 0.5) * 8.5;
-          addLt(laX, laY, laZ, 0.82, 0.58, 1.0, laPh, 2.2 - lu11 * 0.9);
-          if (ls11 === 5 || ls11 === 10) {
-            var fbAng = laAng + (ls11 === 5 ? 0.55 : -0.55);
+        for (var ls11 = 0; ls11 < 20; ls11++) {
+          var lu11 = ls11 / 19;
+          var stepR = laReach / 19;
+          laX += Math.cos(laAng) * stepR + (hash(sSeed + la11, ls11, 35) - 0.5) * 9.0;
+          laY -= 1.6 + hash(sSeed + la11, ls11, 36) * 3.8;
+          laZ += Math.sin(laAng) * stepR + (hash(sSeed + la11, ls11, 37) - 0.5) * 9.0;
+          addLt(laX, laY, laZ, 0.88, 0.66, 1.0, laPh, 3.0 - lu11 * 1.1);
+          if (ls11 === 6 || ls11 === 13) {
+            var fbAng = laAng + (ls11 === 6 ? 0.55 : -0.55);
             var fx11 = laX, fy11 = laY, fz11 = laZ;
-            for (var fs11 = 0; fs11 < 5; fs11++) {
+            for (var fs11 = 0; fs11 < 6; fs11++) {
               fx11 += Math.cos(fbAng) * 5.2 + (hash(sSeed + la11, ls11 * 10 + fs11, 38) - 0.5) * 4.0;
-              fy11 -= 2.4 + hash(sSeed + la11, ls11 * 10 + fs11, 39) * 2.5;
+              fy11 -= 2.2 + hash(sSeed + la11, ls11 * 10 + fs11, 39) * 2.4;
               fz11 += Math.sin(fbAng) * 5.2 + (hash(sSeed + la11, ls11 * 10 + fs11, 40) - 0.5) * 4.0;
-              addLt(fx11, fy11, fz11, 0.78, 0.50, 1.0, laPh, 1.6 - fs11 * 0.2);
+              addLt(fx11, fy11, fz11, 0.84, 0.56, 1.0, laPh, 2.2 - fs11 * 0.2);
             }
           }
         }
@@ -1521,6 +1521,10 @@
         var sz13 = z0 + 35 + st13 * 30, sx13 = pathX(sz13) + (st13 % 2 === 0 ? -82 : 84);
         addColumn(sx13, dy + 126, sz13, 4.2, 0.6, -54, [0.22, 0.24, 0.34], 130, false);
         addColumn(sx13, dy - 3, sz13, 4.2, 0.7, 34, [0.20, 0.22, 0.32], 110, true);
+        if (st13 % 4 === 0) {
+          addG(sx13, dy + 28, sz13, 0.44, 0.84, 1.0, 2.8, 1.0);
+          zoneLanterns.push({ x: sx13, y: dy + 22, z: sz13, rad: 120, r: 0.36, g: 0.76, b: 0.98 });
+        }
       }
     } else if (realmIdx === 10 || realmIdx === 11) {
       // 14 & 15 // DEEP-SPACE SINGULARITY REALMS: Distant Colossal Black Hole + Orbiting Black Holes in Space + Biblically Accurate Ophanim Angel!
@@ -1705,6 +1709,8 @@
       addMountainPeak(pathX(zMid + 20) + 215, dy - 20, zMid + 20, 115, 370, 190, [0.18, 0.24, 0.32], [0.36, 0.48, 0.58], 4000);
       addSpillwayCascade(cx - 120, cx - 74, dy + 118, zMid - 12, 20, dy - 18.0, [0.68, 0.92, 1.0], 1300);
       addSpillwayCascade(cx + 122, cx + 76, dy + 110, zMid + 35, 18, dy - 18.0, [0.68, 0.92, 1.0], 1200);
+      zoneLanterns.push({ x: cx - 74, y: dy + 18, z: zMid - 12, rad: 155, r: 0.56, g: 0.86, b: 1.0 });
+      zoneLanterns.push({ x: cx + 76, y: dy + 18, z: zMid + 35, rad: 155, r: 0.56, g: 0.86, b: 1.0 });
       addPersistentForest(r17, 56, [cx, zMid, 122, 185], [0.11, 0.35, 0.30]);
       addAuroraCurtains(0.45);
       addSkyLightning(4, [0.68, 0.90, 1.0]);
