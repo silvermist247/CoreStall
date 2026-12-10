@@ -1025,31 +1025,35 @@
       sSeed += 41;
     }
 
-    // Cohesive, shimmering vertical Northern Lights curtains rippling cleanly across the night sky!
+    // Distant multi-depth Northern Lights curtains high in the sky with layered altitude & horizon distance!
     function addAuroraCurtains(intensity) {
       if (intensity <= 0.02) return;
-      var ribbons = Math.max(2, Math.round(2 + intensity * 3));
-      var colsPerRibbon = Math.round(95 + intensity * 75);
+      var ribbons = Math.max(3, Math.round(3 + intensity * 2));
+      var colsPerRibbon = Math.round(90 + intensity * 70);
       var rowsPerCol = Math.round(14 + intensity * 10);
       for (var ac = 0; ac < ribbons; ac++) {
-        var cOff = (ac - (ribbons - 1) * 0.5) * (105 - intensity * 15);
-        var altBase = dy + 54 + (ac % 3) * 20 + (1 - intensity) * 18;
-        var tall = 72 + intensity * 78;
+        var depthLayer = ac / Math.max(1, ribbons - 1);
+        var sideSign = ac % 2 === 0 ? -1 : 1;
+        var cOff = sideSign * (135 + depthLayer * 290) + (ac - (ribbons - 1) * 0.5) * 65;
+        var zPush = 90 + depthLayer * 460;
+        var altBase = dy + 142 + depthLayer * 145 + (1 - intensity) * 24;
+        var tall = 98 + depthLayer * 92 + intensity * 64;
+        var distFade = 1.0 - depthLayer * 0.34;
         for (var col = 0; col < colsPerRibbon; col++) {
           var uZ = (col + 0.5) / colsPerRibbon;
-          var az = z0 + 20 + uZ * (span - 40);
-          var fold = Math.sin(az * 0.0085 + ac * 1.45) * (95 + intensity * 75) + Math.cos(az * 0.019 - ac * 0.9) * 34;
-          var baseX = pathX(az) + cOff + fold;
-          var baseY = altBase + Math.cos(az * 0.011 + ac) * 14;
+          var az = z0 + zPush + uZ * (span + depthLayer * 220);
+          var fold = Math.sin(az * (0.0068 - depthLayer * 0.0022) + ac * 1.45) * (120 + depthLayer * 110 + intensity * 60) + Math.cos(az * 0.014 - ac * 0.9) * (38 + depthLayer * 24);
+          var baseX = pathX(Math.min(az, z1)) + cOff + fold;
+          var baseY = altBase + Math.cos(az * 0.009 + ac) * (16 + depthLayer * 14);
           var colShade = 0.65 + 0.35 * Math.sin(uZ * 18.0 + ac * 2.3);
           var endEnv = Math.sin(uZ * Math.PI);
           for (var row = 0; row < rowsPerCol; row++) {
             var uH = row / (rowsPerCol - 1);
             var hCurve = Math.pow(uH, 1.15);
-            var ax = baseX + Math.sin(uH * 2.8 + uZ * 11.0 + ac) * 9.0;
+            var ax = baseX + Math.sin(uH * 2.8 + uZ * 11.0 + ac) * (10.0 + depthLayer * 8.0);
             var ay = baseY + hCurve * tall;
             var vertEnv = Math.sin(Math.pow(uH, 0.65) * Math.PI);
-            var bri = (0.38 + 0.62 * vertEnv) * endEnv * colShade * (0.55 + 0.45 * intensity);
+            var bri = (0.38 + 0.62 * vertEnv) * endEnv * colShade * distFade * (0.55 + 0.45 * intensity);
             var rCol, gCol, bCol;
             if (uH < 0.28) {
               var bT = uH / 0.28;
@@ -1067,10 +1071,10 @@
               gCol = (0.54 - 0.34 * tT) * bri * 0.85;
               bCol = (0.98 - 0.12 * tT) * bri * 0.85;
             }
-            addAu(ax, ay, az, rCol, gCol, bCol, 9.0 * (0.45 + 0.55 * intensity), uZ * 9.5 + ac * 1.35, 8.5 + (1 - uH) * 5.0);
+            addAu(ax, ay, az, rCol, gCol, bCol, (8.0 + depthLayer * 6.5) * (0.45 + 0.55 * intensity), uZ * 9.5 + ac * 1.35, 8.2 + depthLayer * 3.8 + (1 - uH) * 4.5);
           }
-          if (col % 3 === 0) {
-            addG(baseX, baseY + tall * 0.14, az, 0.18 * endEnv, 0.96 * endEnv, 0.64 * endEnv, 4.2 * (0.5 + 0.5 * intensity), 1.0);
+          if (col % 4 === 0 && depthLayer < 0.6) {
+            addG(baseX, baseY + tall * 0.14, az, 0.18 * endEnv * distFade, 0.94 * endEnv * distFade, 0.64 * endEnv * distFade, 3.8 * (0.5 + 0.5 * intensity), 1.0);
           }
         }
       }
@@ -1572,23 +1576,27 @@
         addPersistentForest(null, 0, null, [0.20, 0.26, 0.42]);
       }
     } else if (realmIdx === 12) {
-    } else if (realmIdx === 12) {
-      // 16 // TIDAL CAUSEWAY & DUSK REEF (elevated causeway bridge above the clear coral lagoon!)
+      // 16 // TIDAL CAUSEWAY & DUSK REEF (elevated causeway bridge above a luminous coral lagoon with glowing dusk reefs & sea fans!)
       addBackdropRange([0.08, 0.14, 0.20], [0.24, 0.34, 0.40], 370);
       addNaturalPath('trail', [0.30, 0.26, 0.22], [0.46, 0.92, 0.88]);
       addRiverBridge(z0 + 80, z1 - 80, dy - 6.0, 5);
-      addPond(cx, dy - 6.0, zMid, 210, 295, [0.02, 0.08, 0.14], [0.46, 0.88, 0.94], 5800, [[cx - 52, zMid - 40], [cx + 55, zMid + 45]]);
-      addOrganicTerrain([0.08, 0.14, 0.18], [0.16, 0.22, 0.28], 3800, null, 0, dy - 6.0, [cx, zMid, 215, 300]);
-      for (var rf16 = 0; rf16 < 20; rf16++) {
-        var rz16 = z0 + 40 + rf16 * 38, side16 = rf16 % 2 === 0 ? -1 : 1;
-        var rx16 = pathX(rz16) + side16 * (42 + hash(sSeed, rf16, 1) * 48);
-        addCliffMound(rx16, dy - 12, rz16, 28, 22, 30, [0.18, 0.20, 0.26], [0.24, 0.44, 0.48], 340);
-        for (var sf = 0; sf < 30; sf++) {
-          var ang16 = hash(sSeed, rf16 * 30 + sf, 2) * Math.PI * 2, r16 = 3 + hash(sSeed, rf16 * 30 + sf, 3) * 12, sh16 = 4 + hash(sSeed, rf16 * 30 + sf, 4) * 7;
-          addWd(rx16 + Math.cos(ang16) * r16, dy - 3 + sh16, rz16 + Math.sin(ang16) * r16, 0.34, 0.86, 0.84, 0.8, rf16 + sf * 0.2);
+      addPond(cx, dy - 6.0, zMid, 210, 295, [0.02, 0.08, 0.14], [0.46, 0.88, 0.94], 6200, [[cx - 52, zMid - 40], [cx + 55, zMid + 45]]);
+      addOrganicTerrain([0.08, 0.14, 0.18], [0.16, 0.22, 0.28], 4200, null, 0, dy - 6.0, [cx, zMid, 215, 300]);
+      for (var rf16 = 0; rf16 < 22; rf16++) {
+        var rz16 = z0 + 36 + rf16 * 36, side16 = rf16 % 2 === 0 ? -1 : 1;
+        var rx16 = pathX(rz16) + side16 * (38 + hash(sSeed, rf16, 1) * 54);
+        addCliffMound(rx16, dy - 12, rz16, 28, 22, 30, [0.18, 0.20, 0.26], [0.24, 0.44, 0.48], 360);
+        var coralPal = rf16 % 3 === 0 ? [0.98, 0.54, 0.70] : (rf16 % 3 === 1 ? [0.42, 0.96, 0.88] : [0.98, 0.78, 0.44]);
+        for (var sf = 0; sf < 36; sf++) {
+          var ang16 = hash(sSeed, rf16 * 36 + sf, 2) * Math.PI * 2, r16 = 3 + hash(sSeed, rf16 * 36 + sf, 3) * 14, sh16 = 4 + hash(sSeed, rf16 * 36 + sf, 4) * 9;
+          addWd(rx16 + Math.cos(ang16) * r16, dy - 3 + sh16, rz16 + Math.sin(ang16) * r16, coralPal[0] * 0.7, coralPal[1] * 0.8, coralPal[2] * 0.8, 0.85, rf16 + sf * 0.2);
+          if (sf % 4 === 0) addG(rx16 + Math.cos(ang16) * r16, dy - 2.5 + sh16, rz16 + Math.sin(ang16) * r16, coralPal[0], coralPal[1], coralPal[2], 2.55, 1.0);
         }
       }
+      addFantasyLantern(pathX(z0 + 180) - 18, dy - 2, z0 + 180, [0.46, 0.96, 0.88]);
+      addFantasyLantern(pathX(z1 - 180) + 18, dy - 2, z1 - 180, [0.98, 0.74, 0.52]);
       addPersistentForest(null, 0, [cx, zMid, 215, 300], [0.11, 0.38, 0.32]);
+      addAuroraCurtains(0.35);
     } else if (realmIdx === 13) {
       // 17 // VEIL FJORD CASCADES (towering lit cliffs -> twin cascades -> plunge basin -> deep fjord river UNDER elevated bridge!)
       addBackdropRange([0.14, 0.20, 0.28], [0.36, 0.46, 0.58], 490);
@@ -1693,7 +1701,7 @@
 
     return {
       group: group, meta: meta, zMin: z0 - 140, zMax: z1 + 140,
-      visMax: realmIdx === 10 ? (z1 + 2800) : (z1 + 140),
+      visMax: realmIdx === 10 ? (z1 + 1020) : (z1 + 140),
       lanterns: zoneLanterns,
       particleCount: (sPos.length + gPos.length + dwPos.length + wPos.length + stPos.length + rnPos.length + obCenter.length + wdPos.length + auPos.length + ltPos.length) / 3
     };

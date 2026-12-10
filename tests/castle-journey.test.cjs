@@ -96,6 +96,30 @@ test('engine uses pure Three.js Points, persistent forest across acts, inverted 
   assert.match(rSrc, /auroraMat/);
   assert.match(rSrc, /lightningMat/);
   assert.match(rSrc, /addSkyLightning/);
+  // Ensure every single realm 0..14 populates rich points (catches empty/duplicate realm branches!)
+  const Vec = n => ({ set: () => {}, copy: () => {}, length: n });
+  const THREE = {
+    Group: function () { this.children = []; this.add = c => this.children.push(c); },
+    BufferGeometry: function () { this.attrs = {}; this.setAttribute = (k, v) => { this.attrs[k] = v; }; this.setIndex = () => {}; },
+    BufferAttribute: function (a, s) { this.array = a; this.itemSize = s; },
+    Points: function (g, m) { this.geometry = g; this.material = m; },
+    Mesh: function (g, m) { this.geometry = g; this.material = m; this.position = { set: () => {} }; this.rotation = {}; this.scale = { set: () => {} }; },
+    CylinderGeometry: function () {}, ConeGeometry: function () {}, BoxGeometry: function () {}, SphereGeometry: function () {},
+    MeshBasicMaterial: function (o) { return o; },
+    ShaderMaterial: function (o) { this.vertexShader = o.vertexShader; this.fragmentShader = o.fragmentShader; },
+    PointsMaterial: function (o) { return o; },
+    AdditiveBlending: 1
+  };
+  const sh = realms.createShaders(THREE, {
+    uTime: { value: 0 }, uRainTime: { value: 0 }, uPixelRatio: { value: 1 }, uScale: { value: 400 },
+    uFogColor: { value: {} }, uFogDensity: { value: 0.001 }, uFrissonBloom: { value: 0 },
+    uRainIntensity: { value: 0.5 }, uSingularity: { value: 0 },
+    uLanternPos: { value: Array(16).fill(Vec(4)) }, uLanternCol: { value: Array(16).fill(Vec(3)) }
+  });
+  for (let ri = 0; ri < 15; ri++) {
+    const rz = realms.buildRealmZone(THREE, ri, pathX, walkDeckY, sh, {});
+    assert.ok(rz.particleCount >= 20000, `Realm ${ri} (${rz.meta.title}) populated (${rz.particleCount} pts)`);
+  }
   assert.doesNotMatch(rSrc, /terrainMeshMat|barkMat|stoneDarkMat|waterSurfaceMat/);
   assert.doesNotMatch(rSrc, /z0 - 24/);
   assert.doesNotMatch(rSrc, /addOccBox/);
