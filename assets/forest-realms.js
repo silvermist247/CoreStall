@@ -979,10 +979,10 @@
     // Persistent 1st Forest framing & living undergrowth + backdrop plants & glowing mushrooms across every outdoor Act!
     function addPersistentForest(riverFn, riverHalfW, pondKeepOut, treeTint) {
       var colLeaf = treeTint || [0.11, 0.38, 0.27];
-      for (var ft = 0; ft < 48; ft++) {
-        var fz = z0 + 16 + (ft / 47) * (span - 32);
+      for (var ft = 0; ft < 58; ft++) {
+        var fz = z0 + 16 + (ft / 57) * (span - 32);
         var fSide = ft % 2 === 0 ? -1 : 1;
-        var lane = 32 + hash(sSeed, ft, 1) * 245;
+        var lane = 32 + hash(sSeed, ft, 1) * 340;
         var fx = pathX(fz) + fSide * lane;
         var gRiv = riverInfoAt(fz, pathX);
         if (riverFn && Math.abs(fx - riverFn(fz)) < (riverHalfW || 26) + 22) continue;
@@ -996,6 +996,22 @@
             ? (1.15 + hash(sSeed, ft, 2) * 0.85)
             : (2.75 + hash(sSeed, ft, 2) * 1.45));
         addTree(fx, fY, fz, treeSc, colLeaf, false);
+        if (ft % 9 === 2 && treeSc >= 1.15) {
+          var showH = 32 * treeSc;
+          var showPal = ft % 2 === 0 ? [[0.98, 0.80, 0.42], [0.36, 0.94, 0.96]] : [[0.80, 0.48, 1.0], [0.38, 0.96, 0.82]];
+          for (var ls = 0; ls < 12; ls++) {
+            var lsAng = (ls / 12) * Math.PI * 2 + hash(sSeed, ft * 20 + ls, 15) * 0.4;
+            var lsRad = (4.2 + hash(sSeed, ft * 20 + ls, 16) * 5.8) * treeSc;
+            var lsX = fx + Math.cos(lsAng) * lsRad, lsZ = fz + Math.sin(lsAng) * lsRad;
+            var lsTop = fY + showH * (0.48 + hash(sSeed, ft * 20 + ls, 17) * 0.36);
+            var lsCol = showPal[ls % 2];
+            for (var ld = 0; ld < 6; ld++) {
+              var lu = ld / 5;
+              addG(lsX, lsTop - lu * (6.5 + treeSc * 3.2), lsZ, lsCol[0], lsCol[1], lsCol[2], 2.8 - lu * 0.6, 1.0);
+            }
+          }
+          zoneLanterns.push({ x: fx, y: fY + showH * 0.55, z: fz, rad: 95, r: showPal[0][0], g: showPal[0][1], b: showPal[0][2] });
+        }
       }
       // Glowing forest-floor mushrooms & radially arching organic fern rosettes spread across BOTH trailside AND deep hillside backdrop!
       for (var gp = 0; gp < 175; gp++) {
