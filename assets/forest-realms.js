@@ -979,10 +979,10 @@
     // Persistent 1st Forest framing & living undergrowth + backdrop plants & glowing mushrooms across every outdoor Act!
     function addPersistentForest(riverFn, riverHalfW, pondKeepOut, treeTint) {
       var colLeaf = treeTint || [0.11, 0.38, 0.27];
-      for (var ft = 0; ft < 48; ft++) {
-        var fz = z0 + 16 + (ft / 47) * (span - 32);
+      for (var ft = 0; ft < 58; ft++) {
+        var fz = z0 + 16 + (ft / 57) * (span - 32);
         var fSide = ft % 2 === 0 ? -1 : 1;
-        var lane = 32 + hash(sSeed, ft, 1) * 245;
+        var lane = 32 + hash(sSeed, ft, 1) * 340;
         var fx = pathX(fz) + fSide * lane;
         var gRiv = riverInfoAt(fz, pathX);
         if (riverFn && Math.abs(fx - riverFn(fz)) < (riverHalfW || 26) + 22) continue;
